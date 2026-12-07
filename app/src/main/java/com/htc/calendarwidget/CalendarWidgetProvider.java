@@ -27,37 +27,33 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setShader(new LinearGradient(0,28,0,105,new int[]{0xFF85898C,0xFF45494D,0xFF171A1E,0xFF292D32},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,28,509,128,17,17,p);p.setShader(null);
   p.setColor(0xFF090B0E);c.drawRect(4,102,509,128,p);p.setColor(0x667F858A);p.setStrokeWidth(1.2f);c.drawLine(5,29,508,29,p);
   String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
-  p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(30);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",116,80,p);p.clearShadowLayer();
+  p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(30);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",124,80,p);p.clearShadowLayer();
   p.setColor(0xFF74777B);p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0xF5000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
-  String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(20);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
+  String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(21);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
  private Bitmap draw(Calendar now,Calendar real){Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x9910151B,0x85131B24,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777D83,0xFF111820,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
-  // Glass reflections: a faint cool highlight and edge sheen, while wallpaper remains visible.
-  p.setShader(new LinearGradient(0,155,0,738,new int[]{0x12FFFFFF,0x03FFFFFF,0x0A91B9D8},null,Shader.TileMode.CLAMP));c.drawRoundRect(5,156,508,738,2,2,p);p.setShader(null);
-  // Six-row glass calendar grid: keep the original reference's compact proportions.
+  // Dark smoked-glass surface, with the wallpaper softly visible beneath it.
+  p.setShader(new LinearGradient(0,155,0,738,new int[]{0x0CFFFFFF,0x02FFFFFF,0x0A91B9D8},null,Shader.TileMode.CLAMP));c.drawRoundRect(5,156,508,738,2,2,p);p.setShader(null);
   float top=128,rowH=97.5f,left=4,colW=72.14f;
   p.setStyle(Paint.Style.FILL);
-  p.setShader(new LinearGradient(0,top,0,top+rowH*6,new int[]{0x1A9DB6CC,0x0C8EA8C2,0x1686A5C5,0x1D172B3C},null,Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,top,0,top+rowH*6,new int[]{0x0B8CA9C0,0x050A1724,0x0A172B3D},null,Shader.TileMode.CLAMP));
   c.drawRect(left,top,509,top+rowH*6,p);p.setShader(null);
-  // Subtle alternating glass panes, not opaque blocks.
+  // Very restrained alternating panes; the reference has almost uniform glass.
   for(int r=0;r<6;r++){
-   int tint=(r%2==0)?0x087E9CB8:0x0C0A1724;
-   p.setColor(tint);c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);
-   p.setShader(new LinearGradient(0,top+r*rowH,0,top+(r+1)*rowH,0x0EFFFFFF,0x00000000,Shader.TileMode.CLAMP));
-   c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);p.setShader(null);
+   p.setColor((r%2==0)?0x047E9CB8:0x060A1724);
+   c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);
   }
-  // Dark inset separators with a fine cool highlight along their upper edge.
+  // Fine grey-blue cell borders, never heavy black bars.
   p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);
-  p.setColor(0xA8080D13);p.setStrokeWidth(2.0f);
+  p.setColor(0x665E6B77);p.setStrokeWidth(1.15f);
   for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
   for(int r=1;r<6;r++){float y=top+r*rowH;c.drawLine(left,y,509,y,p);}
-  p.setColor(0x465F7B91);p.setStrokeWidth(0.8f);
+  p.setColor(0x285F7F96);p.setStrokeWidth(0.7f);
   for(int col=1;col<7;col++){float x=left+col*colW+1;c.drawLine(x,top+1,x,top+rowH*6-1,p);}
   for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
-  // Thin outer bevel keeps the glass panel visually contained.
   p.setColor(0x77545F69);p.setStrokeWidth(1.2f);c.drawRect(left,top,509,top+rowH*6,p);
   p.setStyle(Paint.Style.FILL);
   Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(40);p.setTypeface(Typeface.create("sans-serif",0));
@@ -66,7 +62,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
  }
  private void today(Canvas c,float x,float y,Paint p){RectF r=new RectF(x-32,y-47,x+32,y+47);p.setShader(new LinearGradient(r.left,r.top,r.left,r.bottom,new int[]{0xFF858585,0xFF454545,0xFF050505},null,Shader.TileMode.CLAMP));c.drawRoundRect(r,9,9,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.1f);p.setColor(0xFF9A9A9A);c.drawRoundRect(r,9,9,p);p.setStrokeWidth(1);p.setColor(0xFF25282B);c.drawRoundRect(r.left+3,r.top+3,r.right-3,r.bottom-3,7,7,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,r.top,0,r.top+17,0x66FFFFFF,0x00FFFFFF,Shader.TileMode.CLAMP));c.drawRoundRect(r.left+4,r.top+3,r.right-4,r.top+23,6,6,p);p.setShader(null);}
  private void tear(Canvas c,Calendar now,Paint p){
-  c.save();c.rotate(12,55,52);
+  c.save();c.scale(0.90f,0.90f,55,52);c.rotate(12,55,52);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5.2f);p.setShader(new LinearGradient(0,0,0,34,new int[]{0xFF171A1D,0xFFE6E8EA,0xFF55595D},null,Shader.TileMode.CLAMP));c.drawOval(27,-8,42,34,p);c.drawOval(76,-8,91,34,p);p.setShader(null);
   p.setStrokeWidth(1.3f);p.setColor(0xFF171A1D);c.drawOval(27,-8,42,34,p);c.drawOval(76,-8,91,34,p);
   p.setStyle(Paint.Style.FILL);p.setShadowLayer(7,4,7,0xD9000000);p.setColor(0xFF08090A);c.drawRoundRect(3,22,109,112,5,5,p);p.clearShadowLayer();
