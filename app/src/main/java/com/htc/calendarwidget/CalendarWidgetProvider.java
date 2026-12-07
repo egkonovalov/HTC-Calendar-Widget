@@ -41,11 +41,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
-  String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
+  String[] days={"ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
  private Set<Integer> loadEventDays(Context c,Calendar month){
   Set<Integer> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
-  Calendar first=(Calendar)month.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));first.set(Calendar.HOUR_OF_DAY,0);first.set(Calendar.MINUTE,0);first.set(Calendar.SECOND,0);first.set(Calendar.MILLISECOND,0);
+  Calendar first=(Calendar)month.clone();first.set(Calendar.DAY_OF_MONTH,1);int dow=first.get(Calendar.DAY_OF_WEEK);first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));first.set(Calendar.HOUR_OF_DAY,0);first.set(Calendar.MINUTE,0);first.set(Calendar.SECOND,0);first.set(Calendar.MILLISECOND,0);
   Calendar limit=(Calendar)first.clone();limit.add(Calendar.DAY_OF_MONTH,42);Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,first.getTimeInMillis());ContentUris.appendId(builder,limit.getTimeInMillis());
   try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END},null,null,null)){if(cur!=null)while(cur.moveToNext()){long begin=cur.getLong(0),end=cur.getLong(1);Calendar day=(Calendar)first.clone();for(int i=0;i<42;i++){long ds=day.getTimeInMillis();Calendar next=(Calendar)day.clone();next.add(Calendar.DAY_OF_MONTH,1);if(begin<next.getTimeInMillis()&&end>ds)result.add(day.get(Calendar.YEAR)*1000+day.get(Calendar.DAY_OF_YEAR));day=next;}}}catch(Exception ignored){}return result;
  }
