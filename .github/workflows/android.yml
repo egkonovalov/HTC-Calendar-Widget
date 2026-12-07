@@ -1,7 +1,7 @@
 name: Build HTC Calendar Widget APK # manual experiment build
 on:
   push:
-    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar ]
+    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners ]
   workflow_dispatch:
 jobs:
   build:
