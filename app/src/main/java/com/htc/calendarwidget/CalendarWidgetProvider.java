@@ -1,5 +1,5 @@
 package com.htc.calendarwidget;
-import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.graphics.*; import android.net.Uri; import android.widget.RemoteViews; import android.view.Gravity; import java.util.Calendar;
+import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.util.Calendar; import java.util.HashSet; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
  private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
@@ -14,12 +14,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
  }
  private void update(Context c,AppWidgetManager m,int id){
   Calendar real=Calendar.getInstance(), shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("offset_"+id,0));
-  Bitmap b=draw(shown,real);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
+  Set<Integer> eventDays=loadEventDays(c,shown); Bitmap b=draw(shown,real,eventDays);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
   Intent prev=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   v.setOnClickPendingIntent(R.id.nav_next,PendingIntent.getBroadcast(c,id*2+2,next,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-  Intent in=new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()));in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+  Intent in=new Intent(c,EventPermissionActivity.class);
   v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   m.updateAppWidget(id,v);b.recycle();
  }
@@ -43,7 +43,13 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
   String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
- private Bitmap draw(Calendar now,Calendar real){
+ private Set<Integer> loadEventDays(Context c,Calendar month){
+  Set<Integer> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
+  Calendar first=(Calendar)month.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));first.set(Calendar.HOUR_OF_DAY,0);first.set(Calendar.MINUTE,0);first.set(Calendar.SECOND,0);first.set(Calendar.MILLISECOND,0);
+  Calendar limit=(Calendar)first.clone();limit.add(Calendar.DAY_OF_MONTH,42);Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,first.getTimeInMillis());ContentUris.appendId(builder,limit.getTimeInMillis());
+  try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END},null,null,null)){if(cur!=null)while(cur.moveToNext()){long begin=cur.getLong(0),end=cur.getLong(1);Calendar day=(Calendar)first.clone();for(int i=0;i<42;i++){long ds=day.getTimeInMillis();Calendar next=(Calendar)day.clone();next.add(Calendar.DAY_OF_MONTH,1);if(begin<next.getTimeInMillis()&&end>ds)result.add(day.get(Calendar.YEAR)*1000+day.get(Calendar.DAY_OF_YEAR));day=next;}}}catch(Exception ignored){}return result;
+ }
+ private Bitmap draw(Calendar now,Calendar real,Set<Integer> eventDays){
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
@@ -59,9 +65,10 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setColor(0x885F6266);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);p.setStyle(Paint.Style.FILL);
   Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));
   p.setTextAlign(Paint.Align.CENTER);p.setTextSize(30);p.setTypeface(Typeface.create("sans-serif",0));
-  for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean isToday=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);if(isToday)today(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
+  for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean isToday=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));if(isToday)today(c,x,y,p);if(hasEvent)eventCorner(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
   tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
  }
+ private void eventCorner(Canvas c,float x,float y,Paint p){float right=x+32,top=y-47;Path corner=new Path();corner.moveTo(right-19,top+1);corner.lineTo(right-1,top+1);corner.lineTo(right-1,top+19);corner.close();p.setShader(new LinearGradient(right-19,top,right,top+19,new int[]{0xFFB8F52A,0xFF68C900,0xFF278A16},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
  private void today(Canvas c,float x,float y,Paint p){RectF r=new RectF(x-32,y-47,x+32,y+47);p.setShader(new LinearGradient(r.left,r.top,r.left,r.bottom,new int[]{0x80858585,0x80454545,0x80050505},null,Shader.TileMode.CLAMP));c.drawRoundRect(r,9,9,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.1f);p.setColor(0x809A9A9A);c.drawRoundRect(r,9,9,p);p.setStrokeWidth(1);p.setColor(0x8025282B);c.drawRoundRect(r.left+3,r.top+3,r.right-3,r.bottom-3,7,7,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,r.top,0,r.top+17,0x33FFFFFF,0x00FFFFFF,Shader.TileMode.CLAMP));c.drawRoundRect(r.left+4,r.top+3,r.right-4,r.top+23,6,6,p);p.setShader(null);Path corner=new Path();corner.moveTo(r.right-22,r.top+1);corner.lineTo(r.right-1,r.top+1);corner.lineTo(r.right-1,r.top+22);corner.close();p.setShader(new LinearGradient(r.right-22,r.top,r.right,r.top+22,new int[]{0x80B4F000,0x8065B900,0x803D8700},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
  private void tear(Canvas c,Calendar now,Paint p){
   c.save();c.scale(0.76f,0.76f,55,52);c.rotate(7,55,52);
