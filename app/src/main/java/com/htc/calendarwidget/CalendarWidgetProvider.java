@@ -41,7 +41,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
-  String[] days={"ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
+  String[] days={"ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);for(int i=0;i<7;i++){p.setColor(i>=5?0xFF969DA4:0xFFE8E9EB);c.drawText(days[i],40.5f+i*72.8f,121,p);}
  }
  private Set<Integer> loadEventDays(Context c,Calendar month){
   Set<Integer> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
