@@ -37,7 +37,29 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setShader(new LinearGradient(0,28,0,750,0x9910151B,0x85131B24,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777D83,0xFF111820,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
   // Glass reflections: a faint cool highlight and edge sheen, while wallpaper remains visible.
   p.setShader(new LinearGradient(0,155,0,738,new int[]{0x12FFFFFF,0x03FFFFFF,0x0A91B9D8},null,Shader.TileMode.CLAMP));c.drawRoundRect(5,156,508,738,2,2,p);p.setShader(null);
-  float top=128,rowH=101.5f,left=4,colW=72.14f;p.setColor(0x187F91A1);for(int r=0;r<6;r++)for(int col=0;col<7;col++)c.drawRect(left+col*colW,top+r*rowH,left+(col+1)*colW,top+(r+1)*rowH,p);p.setColor(0x76545B62);p.setStrokeWidth(1.25f);for(int col=1;col<7;col++)c.drawLine(left+col*colW,top,left+col*colW,top+6*rowH,p);for(int r=1;r<6;r++)c.drawLine(left,top+r*rowH,509,top+r*rowH,p);
+  // Six-row glass calendar grid: keep the original reference's compact proportions.
+  float top=128,rowH=97.5f,left=4,colW=72.14f;
+  p.setStyle(Paint.Style.FILL);
+  p.setShader(new LinearGradient(0,top,0,top+rowH*6,new int[]{0x1A9DB6CC,0x0C8EA8C2,0x1686A5C5,0x1D172B3C},null,Shader.TileMode.CLAMP));
+  c.drawRect(left,top,509,top+rowH*6,p);p.setShader(null);
+  // Subtle alternating glass panes, not opaque blocks.
+  for(int r=0;r<6;r++){
+   int tint=(r%2==0)?0x087E9CB8:0x0C0A1724;
+   p.setColor(tint);c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);
+   p.setShader(new LinearGradient(0,top+r*rowH,0,top+(r+1)*rowH,0x0EFFFFFF,0x00000000,Shader.TileMode.CLAMP));
+   c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);p.setShader(null);
+  }
+  // Dark inset separators with a fine cool highlight along their upper edge.
+  p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);
+  p.setColor(0xA8080D13);p.setStrokeWidth(2.0f);
+  for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
+  for(int r=1;r<6;r++){float y=top+r*rowH;c.drawLine(left,y,509,y,p);}
+  p.setColor(0x465F7B91);p.setStrokeWidth(0.8f);
+  for(int col=1;col<7;col++){float x=left+col*colW+1;c.drawLine(x,top+1,x,top+rowH*6-1,p);}
+  for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
+  // Thin outer bevel keeps the glass panel visually contained.
+  p.setColor(0x77545F69);p.setStrokeWidth(1.2f);c.drawRect(left,top,509,top+rowH*6,p);
+  p.setStyle(Paint.Style.FILL);
   Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(40);p.setTypeface(Typeface.create("sans-serif",0));
   for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean today=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);if(today)today(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
   tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
