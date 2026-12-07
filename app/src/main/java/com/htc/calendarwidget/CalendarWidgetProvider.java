@@ -74,7 +74,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   for(int col=1;col<7;col++){float x=left+col*colW+1;c.drawLine(x,top+1,x,top+rowH*6-1,p);}
   for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
   p.setColor(0x885F6266);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);p.setStyle(Paint.Style.FILL);
-  Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));
+  Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);int dow=first.get(Calendar.DAY_OF_WEEK);first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));
   p.setTextAlign(Paint.Align.CENTER);p.setTextSize(30);p.setTypeface(Typeface.create("sans-serif",0));
   for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean isToday=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));if(isToday)today(c,x,y,p);if(hasEvent)eventCorner(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
   tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
