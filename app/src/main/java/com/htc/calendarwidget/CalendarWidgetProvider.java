@@ -26,12 +26,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
  private void header(Canvas c,Paint p,Calendar now){
   p.setShader(new LinearGradient(0,28,0,105,new int[]{0xFF858585,0xFF454545,0xFF171717,0xFF292929},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,28,509,128,17,17,p);p.setShader(null);
   p.setColor(0xFF090B0E);c.drawRect(4,102,509,128,p);p.setColor(0x667F858A);p.setStrokeWidth(1.2f);c.drawLine(5,29,508,29,p);
-  String[] months={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
+  String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
   p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(30);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",124,80,p);p.clearShadowLayer();
   p.setColor(0xFF74777B);p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0xF5000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
-  String[] days={"SUN","MON","TUE","WED","THU","FRI","SAT"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(21);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
+  String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(21);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
  private Bitmap draw(Calendar now,Calendar real){Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
@@ -70,7 +70,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setColor(0xFF969A9E);c.drawRoundRect(4,12,102,103,4,4,p);p.setStyle(Paint.Style.FILL);
   Path red=new Path();red.moveTo(1,13);red.lineTo(106,15);red.lineTo(98,49);red.lineTo(-5,43);red.close();p.setShader(new LinearGradient(0,12,0,50,new int[]{0xFFF02B32,0xFFD51D26,0xFF9B111A},null,Shader.TileMode.CLAMP));c.drawPath(red,p);p.setShader(null);
   p.setColor(0xFF790D14);p.setStrokeWidth(1.2f);c.drawLine(-4,43,99,49,p);p.setColor(0x66FFFFFF);c.drawLine(7,16,98,18,p);
-  p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(16);String[] m={"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};c.drawText(m[now.get(Calendar.MONTH)],50,37,p);
+  p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(16);String[] m={"ЯНВ.","ФЕВ.","МАР.","АПР.","МАЙ.","ИЮН.","ИЮЛ.","АВГ.","СЕН.","ОКТ.","НОЯ.","ДЕК."};c.drawText(m[now.get(Calendar.MONTH)],50,37,p);
   p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(47);p.setColor(0x33000000);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),53,87,p);p.setColor(0xFF08090A);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),51,85,p);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(0xFFE8EAEC);c.drawArc(29,-7,40,32,185,165,false,p);c.drawArc(78,-7,89,32,185,165,false,p);p.setStyle(Paint.Style.FILL);c.restore();
  }
