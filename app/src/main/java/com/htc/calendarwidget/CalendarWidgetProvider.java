@@ -1,133 +1,26 @@
 package com.htc.calendarwidget;
-
-import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
-import android.graphics.*;
-import android.net.Uri;
-import android.widget.RemoteViews;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Locale;
-
+import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.graphics.*; import android.net.Uri; import android.widget.RemoteViews; import java.util.Calendar;
 public class CalendarWidgetProvider extends AppWidgetProvider {
-    private static final int W=513, H=761;
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int id: ids) update(c,m,id);
-    }
-    @Override public void onReceive(Context c, Intent i) {
-        super.onReceive(c,i);
-        if (Intent.ACTION_DATE_CHANGED.equals(i.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())) {
-            AppWidgetManager m=AppWidgetManager.getInstance(c);
-            for(int id:m.getAppWidgetIds(new ComponentName(c,CalendarWidgetProvider.class))) update(c,m,id);
-        }
-    }
-    private void update(Context c, AppWidgetManager m, int id) {
-        Bitmap b=draw(Calendar.getInstance());
-        RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);
-        v.setImageViewBitmap(R.id.calendar_image,b);
-        Intent in=new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()));
-        in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pi=PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.calendar_image,pi);
-        m.updateAppWidget(id,v);
-        b.recycle();
-    }
-    private Bitmap draw(Calendar now) {
-        Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);
-        Canvas c=new Canvas(b);
-        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-        // Semi-transparent glass body: wallpaper remains visible through every calendar cell.
-        p.setColor(0x9A101820);
-        c.drawRoundRect(3,36,510,748,17,17,p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f); p.setColor(0x887E8994);
-        c.drawRoundRect(3,36,510,748,17,17,p); p.setStyle(Paint.Style.FILL);
-        // Header and weekday strips are translucent too.
-        p.setColor(0xB52B3036); c.drawRoundRect(4,37,509,121,15,15,p);
-        p.setColor(0xC9000000); c.drawRect(4,120,509,154,p);
-        p.setColor(0x667D8994); p.setStrokeWidth(1);
-        c.drawLine(4,120,509,120,p); c.drawLine(4,154,509,154,p);
-        // Russian month heading.
-        String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
-        p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
-        p.setTextSize(39); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(1.5f,0,1,0xAA000000);
-        c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",158,91,p);
-        p.clearShadowLayer();
-        // Weekday row, Sunday first.
-        String[] weekdays={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};
-        p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(22);
-        for(int col=0;col<7;col++) c.drawText(weekdays[col],40.5f+col*72.8f,145,p);
-        // Thin glass grid.
-        final float top=155f, rowH=97.5f, left=4f, colW=72.14f;
-        p.setColor(0x287F9AAE);
-        for(int r=0;r<6;r++) for(int col=0;col<7;col++)
-            c.drawRect(left+col*colW,top+r*rowH,left+(col+1)*colW,top+(r+1)*rowH,p);
-        p.setColor(0x667F8992); p.setStrokeWidth(1.15f);
-        for(int col=1;col<7;col++) c.drawLine(left+col*colW,top,left+col*colW,top+6*rowH,p);
-        for(int r=1;r<6;r++) c.drawLine(left,top+r*rowH,509,top+r*rowH,p);
-        // Calendar dates.
-        Calendar first=(Calendar)now.clone();
-        first.set(Calendar.DAY_OF_MONTH,1);
-        first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));
-        p.setTextAlign(Paint.Align.CENTER); p.setTextSize(40);
-        p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
-        for(int k=0;k<42;k++) {
-            Calendar d=(Calendar)first.clone(); d.add(Calendar.DAY_OF_MONTH,k);
-            int col=k%7,row=k/7; float x=40.5f+col*72.8f, y=top+row*rowH+rowH*0.60f;
-            boolean inMonth=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);
-            boolean today=d.get(Calendar.YEAR)==now.get(Calendar.YEAR) && d.get(Calendar.DAY_OF_YEAR)==now.get(Calendar.DAY_OF_YEAR);
-            if(today) drawToday(c,x,y,p);
-            p.setColor(inMonth?0xFFF4F5F6:0xFFADB4BC);
-            p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
-            c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);
-        }
-        // Tear-off calendar sheet: angled paper, folded red month strip, metal rings and depth.
-        drawTearOff(c,now,p);
-        // Subtle lower bevel.
-        p.setShader(new LinearGradient(0,738,0,750,0x00000000,0xAA05080B,Shader.TileMode.CLAMP));
-        c.drawRoundRect(4,736,509,750,8,8,p); p.setShader(null);
-        return b;
-    }
-    private void drawToday(Canvas c,float x,float y,Paint p) {
-        RectF r=new RectF(x-30,y-42,x+30,y+42);
-        p.setShader(new LinearGradient(r.left,r.top,r.right,r.bottom,0xFF858585,0xFF050505,Shader.TileMode.CLAMP));
-        p.setStyle(Paint.Style.FILL); c.drawRoundRect(r,9,9,p); p.setShader(null);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xFFB8B8B8); c.drawRoundRect(r,9,9,p);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0x55FFFFFF); c.drawLine(r.left+5,r.top+3,r.right-5,r.top+3,p);
-    }
-    private void drawTearOff(Canvas c,Calendar now,Paint p) {
-        c.save(); c.rotate(-11,57,56);
-        // Metal hanging loops behind the page.
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5);
-        p.setShader(new LinearGradient(0,0,0,34,0xFF25282C,0xFFE2E5E8,Shader.TileMode.CLAMP));
-        c.drawOval(28,1,43,39,p); c.drawOval(78,1,93,39,p); p.setShader(null);
-        p.setStrokeWidth(1.2f); p.setColor(0xFF17191C); c.drawOval(28,1,43,39,p); c.drawOval(78,1,93,39,p);
-        p.setStyle(Paint.Style.FILL);
-        // Drop shadow under the paper.
-        p.setShadowLayer(5,2,5,0xCC000000); p.setColor(0xFF08090A);
-        c.drawRoundRect(10,22,107,125,5,5,p); p.clearShadowLayer();
-        // White paper with a soft lower gradient.
-        p.setShader(new LinearGradient(0,34,0,125,0xFFFFFFFF,0xFFD7D9DC,Shader.TileMode.CLAMP));
-        c.drawRoundRect(8,17,103,119,5,5,p); p.setShader(null);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(0xFF777B80);
-        c.drawRoundRect(8,17,103,119,5,5,p); p.setStyle(Paint.Style.FILL);
-        // Red angled top flap.
-        Path red=new Path(); red.moveTo(8,17); red.lineTo(103,17); red.lineTo(96,51); red.lineTo(5,48); red.close();
-        p.setShader(new LinearGradient(0,16,0,50,0xFFE12B30,0xFF9D1018,Shader.TileMode.CLAMP));
-        c.drawPath(red,p); p.setShader(null);
-        p.setColor(0xFF700B10); p.setStrokeWidth(1); c.drawLine(8,48,96,51,p);
-        p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(17);
-        String[] m={"ЯНВ.","ФЕВ.","МАР.","АПР.","МАЙ.","ИЮН.","ИЮЛ.","АВГ.","СЕН.","ОКТ.","НОЯ.","ДЕК."};
-        c.drawText(m[now.get(Calendar.MONTH)],54,41,p);
-        p.setColor(Color.BLACK); p.setTextSize(48); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-        c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),55,101,p);
-        // Tiny highlights on the binding rings.
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(0xFFE5E8EA);
-        c.drawArc(30,2,41,37,185,170,false,p); c.drawArc(80,2,91,37,185,170,false,p);
-        p.setStyle(Paint.Style.FILL); c.restore();
-    }
+ private static final int W=513,H=761;
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)update(c,m,id);}
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_DATE_CHANGED.equals(i.getAction())||Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:m.getAppWidgetIds(new ComponentName(c,CalendarWidgetProvider.class)))update(c,m,id);}}
+ private void update(Context c,AppWidgetManager m,int id){Bitmap b=draw(Calendar.getInstance());RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);Intent in=new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()));in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));m.updateAppWidget(id,v);b.recycle();}
+ private void header(Canvas c,Paint p,Calendar now){
+  p.setShader(new LinearGradient(0,28,0,123,new int[]{0xFF777A7D,0xFF3B3F43,0xFF171A1E,0xFF292D32},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,28,509,123,18,18,p);p.setShader(null);p.setColor(0xFF101317);c.drawRect(4,104,509,123,p);
+  p.setColor(0x667F858A);p.setStrokeWidth(1.2f);c.drawLine(5,29,508,29,p);
+  String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(39);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",126,89,p);p.clearShadowLayer();
+  p.setColor(0xFF74777B);p.setStrokeWidth(1.2f);c.drawLine(438,30,438,121,p);p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path a=new Path();a.moveTo(468,65);a.lineTo(486,82);a.lineTo(468,99);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
+  p.setColor(0xF5000000);c.drawRect(4,122,509,155,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,122,509,122,p);c.drawLine(4,154,509,154,p);String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(22);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,146,p);
+ }
+ private Bitmap draw(Calendar now){Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  p.setShader(new LinearGradient(0,28,0,750,0xC910151B,0xB8131B24,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777D83,0xFF111820,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
+  float top=155,rowH=97.5f,left=4,colW=72.14f;p.setColor(0x187F91A1);for(int r=0;r<6;r++)for(int col=0;col<7;col++)c.drawRect(left+col*colW,top+r*rowH,left+(col+1)*colW,top+(r+1)*rowH,p);p.setColor(0x76545B62);p.setStrokeWidth(1.25f);for(int col=1;col<7;col++)c.drawLine(left+col*colW,top,left+col*colW,top+6*rowH,p);for(int r=1;r<6;r++)c.drawLine(left,top+r*rowH,509,top+r*rowH,p);
+  Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(40);p.setTypeface(Typeface.create("sans-serif",0));
+  for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.60f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean today=d.get(Calendar.YEAR)==now.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==now.get(Calendar.DAY_OF_YEAR);if(today)today(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
+  tear(c,now,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
+ }
+ private void today(Canvas c,float x,float y,Paint p){RectF r=new RectF(x-32,y-47,x+32,y+47);p.setShader(new LinearGradient(r.left,r.top,r.left,r.bottom,new int[]{0xFF858585,0xFF454545,0xFF050505},null,Shader.TileMode.CLAMP));c.drawRoundRect(r,9,9,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.1f);p.setColor(0xFF9A9A9A);c.drawRoundRect(r,9,9,p);p.setStrokeWidth(1);p.setColor(0xFF25282B);c.drawRoundRect(r.left+3,r.top+3,r.right-3,r.bottom-3,7,7,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,r.top,0,r.top+17,0x66FFFFFF,0x00FFFFFF,Shader.TileMode.CLAMP));c.drawRoundRect(r.left+4,r.top+3,r.right-4,r.top+23,6,6,p);p.setShader(null);}
+ private void tear(Canvas c,Calendar now,Paint p){c.save();c.rotate(13,56,60);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5.5f);p.setShader(new LinearGradient(0,0,0,36,new int[]{0xFF111417,0xFFE5E7E9,0xFF45494D},null,Shader.TileMode.CLAMP));c.drawOval(28,-5,43,39,p);c.drawOval(78,-5,93,39,p);p.setShader(null);p.setStrokeWidth(1.2f);p.setColor(0xFF101316);c.drawOval(28,-5,43,39,p);c.drawOval(78,-5,93,39,p);p.setStyle(Paint.Style.FILL);p.setShadowLayer(6,3,7,0xD9000000);p.setColor(0xFF08090A);c.drawRoundRect(7,24,111,133,5,5,p);p.clearShadowLayer();p.setColor(0xFF777B80);c.drawRoundRect(4,18,105,123,5,5,p);p.setShader(new LinearGradient(0,20,0,128,new int[]{0xFFFFFFFF,0xFFF3F3F3,0xFFD0D2D5},null,Shader.TileMode.CLAMP));c.drawRoundRect(7,15,104,122,5,5,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(0xFF85898D);c.drawRoundRect(7,15,104,122,5,5,p);p.setStyle(Paint.Style.FILL);
+  Path red=new Path();red.moveTo(4,15);red.lineTo(108,17);red.lineTo(100,53);red.lineTo(1,48);red.close();p.setShader(new LinearGradient(0,15,0,54,new int[]{0xFFE52A30,0xFFC51C24,0xFF8D1118},null,Shader.TileMode.CLAMP));c.drawPath(red,p);p.setShader(null);p.setColor(0xFF760D13);p.setStrokeWidth(1.3f);c.drawLine(2,48,101,53,p);p.setColor(0x55FFFFFF);c.drawLine(8,18,102,20,p);p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(17);String[] m={"ЯНВ.","ФЕВ.","МАР.","АПР.","МАЙ.","ИЮН.","ИЮЛ.","АВГ.","СЕН.","ОКТ.","НОЯ.","ДЕК."};c.drawText(m[now.get(Calendar.MONTH)],54,41,p);p.setColor(0x22000000);p.setTextSize(49);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),57,105,p);p.setColor(0xFF08090A);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),55,103,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.3f);p.setColor(0xFFE8EAEC);c.drawArc(30,-4,41,37,185,170,false,p);c.drawArc(80,-4,91,37,185,170,false,p);p.setStyle(Paint.Style.FILL);c.restore();
+ }
 }
