@@ -3,7 +3,7 @@ import android.app.PendingIntent; import android.appwidget.AppWidgetManager; imp
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
  private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
- @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){c.getSharedPreferences("calendar",0).edit().putInt("offset_"+id,0).apply();update(c,m,id);}}
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){android.content.SharedPreferences sp=c.getSharedPreferences("calendar",0);String key="offset_"+id;if(!sp.contains(key))sp.edit().putInt(key,0).apply();update(c,m,id);}}
  @Override public void onReceive(Context c,Intent i){
   super.onReceive(c,i); String a=i.getAction();
   if(ACT_PREV.equals(a)||ACT_NEXT.equals(a)){
