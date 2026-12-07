@@ -53,8 +53,19 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
-  // Lighter smoked-glass calendar body; about 87% transparent dark layer.
-  p.setColor(0x22101010);c.drawRoundRect(5,128,508,738,2,2,p);
+  // Frosted-glass calendar body: translucent cool graphite tint, soft vertical depth and restrained reflections.
+  RectF body=new RectF(5,128,508,738);
+  p.setShader(new LinearGradient(0,128,0,738,new int[]{0x443E4B56,0x332E3943,0x38232D37,0x44232C35},new float[]{0f,.22f,.68f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(body,2,2,p);p.setShader(null);
+  // Broad diffused reflection near the upper glass edge.
+  p.setShader(new LinearGradient(0,129,0,285,new int[]{0x36FFFFFF,0x18FFFFFF,0x08FFFFFF,0x00FFFFFF},new float[]{0f,.20f,.58f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(6,129,507,285,2,2,p);p.setShader(null);
+  // Subtle side sheen and lower smoked-glass depth.
+  p.setShader(new LinearGradient(5,0,508,0,new int[]{0x18FFFFFF,0x04FFFFFF,0x00000000,0x06FFFFFF,0x20FFFFFF},new float[]{0f,.08f,.5f,.92f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(body,2,2,p);p.setShader(null);
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.1f);
+  p.setShader(new LinearGradient(0,128,0,738,new int[]{0x66FFFFFF,0x16FFFFFF,0x245C6975,0x44FFFFFF},null,Shader.TileMode.CLAMP));
+  c.drawRoundRect(5.5f,128.5f,507.5f,737.5f,2,2,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
   float top=128,rowH=97.5f,left=4,colW=72.14f;
   p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);p.setColor(0x665F6266);p.setStrokeWidth(1.0f);
   for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
