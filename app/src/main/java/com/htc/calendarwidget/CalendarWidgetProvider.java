@@ -24,41 +24,24 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   m.updateAppWidget(id,v);b.recycle();
  }
  private void header(Canvas c,Paint p,Calendar now){
-  p.setShader(new LinearGradient(0,28,0,105,new int[]{0xFF858585,0xFF454545,0xFF171717,0xFF292929},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,28,509,128,17,17,p);p.setShader(null);
-  p.setColor(0xFF090B0E);c.drawRect(4,102,509,128,p);p.setColor(0x667F858A);p.setStrokeWidth(1.2f);c.drawLine(5,29,508,29,p);
+  RectF glass=new RectF(4,28,509,128);
+  p.setStyle(Paint.Style.FILL);
+  p.setShader(new LinearGradient(0,28,0,104,new int[]{0xFFBFC5CA,0xFF777D83,0xFF353A40,0xFF171A1E,0xFF30353A},new float[]{0f,.10f,.34f,.72f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(glass,17,17,p);p.setShader(null);
+  // Smoked-glass reflection: soft bright upper edge fading into the dark chrome.
+  p.setShader(new LinearGradient(0,29,0,91,new int[]{0x66FFFFFF,0x22FFFFFF,0x08FFFFFF,0x00000000},new float[]{0f,.18f,.48f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(6,30,507,101,14,14,p);p.setShader(null);
+  p.setShader(new LinearGradient(0,29,0,128,new int[]{0x88FFFFFF,0x22FFFFFF,0x00101010},null,Shader.TileMode.CLAMP));
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.15f);c.drawRoundRect(4.7f,28.7f,508.3f,127.5f,16,16,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
+  p.setShader(new LinearGradient(0,101,0,128,new int[]{0xFF171A1E,0xF5000000,0xFF090B0E},null,Shader.TileMode.CLAMP));c.drawRect(5,102,508,128,p);p.setShader(null);
+  p.setColor(0x667F858A);p.setStrokeWidth(1.0f);c.drawLine(5,101,508,101,p);
   String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
-  p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(28);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",112,80,p);p.clearShadowLayer();
-  p.setColor(0xFF74777B);p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+  p.setColor(0xFFF4F5F6);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(28);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",112,80,p);p.clearShadowLayer();
+  p.setShader(new LinearGradient(438,30,438,101,new int[]{0x99FFFFFF,0x44484D52,0x88777D83},null,Shader.TileMode.CLAMP));p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setShader(null);
+  p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0xF5000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
   String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
- }
- private Bitmap draw(Calendar now,Calendar real){Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-  p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
-  // Dark smoked-glass surface, with the wallpaper softly visible beneath it.
-  p.setShader(new LinearGradient(0,155,0,738,new int[]{0x00000000,0x00000000,0x00000000},null,Shader.TileMode.CLAMP));c.drawRoundRect(5,156,508,738,2,2,p);p.setShader(null);
-  float top=128,rowH=97.5f,left=4,colW=72.14f;
-  p.setStyle(Paint.Style.FILL);
-  p.setShader(new LinearGradient(0,top,0,top+rowH*6,new int[]{0x00000000,0x00000000,0x00000000},null,Shader.TileMode.CLAMP));
-  c.drawRect(left,top,509,top+rowH*6,p);p.setShader(null);
-  // Very restrained alternating panes; the reference has almost uniform glass.
-  for(int r=0;r<6;r++){
-   p.setColor(0x00000000);
-   c.drawRect(left,top+r*rowH,509,top+(r+1)*rowH,p);
-  }
-  // Fine grey-blue cell borders, never heavy black bars.
-  p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);
-  p.setColor(0x665F6266);p.setStrokeWidth(1.0f);
-  for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
-  for(int r=1;r<6;r++){float y=top+r*rowH;c.drawLine(left,y,509,y,p);}
-  p.setColor(0x185F6266);p.setStrokeWidth(0.55f);
-  for(int col=1;col<7;col++){float x=left+col*colW+1;c.drawLine(x,top+1,x,top+rowH*6-1,p);}
-  for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
-  p.setColor(0x885F6266);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);
-  p.setStyle(Paint.Style.FILL);
-  Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(30);p.setTypeface(Typeface.create("sans-serif",0));
-  for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean today=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);if(today)today(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
-  tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
  }
  private void today(Canvas c,float x,float y,Paint p){RectF r=new RectF(x-32,y-47,x+32,y+47);p.setShader(new LinearGradient(r.left,r.top,r.left,r.bottom,new int[]{0xFF858585,0xFF454545,0xFF050505},null,Shader.TileMode.CLAMP));c.drawRoundRect(r,9,9,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.1f);p.setColor(0xFF9A9A9A);c.drawRoundRect(r,9,9,p);p.setStrokeWidth(1);p.setColor(0xFF25282B);c.drawRoundRect(r.left+3,r.top+3,r.right-3,r.bottom-3,7,7,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,r.top,0,r.top+17,0x66FFFFFF,0x00FFFFFF,Shader.TileMode.CLAMP));c.drawRoundRect(r.left+4,r.top+3,r.right-4,r.top+23,6,6,p);p.setShader(null);Path corner=new Path();corner.moveTo(r.right-22,r.top+1);corner.lineTo(r.right-1,r.top+1);corner.lineTo(r.right-1,r.top+22);corner.close();p.setShader(new LinearGradient(r.right-22,r.top,r.right,r.top+22,new int[]{0xFFB4F000,0xFF65B900,0xFF3D8700},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
  private void tear(Canvas c,Calendar now,Paint p){
