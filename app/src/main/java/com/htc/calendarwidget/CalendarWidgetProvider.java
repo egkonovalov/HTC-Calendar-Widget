@@ -97,7 +97,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         p.setStyle(Paint.Style.FILL); c.drawRoundRect(r,9,9,p); p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xFFB8B8B8); c.drawRoundRect(r,9,9,p);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0x557FFFFFF); c.drawLine(r.left+5,r.top+3,r.right-5,r.top+3,p);
+        p.setColor(0x55FFFFFF); c.drawLine(r.left+5,r.top+3,r.right-5,r.top+3,p);
     }
     private void drawTearOff(Canvas c,Calendar now,Paint p) {
         c.save(); c.rotate(-11,57,56);
