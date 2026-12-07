@@ -1,4 +1,4 @@
-name: Build HTC Calendar Widget APK # manual experiment build
+name: Build HTC Calendar Widget APK # build canonical reference APK
 on:
   push:
     branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners ]
