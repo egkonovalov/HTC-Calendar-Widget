@@ -57,4 +57,3 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(0xFFE8EAEC);c.drawArc(29,-7,40,32,185,165,false,p);c.drawArc(78,-7,89,32,185,165,false,p);p.setStyle(Paint.Style.FILL);c.restore();
  }
 }
-}
