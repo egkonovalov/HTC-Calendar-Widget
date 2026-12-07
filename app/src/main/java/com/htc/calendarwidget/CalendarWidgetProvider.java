@@ -67,16 +67,34 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setShader(new LinearGradient(0,128,0,738,new int[]{0x66FFFFFF,0x16FFFFFF,0x245C6975,0x44FFFFFF},null,Shader.TileMode.CLAMP));
   c.drawRoundRect(5.5f,128.5f,507.5f,737.5f,2,2,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
   float top=128,rowH=97.5f,left=4,colW=72.14f;
-  p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);p.setColor(0x665F6266);p.setStrokeWidth(1.0f);
-  for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
-  for(int r=1;r<6;r++){float y=top+r*rowH;c.drawLine(left,y,509,y,p);}
-  p.setColor(0x185F6266);p.setStrokeWidth(.55f);
-  for(int col=1;col<7;col++){float x=left+col*colW+1;c.drawLine(x,top+1,x,top+rowH*6-1,p);}
-  for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
-  p.setColor(0x885F6266);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);p.setStyle(Paint.Style.FILL);
+  // HTC Sense-inspired cell structure: fine graphite separators with a restrained bright upper edge.
+  p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);p.setStrokeWidth(1.0f);
+  p.setColor(0x55545D65);
+  for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top+2,x,top+rowH*6-2,p);}
+  for(int r=1;r<6;r++){float y=top+r*rowH;c.drawLine(left+2,y,507,y,p);}
+  p.setColor(0x20FFFFFF);p.setStrokeWidth(.65f);
+  for(int col=1;col<7;col++){float x=left+col*colW+1.1f;c.drawLine(x,top+2,x,top+rowH*6-2,p);}
+  for(int r=1;r<6;r++){float y=top+r*rowH+1.1f;c.drawLine(left+2,y,507,y,p);}
+  p.setColor(0x66545D65);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);p.setStyle(Paint.Style.FILL);
+  // A faint glass wash gives each row depth without obscuring the calendar background.
+  for(int r=0;r<6;r++){float y=top+r*rowH;p.setShader(new LinearGradient(0,y,0,y+rowH,new int[]{0x0EFFFFFF,0x00000000,0x10000000},new float[]{0f,.52f,1f},Shader.TileMode.CLAMP));c.drawRect(left+1,y+1,508,y+rowH-1,p);p.setShader(null);}
   Calendar first=(Calendar)now.clone();first.set(Calendar.DAY_OF_MONTH,1);first.add(Calendar.DAY_OF_MONTH,-(first.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY));
-  p.setTextAlign(Paint.Align.CENTER);p.setTextSize(30);p.setTypeface(Typeface.create("sans-serif",0));
-  for(int k=0;k<42;k++){Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);boolean isToday=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));if(isToday)today(c,x,y,p);if(hasEvent)eventCorner(c,x,y,p);p.setColor(in?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);}
+  p.setTextAlign(Paint.Align.CENTER);p.setTextSize(31);p.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
+  for(int k=0;k<42;k++){
+   Calendar d=(Calendar)first.clone();d.add(Calendar.DAY_OF_MONTH,k);
+   int col=k%7,row=k/7;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;
+   boolean in=d.get(Calendar.MONTH)==now.get(Calendar.MONTH);
+   boolean isToday=d.get(Calendar.YEAR)==real.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==real.get(Calendar.DAY_OF_YEAR);
+   boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));
+   if(isToday)today(c,x,y,p);
+   if(hasEvent)eventCorner(c,x,y,p);
+   p.setTypeface(Typeface.create("sans-serif-light",isToday?Typeface.BOLD:Typeface.NORMAL));
+   p.setTextSize(isToday?32:31);
+   p.setShadowLayer(1.6f,0,1.0f,0x99000000);
+   p.setColor(in?0xFFF3F4F5:0xFF9CA4AB);
+   c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y+13,p);
+   p.clearShadowLayer();
+  }
   tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
  }
  private void eventCorner(Canvas c,float x,float y,Paint p){float right=x+32,top=y-47;Path corner=new Path();corner.moveTo(right-19,top+1);corner.lineTo(right-1,top+1);corner.lineTo(right-1,top+19);corner.close();p.setShader(new LinearGradient(right-19,top,right,top+19,new int[]{0xFFE1E4E7,0xFF9DA4AA,0xFF626A72},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
