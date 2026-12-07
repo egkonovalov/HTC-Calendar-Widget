@@ -1,4 +1,4 @@
-name: Build HTC Calendar Widget APK # manual experiment build
+name: Build HTC Calendar Widget APK # trigger weekend label experiment build
 on:
   push:
     branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, experiment/shaded-weekend-labels ]
