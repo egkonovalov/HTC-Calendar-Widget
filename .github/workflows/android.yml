@@ -1,7 +1,7 @@
 name: Build HTC Calendar Widget APK
 on:
   push:
-    branches: [ main ]
+    branches: [ main, diagnostic/hmd-android15 ]
   workflow_dispatch:
 jobs:
   build:
