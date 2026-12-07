@@ -47,8 +47,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
-  // Lighter smoked-glass calendar body; 81.25% transparent dark layer.
-  p.setColor(0x30101010);c.drawRoundRect(5,128,508,738,2,2,p);
+  // Lighter smoked-glass calendar body; about 87% transparent dark layer.
+  p.setColor(0x22101010);c.drawRoundRect(5,128,508,738,2,2,p);
   float top=128,rowH=97.5f,left=4,colW=72.14f;
   p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);p.setColor(0x665F6266);p.setStrokeWidth(1.0f);
   for(int col=1;col<7;col++){float x=left+col*colW;c.drawLine(x,top,x,top+rowH*6,p);}
