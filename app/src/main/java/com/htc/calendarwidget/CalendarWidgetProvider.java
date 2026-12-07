@@ -26,21 +26,21 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
  private void header(Canvas c,Paint p,Calendar now){
   RectF glass=new RectF(4,28,509,128);
   p.setStyle(Paint.Style.FILL);
-  p.setShader(new LinearGradient(0,28,0,104,new int[]{0xFFBFC5CA,0xFF777D83,0xFF353A40,0xFF171A1E,0xFF30353A},new float[]{0f,.10f,.34f,.72f,1f},Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,28,0,104,new int[]{0x665E6973,0x66434D56,0x66303942,0x66202730,0x66404A54},new float[]{0f,.10f,.34f,.72f,1f},Shader.TileMode.CLAMP));
   c.drawRoundRect(glass,17,17,p);p.setShader(null);
   // Smoked-glass reflection: soft bright upper edge fading into the dark chrome.
-  p.setShader(new LinearGradient(0,29,0,91,new int[]{0x66FFFFFF,0x22FFFFFF,0x08FFFFFF,0x00000000},new float[]{0f,.18f,.48f,1f},Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,29,0,91,new int[]{0x55FFFFFF,0x25FFFFFF,0x0CFFFFFF,0x00000000},new float[]{0f,.18f,.48f,1f},Shader.TileMode.CLAMP));
   c.drawRoundRect(6,30,507,101,14,14,p);p.setShader(null);
-  p.setShader(new LinearGradient(0,29,0,128,new int[]{0x88FFFFFF,0x22FFFFFF,0x00101010},null,Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,29,0,128,new int[]{0x66FFFFFF,0x22FFFFFF,0x00101010},null,Shader.TileMode.CLAMP));
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.15f);c.drawRoundRect(4.7f,28.7f,508.3f,127.5f,16,16,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
-  p.setShader(new LinearGradient(0,101,0,128,new int[]{0xFF171A1E,0xF5000000,0xFF090B0E},null,Shader.TileMode.CLAMP));c.drawRect(5,102,508,128,p);p.setShader(null);
+  p.setShader(new LinearGradient(0,101,0,128,new int[]{0x88343D46,0x88303942,0x88202730},null,Shader.TileMode.CLAMP));c.drawRect(5,102,508,128,p);p.setShader(null);
   p.setColor(0x667F858A);p.setStrokeWidth(1.0f);c.drawLine(5,101,508,101,p);
   String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
   p.setColor(0xFFF4F5F6);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(28);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",112,80,p);p.clearShadowLayer();
   p.setShader(new LinearGradient(438,30,438,101,new int[]{0x99FFFFFF,0x44484D52,0x88777D83},null,Shader.TileMode.CLAMP));p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setShader(null);
   p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
-  p.setColor(0xF5000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
+  p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
   String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
  private Bitmap draw(Calendar now,Calendar real){
