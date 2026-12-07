@@ -34,7 +34,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   String[] days={"SUN","MON","TUE","WED","THU","FRI","SAT"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(21);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
  }
  private Bitmap draw(Calendar now,Calendar real){Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-  p.setShader(new LinearGradient(0,28,0,750,0x9910151B,0x85131B24,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777D83,0xFF111820,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
+  p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
   // Dark smoked-glass surface, with the wallpaper softly visible beneath it.
   p.setShader(new LinearGradient(0,155,0,738,new int[]{0x08FFFFFF,0x02000000,0x08FFFFFF},null,Shader.TileMode.CLAMP));c.drawRoundRect(5,156,508,738,2,2,p);p.setShader(null);
   float top=128,rowH=97.5f,left=4,colW=72.14f;
