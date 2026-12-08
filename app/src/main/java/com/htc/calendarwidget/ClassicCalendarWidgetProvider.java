@@ -1,6 +1,7 @@
 package com.htc.calendarwidget;
 
 import android.app.PendingIntent;
+import android.app.AlarmManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.*;
@@ -16,19 +17,20 @@ import java.util.Set;
 
 public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     private static final int W=513, H=820;
-    private static final String PREV="com.htc.calendarwidget.CLASSIC_PREV", NEXT="com.htc.calendarwidget.CLASSIC_NEXT";
+    private static final String PREV="com.htc.calendarwidget.CLASSIC_PREV", NEXT="com.htc.calendarwidget.CLASSIC_NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.CLASSIC_MIDNIGHT";
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for(int id:ids){String k="classic_offset_"+id; if(!c.getSharedPreferences("calendar",0).contains(k)) c.getSharedPreferences("calendar",0).edit().putInt(k,0).apply(); update(c,m,id);}
+        for(int id:ids){String k="classic_offset_"+id; if(!c.getSharedPreferences("calendar",0).contains(k)) c.getSharedPreferences("calendar",0).edit().putInt(k,0).apply(); update(c,m,id);} scheduleMidnight(c);
     }
     @Override public void onReceive(Context c, Intent i) {
         super.onReceive(c,i); String a=i.getAction();
         if(PREV.equals(a)||NEXT.equals(a)){
             int id=i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
             if(id!=AppWidgetManager.INVALID_APPWIDGET_ID){String k="classic_offset_"+id; int off=c.getSharedPreferences("calendar",0).getInt(k,0)+(NEXT.equals(a)?1:-1); c.getSharedPreferences("calendar",0).edit().putInt(k,off).apply(); update(c,AppWidgetManager.getInstance(c),id);}
-        } else if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)){
-            AppWidgetManager m=AppWidgetManager.getInstance(c); for(int id:m.getAppWidgetIds(new ComponentName(c,ClassicCalendarWidgetProvider.class))){c.getSharedPreferences("calendar",0).edit().putInt("classic_offset_"+id,0).apply();update(c,m,id);}
+        } else if(ACT_MIDNIGHT.equals(a)||Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_BOOT_COMPLETED.equals(a)){
+            AppWidgetManager m=AppWidgetManager.getInstance(c); for(int id:m.getAppWidgetIds(new ComponentName(c,ClassicCalendarWidgetProvider.class))){if(!Intent.ACTION_BOOT_COMPLETED.equals(a))c.getSharedPreferences("calendar",0).edit().putInt("classic_offset_"+id,0).apply();update(c,m,id);} scheduleMidnight(c);
         }
     }
+    private void scheduleMidnight(Context c){Calendar next=Calendar.getInstance();next.add(Calendar.DAY_OF_MONTH,1);next.set(Calendar.HOUR_OF_DAY,0);next.set(Calendar.MINUTE,0);next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);Intent alarm=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(ACT_MIDNIGHT);PendingIntent pi=PendingIntent.getBroadcast(c,0,alarm,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(am!=null)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.getTimeInMillis(),pi);}
     private void update(Context c,AppWidgetManager m,int id){
         Calendar now=Calendar.getInstance(), shown=(Calendar)now.clone(); shown.set(Calendar.DAY_OF_MONTH,1); shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("classic_offset_"+id,0));
         Set<Integer> eventDays=loadEventDays(c,shown);
