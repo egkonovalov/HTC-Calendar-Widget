@@ -5,7 +5,8 @@
         android:label="HTC Calendar Widget"
         android:icon="@android:drawable/ic_menu_my_calendar">
         <activity android:name=".EventPermissionActivity" android:exported="false"/>
-        <receiver android:name=".CalendarWidgetProvider" android:exported="true">
+        <!-- Эталонный прозрачный календарь первым в списке провайдеров. -->
+        <receiver android:name=".CalendarWidgetProvider" android:exported="true" android:label="@string/transparent_calendar_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
@@ -13,7 +14,8 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
         </receiver>
-        <receiver android:name=".ClassicCalendarWidgetProvider" android:exported="true">
+        <!-- Классический календарь — вторым. -->
+        <receiver android:name=".ClassicCalendarWidgetProvider" android:exported="true" android:label="@string/classic_calendar_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
