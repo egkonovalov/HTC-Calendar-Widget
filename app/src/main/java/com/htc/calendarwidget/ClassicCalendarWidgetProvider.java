@@ -40,7 +40,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.classic_nav_next,PendingIntent.getBroadcast(c,id*2+101,n,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         Intent open=new Intent(c,EventPermissionActivity.class);
         v.setOnClickPendingIntent(R.id.classic_body_click,PendingIntent.getActivity(c,id+300,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        m.updateAppWidget(id,v); b.recycle();
+        m.updateAppWidget(id,v); // Keep bitmap alive for RemoteViews host rendering.
     }
     private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
         Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
