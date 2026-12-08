@@ -1,1 +1,5 @@
-<resources><string name="classic_calendar_description">Классический календарь HTC Sense</string></resources>
+<resources>
+    <string name="classic_calendar_description">Классический календарь HTC Sense</string>
+    <string name="transparent_calendar_widget_label">Прозрачный календарь HTC</string>
+    <string name="classic_calendar_widget_label">Классический календарь HTC</string>
+</resources>
