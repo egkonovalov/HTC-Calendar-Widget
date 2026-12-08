@@ -1,17 +1,18 @@
 package com.htc.calendarwidget;
-import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.util.Calendar; import java.util.HashSet; import java.util.Set;
+import android.app.PendingIntent; import android.app.AlarmManager; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.util.Calendar; import java.util.HashSet; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
- private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
- @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){android.content.SharedPreferences sp=c.getSharedPreferences("calendar",0);String key="offset_"+id;if(!sp.contains(key))sp.edit().putInt(key,0).apply();update(c,m,id);}}
+ private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.MIDNIGHT";
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){android.content.SharedPreferences sp=c.getSharedPreferences("calendar",0);String key="offset_"+id;if(!sp.contains(key))sp.edit().putInt(key,0).apply();update(c,m,id);}scheduleMidnight(c);}
  @Override public void onReceive(Context c,Intent i){
   super.onReceive(c,i); String a=i.getAction();
   if(ACT_PREV.equals(a)||ACT_NEXT.equals(a)){
    int id=i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
    if(id!=AppWidgetManager.INVALID_APPWIDGET_ID){android.content.SharedPreferences sp=c.getSharedPreferences("calendar",0);String key="offset_"+id;int off=sp.getInt(key,0)+(ACT_NEXT.equals(a)?1:-1);sp.edit().putInt(key,off).apply();update(c,AppWidgetManager.getInstance(c),id);} return;
   }
-  if(Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:m.getAppWidgetIds(new ComponentName(c,CalendarWidgetProvider.class))){c.getSharedPreferences("calendar",0).edit().putInt("offset_"+id,0).apply();update(c,m,id);}}
+  if(ACT_MIDNIGHT.equals(a)||Intent.ACTION_DATE_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_BOOT_COMPLETED.equals(a)){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:m.getAppWidgetIds(new ComponentName(c,CalendarWidgetProvider.class))){if(!Intent.ACTION_BOOT_COMPLETED.equals(a))c.getSharedPreferences("calendar",0).edit().putInt("offset_"+id,0).apply();update(c,m,id);}scheduleMidnight(c);}
  }
+ private void scheduleMidnight(Context c){Calendar next=Calendar.getInstance();next.add(Calendar.DAY_OF_MONTH,1);next.set(Calendar.HOUR_OF_DAY,0);next.set(Calendar.MINUTE,0);next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);Intent alarm=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_MIDNIGHT);PendingIntent pi=PendingIntent.getBroadcast(c,0,alarm,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(am!=null)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.getTimeInMillis(),pi);}
  private void update(Context c,AppWidgetManager m,int id){
   Calendar real=Calendar.getInstance(), shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("offset_"+id,0));
   Set<Integer> eventDays=loadEventDays(c,shown); Bitmap b=draw(shown,real,eventDays);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
