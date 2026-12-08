@@ -56,7 +56,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
-        String[] months={"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
+        String[] months={"январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"};
         p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(31); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(2,0,1,0x99000000);
         c.drawText(months[month.get(Calendar.MONTH)]+" "+month.get(Calendar.YEAR),112,76,p); p.clearShadowLayer();
         // Next chevron and divider.
