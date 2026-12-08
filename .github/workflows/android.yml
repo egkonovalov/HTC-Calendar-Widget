@@ -1,7 +1,7 @@
 name: Build HTC Calendar Widget APK
 on:
   push:
-    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar ]
+    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar, feature/midnight-auto-update-classic ]
   workflow_dispatch:
 jobs:
   build:
