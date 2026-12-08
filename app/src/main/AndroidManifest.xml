@@ -5,16 +5,7 @@
         android:label="HTC Calendar Widget"
         android:icon="@android:drawable/ic_menu_my_calendar">
         <activity android:name=".EventPermissionActivity" android:exported="false"/>
-        <!-- Эталонный прозрачный календарь первым в списке провайдеров. -->
-        <receiver android:name=".CalendarWidgetProvider" android:exported="true" android:label="@string/transparent_calendar_widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-                <action android:name="android.intent.action.DATE_CHANGED"/>
-                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
-        </receiver>
-        <!-- Классический календарь — вторым. -->
+        <!-- Классический календарь первым в списке провайдеров. -->
         <receiver android:name=".ClassicCalendarWidgetProvider" android:exported="true" android:label="@string/classic_calendar_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
@@ -22,6 +13,15 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/classic_calendar_widget_info"/>
+        </receiver>
+        <!-- Эталонный прозрачный календарь — вторым. -->
+        <receiver android:name=".CalendarWidgetProvider" android:exported="true" android:label="@string/transparent_calendar_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
         </receiver>
     </application>
 </manifest>
