@@ -43,7 +43,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         m.updateAppWidget(id,v); b.recycle();
     }
     private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
-        Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
