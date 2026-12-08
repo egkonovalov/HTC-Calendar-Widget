@@ -119,34 +119,50 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // Hand-drawn HTC-style blue marker: intentionally uneven, slightly tilted oval.
+        // Uneven hand-drawn marker ring, matching the loose blue circle in the reference photo.
+        c.save();
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setShader(null);
-        p.setColor(0xFF25A9D4);
-        p.setStrokeWidth(4.8f);
-        Path outer=new Path();
-        outer.moveTo(x-27,y+17);
-        outer.cubicTo(x-38,y+2,x-24,y-25,x-4,y-29);
-        outer.cubicTo(x+15,y-34,x+34,y-22,x+34,y-5);
-        outer.cubicTo(x+35,y+13,x+18,y+28,x-2,y+29);
-        outer.cubicTo(x-15,y+30,x-24,y+25,x-27,y+17);
-        c.drawPath(outer,p);
-        // A lighter, broken second pass gives the marker the sketch-like double contour.
-        p.setColor(0xFF36B5DE);
-        p.setStrokeWidth(2.5f);
-        Path inner=new Path();
-        inner.moveTo(x-29,y+9);
-        inner.cubicTo(x-31,y-8,x-18,y-27,x+1,y-29);
-        inner.cubicTo(x+19,y-31,x+32,y-18,x+32,y-4);
-        c.drawPath(inner,p);
-        Path lower=new Path();
-        lower.moveTo(x+28,y+7);
-        lower.cubicTo(x+20,y+24,x+3,y+31,x-13,y+26);
-        c.drawPath(lower,p);
+        p.setColor(0xFF24A9D4);
+        p.setStrokeWidth(5.2f);
+        Path main=new Path();
+        main.moveTo(x-28,y+12);
+        main.cubicTo(x-35,y+3,x-31,y-14,x-18,y-24);
+        main.cubicTo(x-8,y-32,x+8,y-34,x+20,y-26);
+        main.cubicTo(x+32,y-19,x+38,y-7,x+34,y+6);
+        main.cubicTo(x+31,y+19,x+17,y+29,x+3,y+31);
+        main.cubicTo(x-10,y+34,x-24,y+27,x-28,y+12);
+        c.drawPath(main,p);
+
+        // Second loose pass: deliberately offset and incomplete, like a marker retraced by hand.
+        p.setColor(0xFF35B8E0);
+        p.setStrokeWidth(2.8f);
+        Path pass=new Path();
+        pass.moveTo(x-31,y+5);
+        pass.cubicTo(x-32,y-9,x-22,y-25,x-7,y-30);
+        pass.cubicTo(x+7,y-36,x+23,y-27,x+30,y-16);
+        c.drawPath(pass,p);
+
+        Path pass2=new Path();
+        pass2.moveTo(x+32,y-9);
+        pass2.cubicTo(x+39,y+4,x+27,y+21,x+13,y+28);
+        pass2.cubicTo(x+2,y+34,x-13,y+31,x-21,y+24);
+        c.drawPath(pass2,p);
+
+        // Small irregular overlaps create the thicker, imperfect marker texture.
+        p.setColor(0xFF1FA2CF);
+        p.setStrokeWidth(1.8f);
+        Path overlap=new Path();
+        overlap.moveTo(x-26,y+15);
+        overlap.cubicTo(x-17,y+29,x-5,y+32,x+5,y+30);
+        overlap.moveTo(x+23,y-23);
+        overlap.cubicTo(x+31,y-15,x+35,y-7,x+34,y+1);
+        c.drawPath(overlap,p);
         p.setStyle(Paint.Style.FILL);
         p.setStrokeCap(Paint.Cap.BUTT);
+        c.restore();
     }
     private void drawTear(Canvas c,Paint p,Calendar today){
         c.save(); c.rotate(8,60,50);
