@@ -6,7 +6,13 @@ import android.appwidget.AppWidgetProvider;
 import android.content.*;
 import android.graphics.*;
 import android.widget.RemoteViews;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.CalendarContract;
 import java.util.Calendar;
+import java.util.HashSet;
+import java.util.Set;
 
 public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     private static final int W=513, H=820;
@@ -25,23 +31,29 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     }
     private void update(Context c,AppWidgetManager m,int id){
         Calendar now=Calendar.getInstance(), shown=(Calendar)now.clone(); shown.set(Calendar.DAY_OF_MONTH,1); shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("classic_offset_"+id,0));
-        Bitmap b=draw(shown,now); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
+        Set<Integer> eventDays=loadEventDays(c,shown);
+        Bitmap b=draw(shown,now,eventDays); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
         v.setImageViewBitmap(R.id.classic_calendar_image,b);
         Intent p=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         Intent n=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
-        v.setOnClickPendingIntent(R.id.classic_nav_prev,PendingIntent.getBroadcast(c,id*2+100,p,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        v.setOnClickPendingIntent(R.id.classic_tear_click,PendingIntent.getBroadcast(c,id*2+100,p,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.classic_nav_next,PendingIntent.getBroadcast(c,id*2+101,n,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        Intent open=new Intent(c,EventPermissionActivity.class);
+        v.setOnClickPendingIntent(R.id.classic_body_click,PendingIntent.getActivity(c,id+300,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         m.updateAppWidget(id,v); b.recycle();
     }
-    private Bitmap draw(Calendar month, Calendar today){
+    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
         Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
-        // Header with subtle horizontal brushed-metal texture.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF252729,0xFF393B3D,0xFF202224},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
-        p.setColor(0x443F4143); p.setStrokeWidth(1);
-        for(int y=25;y<120;y+=4)c.drawLine(8,y,W-8,y,p);
+        // Dark HTC Sense graphite header with fine diagonal brushed-metal grain.
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF202224,0xFF343638,0xFF252729,0xFF17191B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
+        c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
+        p.setStrokeWidth(1f);
+        for(int x=-110;x<W+120;x+=5){p.setColor(0x183F4245);c.drawLine(x,122,x+125,20,p);p.setColor(0x225D6062);c.drawLine(x+2,122,x+127,20,p);}
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x22FFFFFF,0x00000000,0x33000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
+        p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
         String[] months={"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
@@ -71,7 +83,9 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
             float x=4+col*(cc+.5f), y=top+r*rowH+rowH*.58f;
             boolean in=d.get(Calendar.MONTH)==month.get(Calendar.MONTH)&&d.get(Calendar.YEAR)==month.get(Calendar.YEAR);
             boolean isToday=d.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
+            boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));
             if(isToday) drawBlueCircle(c,x,y-10,p);
+            if(hasEvent) drawEventCorner(c,4+col*(cc+1)-3,top+r*rowH+3,p);
             p.setColor(in?0xFF202020:0xFFAAAAAA); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
             c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y,p);
         }
@@ -79,6 +93,29 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,H-21,0,H-2,new int[]{0xFF111315,0xFF424548,0xFF191B1D},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,H-22,W-4,H-3,7,7,p); p.setShader(null);
         p.setColor(0xFF08090A); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setStyle(Paint.Style.FILL);
         return b;
+    }
+    private Set<Integer> loadEventDays(Context c,Calendar month){
+        Set<Integer> result=new HashSet<>();
+        if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
+        Calendar first=(Calendar)month.clone(); first.set(Calendar.DAY_OF_MONTH,1);
+        int dow=first.get(Calendar.DAY_OF_WEEK); first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));
+        first.set(Calendar.HOUR_OF_DAY,0); first.set(Calendar.MINUTE,0); first.set(Calendar.SECOND,0); first.set(Calendar.MILLISECOND,0);
+        Calendar limit=(Calendar)first.clone(); limit.add(Calendar.DAY_OF_MONTH,42);
+        Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();
+        android.content.ContentUris.appendId(builder,first.getTimeInMillis()); android.content.ContentUris.appendId(builder,limit.getTimeInMillis());
+        try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END},null,null,null)){
+            if(cur!=null)while(cur.moveToNext()){
+                long begin=cur.getLong(0),end=cur.getLong(1); Calendar day=(Calendar)first.clone();
+                for(int i=0;i<42;i++){long ds=day.getTimeInMillis();Calendar next=(Calendar)day.clone();next.add(Calendar.DAY_OF_MONTH,1);
+                    if(begin<next.getTimeInMillis()&&end>ds)result.add(day.get(Calendar.YEAR)*1000+day.get(Calendar.DAY_OF_YEAR));day=next;}
+            }
+        }catch(Exception ignored){}
+        return result;
+    }
+    private void drawEventCorner(Canvas c,float right,float top,Paint p){
+        Path corner=new Path();corner.moveTo(right-17,top);corner.lineTo(right,top);corner.lineTo(right,top+17);corner.close();
+        p.setShader(new LinearGradient(right-17,top,right,top+17,new int[]{0xFFE1E1E1,0xFFB8B8B8,0xFF858585},null,Shader.TileMode.CLAMP));
+        c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
