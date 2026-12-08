@@ -118,10 +118,34 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setColor(0xFF24A9D5); p.setStrokeWidth(5.2f); RectF r=new RectF(x-28,y-28,x+28,y+28); c.drawOval(r,p);
-        p.setStrokeWidth(2.2f); p.setColor(0xFF43B9DE); RectF r2=new RectF(x-30,y-26,x+29,y+27); c.drawArc(r2,190,320,false,p);
-        p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+        // Hand-drawn HTC-style blue marker: intentionally uneven, slightly tilted oval.
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setShader(null);
+        p.setColor(0xFF25A9D4);
+        p.setStrokeWidth(4.8f);
+        Path outer=new Path();
+        outer.moveTo(x-27,y+17);
+        outer.cubicTo(x-38,y+2,x-24,y-25,x-4,y-29);
+        outer.cubicTo(x+15,y-34,x+34,y-22,x+34,y-5);
+        outer.cubicTo(x+35,y+13,x+18,y+28,x-2,y+29);
+        outer.cubicTo(x-15,y+30,x-24,y+25,x-27,y+17);
+        c.drawPath(outer,p);
+        // A lighter, broken second pass gives the marker the sketch-like double contour.
+        p.setColor(0xFF36B5DE);
+        p.setStrokeWidth(2.5f);
+        Path inner=new Path();
+        inner.moveTo(x-29,y+9);
+        inner.cubicTo(x-31,y-8,x-18,y-27,x+1,y-29);
+        inner.cubicTo(x+19,y-31,x+32,y-18,x+32,y-4);
+        c.drawPath(inner,p);
+        Path lower=new Path();
+        lower.moveTo(x+28,y+7);
+        lower.cubicTo(x+20,y+24,x+3,y+31,x-13,y+26);
+        c.drawPath(lower,p);
+        p.setStyle(Paint.Style.FILL);
+        p.setStrokeCap(Paint.Cap.BUTT);
     }
     private void drawTear(Canvas c,Paint p,Calendar today){
         c.save(); c.rotate(8,60,50);
