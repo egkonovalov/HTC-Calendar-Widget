@@ -65,13 +65,13 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Tear-off calendar icon.
         drawTear(c,p,today);
         // Weekday strip.
-        p.setShader(new LinearGradient(0,123,0,154,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
+        p.setShader(new LinearGradient(0,123,0,154,new int[]{0xBFF5F4F1,0xA8E1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
         float col=W/7f;
         for(int i=0;i<7;i++){p.setColor((i==5||i==6)?0xFF9A9A9A:0xFF4C4C4C); c.drawText(days[i],col*(i+.5f),143,p);}
         p.setColor(0xFFC8C7C3); p.setStrokeWidth(1); c.drawLine(4,154,W-4,154,p);
         // Ivory calendar cells, six complete weeks, Monday first.
-        p.setColor(0xFFF8F4F1); c.drawRect(4,155,W-4,H-20,p);
+        p.setColor(0xBFF8F4F1); c.drawRect(4,155,W-4,H-20,p);
         float top=155, rowH=(H-175)/6f;
         Calendar first=(Calendar)month.clone(); first.set(Calendar.DAY_OF_MONTH,1); int dow=first.get(Calendar.DAY_OF_WEEK); int mondayOffset=(dow-Calendar.MONDAY+7)%7; first.add(Calendar.DAY_OF_MONTH,-mondayOffset);
         p.setStrokeWidth(0.8f); p.setColor(0xFFD2D0CC);
