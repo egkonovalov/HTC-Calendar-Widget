@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">\n <uses-permission android:name="android.permission.READ_CALENDAR"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
  <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="HTC Calendar Widget" android:icon="@android:drawable/ic_menu_my_calendar">
   <activity android:name=".EventPermissionActivity" android:exported="false"/>\n  <receiver android:name=".CalendarWidgetProvider" android:exported="true">
-   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter>
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="com.htc.calendarwidget.MIDNIGHT"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
   </receiver>
  </application>
