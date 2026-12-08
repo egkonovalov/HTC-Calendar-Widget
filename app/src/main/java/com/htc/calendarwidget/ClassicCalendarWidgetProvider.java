@@ -48,20 +48,20 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
         // Dark HTC Sense graphite header with fine diagonal brushed-metal grain.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF202224,0xFF343638,0xFF252729,0xFF17191B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF101214,0xFF303234,0xFF222426,0xFF111315},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
         c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
         p.setStrokeWidth(1f);
-        for(int x=-110;x<W+120;x+=5){p.setColor(0x183F4245);c.drawLine(x,122,x+125,20,p);p.setColor(0x225D6062);c.drawLine(x+2,122,x+127,20,p);}
+        for(int x=-120;x<W+140;x+=4){p.setColor(0x24494C4F);c.drawLine(x,122,x+125,20,p);p.setColor(0x3A777A7D);c.drawLine(x+1.5f,122,x+126.5f,20,p);p.setColor(0x1836383A);c.drawLine(x+3,122,x+128,20,p);}
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0x22FFFFFF,0x00000000,0x33000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
         String[] months={"январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"};
-        p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(31); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(2,0,1,0x99000000);
-        c.drawText(months[month.get(Calendar.MONTH)]+" "+month.get(Calendar.YEAR),112,76,p); p.clearShadowLayer();
+        p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(34); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(2,0,1,0x99000000);
+        c.drawText(months[month.get(Calendar.MONTH)]+" "+month.get(Calendar.YEAR),118,78,p); p.clearShadowLayer();
         // Next chevron and divider.
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
-        p.setColor(Color.WHITE); p.setStrokeWidth(5); p.setStrokeCap(Paint.Cap.SQUARE); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(497,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStrokeCap(Paint.Cap.BUTT);
+        p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
         // Tear-off calendar icon.
         drawTear(c,p,today);
         // Weekday strip.
