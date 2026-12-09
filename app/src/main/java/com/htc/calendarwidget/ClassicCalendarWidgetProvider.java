@@ -139,47 +139,56 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // Uneven hand-drawn marker ring, matching the loose blue circle in the reference photo.
+        // HTC original-style hand-painted cyan oval: wider than tall, slightly tilted.
         c.save();
+        c.rotate(-7.5f,x,y);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setShader(null);
-        p.setColor(0xFF24A9D4);
-        p.setStrokeWidth(5.2f);
+
+        // Main irregular oval contour; intentionally softer and less geometric.
+        p.setColor(0xFF20A9D5);
+        p.setStrokeWidth(4.6f);
         Path main=new Path();
-        main.moveTo(x-28,y+12);
-        main.cubicTo(x-35,y+3,x-31,y-14,x-18,y-24);
-        main.cubicTo(x-8,y-32,x+8,y-34,x+20,y-26);
-        main.cubicTo(x+32,y-19,x+38,y-7,x+34,y+6);
-        main.cubicTo(x+31,y+19,x+17,y+29,x+3,y+31);
-        main.cubicTo(x-10,y+34,x-24,y+27,x-28,y+12);
+        main.moveTo(x-37,y+7);
+        main.cubicTo(x-38,y-8,x-25,y-22,x-7,y-26);
+        main.cubicTo(x+12,y-31,x+31,y-20,x+36,y-5);
+        main.cubicTo(x+41,y+10,x+26,y+23,x+8,y+27);
+        main.cubicTo(x-10,y+31,x-29,y+22,x-36,y+11);
+        main.cubicTo(x-38,y+9,x-38,y+8,x-37,y+7);
         c.drawPath(main,p);
 
-        // Second loose pass: deliberately offset and incomplete, like a marker retraced by hand.
-        p.setColor(0xFF35B8E0);
-        p.setStrokeWidth(2.8f);
-        Path pass=new Path();
-        pass.moveTo(x-31,y+5);
-        pass.cubicTo(x-32,y-9,x-22,y-25,x-7,y-30);
-        pass.cubicTo(x+7,y-36,x+23,y-27,x+30,y-16);
-        c.drawPath(pass,p);
+        // Retraced upper edge, with slight irregularity like a real marker stroke.
+        p.setColor(0xFF32B9E2);
+        p.setStrokeWidth(2.6f);
+        Path upper=new Path();
+        upper.moveTo(x-32,y-3);
+        upper.cubicTo(x-25,y-20,x-10,y-27,x+5,y-27);
+        upper.cubicTo(x+20,y-27,x+30,y-17,x+34,y-9);
+        c.drawPath(upper,p);
 
-        Path pass2=new Path();
-        pass2.moveTo(x+32,y-9);
-        pass2.cubicTo(x+39,y+4,x+27,y+21,x+13,y+28);
-        pass2.cubicTo(x+2,y+34,x-13,y+31,x-21,y+24);
-        c.drawPath(pass2,p);
+        // More ink on the left and lower arcs, matching the photographed HTC mark.
+        p.setColor(0xFF159FCB);
+        p.setStrokeWidth(3.2f);
+        Path heavy=new Path();
+        heavy.moveTo(x-37,y+4);
+        heavy.cubicTo(x-35,y+17,x-22,y+27,x-8,y+29);
+        heavy.cubicTo(x+5,y+31,x+18,y+25,x+25,y+20);
+        c.drawPath(heavy,p);
 
-        // Small irregular overlaps create the thicker, imperfect marker texture.
-        p.setColor(0xFF1FA2CF);
-        p.setStrokeWidth(1.8f);
+        // Short imperfect overlaps create a lightly doubled painted edge.
+        p.setColor(0xFF27B1DC);
+        p.setStrokeWidth(1.5f);
         Path overlap=new Path();
-        overlap.moveTo(x-26,y+15);
-        overlap.cubicTo(x-17,y+29,x-5,y+32,x+5,y+30);
-        overlap.moveTo(x+23,y-23);
-        overlap.cubicTo(x+31,y-15,x+35,y-7,x+34,y+1);
+        overlap.moveTo(x-34,y-9);
+        overlap.cubicTo(x-28,y-21,x-15,y-27,x-4,y-29);
+        overlap.moveTo(x+28,y-18);
+        overlap.cubicTo(x+37,y-8,x+39,y+1,x+34,y+10);
+        overlap.moveTo(x-28,y+20);
+        overlap.cubicTo(x-18,y+28,x-7,y+31,x+4,y+30);
         c.drawPath(overlap,p);
+
         p.setStyle(Paint.Style.FILL);
         p.setStrokeCap(Paint.Cap.BUTT);
         c.restore();
