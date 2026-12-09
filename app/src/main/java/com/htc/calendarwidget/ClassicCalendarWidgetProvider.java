@@ -139,7 +139,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // HTC original-style hand-painted cyan oval: wider than tall, slightly tilted.
+        // HTC original-style hand-painted cyan oval: wider than tall, slightly tilted. // Build verification pass.
         c.save();
         c.rotate(-7.5f,x,y);
         p.setStyle(Paint.Style.STROKE);
