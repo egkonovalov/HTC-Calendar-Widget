@@ -139,55 +139,58 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // HTC original-style hand-painted cyan oval: wider than tall, slightly tilted. // Build verification pass.
+        // Thick, uneven HTC marker stroke, based on the supplied original highlight.
         c.save();
-        c.rotate(-7.5f,x,y);
+        c.rotate(-7.0f,x,y);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setShader(null);
+        p.clearShadowLayer();
 
-        // Main irregular oval contour; intentionally softer and less geometric.
-        p.setColor(0xFF20A9D5);
+        // Main body: broad, slightly lopsided loop with deliberately varying curvature.
+        p.setColor(0xFF22A9D4);
+        p.setStrokeWidth(7.2f);
+        Path body=new Path();
+        body.moveTo(x-38,y+5);
+        body.cubicTo(x-39,y-13,x-25,y-27,x-8,y-29);
+        body.cubicTo(x+9,y-33,x+29,y-23,x+36,y-7);
+        body.cubicTo(x+43,y+8,x+29,y+23,x+10,y+29);
+        body.cubicTo(x-9,y+35,x-30,y+24,x-37,y+12);
+        body.cubicTo(x-39,y+9,x-39,y+7,x-38,y+5);
+        c.drawPath(body,p);
+
+        // Uneven second pass along the upper-left and top edge, like a felt marker.
+        p.setColor(0xFF2AB6E0);
         p.setStrokeWidth(4.6f);
-        Path main=new Path();
-        main.moveTo(x-37,y+7);
-        main.cubicTo(x-38,y-8,x-25,y-22,x-7,y-26);
-        main.cubicTo(x+12,y-31,x+31,y-20,x+36,y-5);
-        main.cubicTo(x+41,y+10,x+26,y+23,x+8,y+27);
-        main.cubicTo(x-10,y+31,x-29,y+22,x-36,y+11);
-        main.cubicTo(x-38,y+9,x-38,y+8,x-37,y+7);
-        c.drawPath(main,p);
+        Path topPass=new Path();
+        topPass.moveTo(x-35,y-4);
+        topPass.cubicTo(x-30,y-20,x-17,y-29,x-2,y-31);
+        topPass.cubicTo(x+12,y-33,x+26,y-25,x+33,y-13);
+        c.drawPath(topPass,p);
 
-        // Retraced upper edge, with slight irregularity like a real marker stroke.
-        p.setColor(0xFF32B9E2);
-        p.setStrokeWidth(2.6f);
-        Path upper=new Path();
-        upper.moveTo(x-32,y-3);
-        upper.cubicTo(x-25,y-20,x-10,y-27,x+5,y-27);
-        upper.cubicTo(x+20,y-27,x+30,y-17,x+34,y-9);
-        c.drawPath(upper,p);
+        // Heavier pressure on the left and lower arc; slight overlap creates a rough edge.
+        p.setColor(0xFF159CC8);
+        p.setStrokeWidth(5.4f);
+        Path lowerPass=new Path();
+        lowerPass.moveTo(x-38,y+1);
+        lowerPass.cubicTo(x-37,y+16,x-25,y+28,x-10,y+31);
+        lowerPass.cubicTo(x+3,y+35,x+18,y+29,x+27,y+21);
+        c.drawPath(lowerPass,p);
 
-        // More ink on the left and lower arcs, matching the photographed HTC mark.
-        p.setColor(0xFF159FCB);
-        p.setStrokeWidth(3.2f);
-        Path heavy=new Path();
-        heavy.moveTo(x-37,y+4);
-        heavy.cubicTo(x-35,y+17,x-22,y+27,x-8,y+29);
-        heavy.cubicTo(x+5,y+31,x+18,y+25,x+25,y+20);
-        c.drawPath(heavy,p);
-
-        // Short imperfect overlaps create a lightly doubled painted edge.
-        p.setColor(0xFF27B1DC);
-        p.setStrokeWidth(1.5f);
-        Path overlap=new Path();
-        overlap.moveTo(x-34,y-9);
-        overlap.cubicTo(x-28,y-21,x-15,y-27,x-4,y-29);
-        overlap.moveTo(x+28,y-18);
-        overlap.cubicTo(x+37,y-8,x+39,y+1,x+34,y+10);
-        overlap.moveTo(x-28,y+20);
-        overlap.cubicTo(x-18,y+28,x-7,y+31,x+4,y+30);
-        c.drawPath(overlap,p);
+        // Short broken strokes and tiny changes in direction simulate real ink texture.
+        p.setColor(0xFF36B9E0);
+        p.setStrokeWidth(2.1f);
+        Path texture=new Path();
+        texture.moveTo(x-33,y-12);
+        texture.cubicTo(x-29,y-20,x-22,y-25,x-15,y-28);
+        texture.moveTo(x-27,y+20);
+        texture.cubicTo(x-17,y+29,x-7,y+32,x+1,y+32);
+        texture.moveTo(x+23,y-24);
+        texture.cubicTo(x+32,y-18,x+38,y-7,x+38,y+1);
+        texture.moveTo(x+31,y+12);
+        texture.cubicTo(x+26,y+20,x+20,y+24,x+13,y+27);
+        c.drawPath(texture,p);
 
         p.setStyle(Paint.Style.FILL);
         p.setStrokeCap(Paint.Cap.BUTT);
