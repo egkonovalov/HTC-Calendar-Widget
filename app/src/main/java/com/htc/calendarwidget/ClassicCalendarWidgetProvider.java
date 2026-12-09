@@ -51,7 +51,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
         // Dark graphite header with clearly visible diagonal, flowing embossed ribs.
-        // Dense parallel ridges sweep diagonally and ripple irregularly like the HTC sample.
+        // Dense parallel ridges sweep diagonally and ripple irregularly like the HTC sample.\n        // This pass intentionally increases diagonal slope and wave amplitude for visibility.
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF17191B,0xFF303234,0xFF252729,0xFF111315},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
         c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
