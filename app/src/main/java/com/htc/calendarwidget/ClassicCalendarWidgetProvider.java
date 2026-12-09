@@ -57,19 +57,19 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         for(int band=0;band<17;band++){
             final float y=18+band*7.1f;
             float a=(float)Math.sin(band*1.37f)*1.25f;
-            float b=(float)Math.cos(band*0.91f)*1.45f;
+            float waveB=(float)Math.cos(band*0.91f)*1.45f;
             float d=(float)Math.sin(band*0.73f+1.2f)*1.15f;
             Path wave=new Path();
             wave.moveTo(0,y+a);
-            wave.cubicTo(78,y-1.2f+b,154,y+1.7f-a,232,y+b);
-            wave.cubicTo(315,y-1.4f+d,405,y+1.4f-b,520,y+d);
+            wave.cubicTo(78,y-1.2f+waveB,154,y+1.7f-a,232,y+waveB);
+            wave.cubicTo(315,y-1.4f+d,405,y+1.4f-waveB,520,y+d);
             p.setStrokeWidth(4.8f);
             p.setColor((band%3==0)?0x302F3336:0x242E3235);
             c.drawPath(wave,p);
             Path softEdge=new Path();
             softEdge.moveTo(0,y-1.1f+a);
-            softEdge.cubicTo(78,y-2.1f+b,154,y+0.5f-a,232,y-1.0f+b);
-            softEdge.cubicTo(315,y-2.5f+d,405,y+0.3f-b,520,y-1.0f+d);
+            softEdge.cubicTo(78,y-2.1f+b,154,y+0.5f-a,232,y-1.0f+waveB);
+            softEdge.cubicTo(315,y-2.5f+d,405,y+0.3f-waveB,520,y-1.0f+d);
             p.setStrokeWidth(1.15f);
             p.setColor((band%2==0)?0x38777C80:0x286D7276);
             c.drawPath(softEdge,p);
