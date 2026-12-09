@@ -40,8 +40,8 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         Intent n=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         v.setOnClickPendingIntent(R.id.classic_tear_click,PendingIntent.getBroadcast(c,id*2+100,p,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.classic_nav_next,PendingIntent.getBroadcast(c,id*2+101,n,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        Intent open=new Intent(c,EventPermissionActivity.class);
-        v.setOnClickPendingIntent(R.id.classic_body_click,PendingIntent.getActivity(c,id+300,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+        Calendar first=(Calendar)shown.clone(); first.set(Calendar.DAY_OF_MONTH,1); int dow=first.get(Calendar.DAY_OF_WEEK); first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));
+        for(int k=0;k<42;k++){Calendar target=(Calendar)first.clone();target.add(Calendar.DAY_OF_MONTH,k);Intent open=new Intent(c,EventPermissionActivity.class).putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS,target.getTimeInMillis());open.setData(Uri.parse("htccalendar://classic/"+id+"/"+k+"/"+target.getTimeInMillis()));int cellId=c.getResources().getIdentifier("classic_date_cell_"+k,"id",c.getPackageName());v.setOnClickPendingIntent(cellId,PendingIntent.getActivity(c,id*100+k+10000,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
         m.updateAppWidget(id,v); // Keep bitmap alive for RemoteViews host rendering.
     }
     private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
