@@ -50,28 +50,29 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
-        // Dark graphite header with the fine, gently undulating parallel ridges
-        // copied from the supplied HTC reference (no cross-weave pattern).
+        // Dark graphite header with clearly visible diagonal, flowing embossed ribs.
+        // Dense parallel ridges sweep diagonally and ripple irregularly like the HTC sample.
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF17191B,0xFF303234,0xFF252729,0xFF111315},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
         c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(1.15f);
-        for(int row=0;row<25;row++){
-            float baseY=23+row*3.9f;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        for(int row=0;row<26;row++){
+            float baseY=20+row*4.0f;
             Path ridge=new Path();
-            for(int x=5;x<=W-5;x+=3){
-                float wave=(float)Math.sin((x/34.0)+(row*0.23))*1.15f
-                         +(float)Math.sin((x/79.0)+(row*0.41))*0.65f;
-                float yy=baseY+wave;
-                if(x==5) ridge.moveTo(x,yy); else ridge.lineTo(x,yy);
+            for(int x=3;x<=W-2;x+=2){
+                float xx=x;
+                float wave=(float)Math.sin((xx/52.0)+(row*0.16))*2.6f
+                         +(float)Math.sin((xx/142.0)+(row*0.11))*5.2f
+                         +(float)Math.sin((xx/230.0)+(row*0.075))*1.8f;
+                float yy=baseY-xx*0.105f+wave;
+                if(x==3) ridge.moveTo(xx,yy); else ridge.lineTo(xx,yy);
             }
-            p.setColor((row%3==0)?0x4A090B0D:0x3C080A0C); p.setStrokeWidth(2.0f); c.drawPath(ridge,p);
-            p.setColor((row%2==0)?0x557F8285:0x48666A6D); p.setStrokeWidth(1.05f); c.drawPath(ridge,p);
-            p.setColor(0x24525558); p.setStrokeWidth(0.7f);
-            c.drawLine(5,baseY+2.0f,W-5,baseY+2.0f,p);
+            p.setColor(0x8506080A); p.setStrokeWidth(3.0f); c.drawPath(ridge,p);
+            p.setColor((row%2==0)?0x77919598:0x667A7E81); p.setStrokeWidth(1.35f); c.drawPath(ridge,p);
+            p.setColor(0x520A0C0E); p.setStrokeWidth(0.9f);
+            Path lower=new Path(ridge); Matrix shift=new Matrix(); shift.setTranslate(0,1.6f); lower.transform(shift); c.drawPath(lower,p);
         }
         p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
-        // Satin sheen and a soft lower shadow retain the original HTC metallic depth.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x30FFFFFF,0x08000000,0x00000000,0x44000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x26FFFFFF,0x08000000,0x00000000,0x44000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
