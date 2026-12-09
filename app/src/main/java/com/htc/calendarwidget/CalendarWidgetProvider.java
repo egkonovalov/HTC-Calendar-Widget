@@ -21,7 +21,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   v.setOnClickPendingIntent(R.id.nav_next,PendingIntent.getBroadcast(c,id*2+2,next,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   Intent in=new Intent(c,EventPermissionActivity.class);
-  v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+  Calendar first=(Calendar)shown.clone();first.set(Calendar.DAY_OF_MONTH,1);int dow=first.get(Calendar.DAY_OF_WEEK);first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));
+  for(int k=0;k<42;k++){Calendar target=(Calendar)first.clone();target.add(Calendar.DAY_OF_MONTH,k);Intent open=new Intent(c,EventPermissionActivity.class).putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS,target.getTimeInMillis());open.setData(Uri.parse("htccalendar://transparent/"+id+"/"+k+"/"+target.getTimeInMillis()));int cellId=c.getResources().getIdentifier("date_cell_"+k,"id",c.getPackageName());v.setOnClickPendingIntent(cellId,PendingIntent.getActivity(c,id*100+k+5000,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
   m.updateAppWidget(id,v);b.recycle();
  }
  private void header(Canvas c,Paint p,Calendar now){
