@@ -139,63 +139,80 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.drawPath(corner,p);p.setShader(null);
     }
     private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // Thick, uneven HTC marker stroke, based on the supplied original highlight.
+        // Hand-painted HTC cyan marker, matching the approved visual mockup.
         c.save();
-        c.rotate(-7.0f,x,y);
+        c.rotate(-8.0f,x,y);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setShader(null);
         p.clearShadowLayer();
 
-        // Main body: broad, slightly lopsided loop with deliberately varying curvature.
-        p.setColor(0xFF22A9D4);
-        p.setStrokeWidth(7.2f);
-        Path body=new Path();
-        body.moveTo(x-38,y+5);
-        body.cubicTo(x-39,y-13,x-25,y-27,x-8,y-29);
-        body.cubicTo(x+9,y-33,x+29,y-23,x+36,y-7);
-        body.cubicTo(x+43,y+8,x+29,y+23,x+10,y+29);
-        body.cubicTo(x-9,y+35,x-30,y+24,x-37,y+12);
-        body.cubicTo(x-39,y+9,x-39,y+7,x-38,y+5);
-        c.drawPath(body,p);
+        // Main open-feeling loop: deliberately asymmetric with a slightly flatter right edge.
+        p.setColor(0xFF20A9D4);
+        p.setStrokeWidth(6.8f);
+        Path main=new Path();
+        main.moveTo(x-39,y+4);
+        main.cubicTo(x-39,y-10,x-30,y-23,x-15,y-28);
+        main.cubicTo(x-1,y-34,x+18,y-31,x+31,y-20);
+        main.cubicTo(x+41,y-11,x+42,y+3,x+34,y+14);
+        main.cubicTo(x+25,y+26,x+8,y+31,x-8,y+29);
+        main.cubicTo(x-23,y+27,x-36,y+18,x-39,y+7);
+        c.drawPath(main,p);
 
-        // Uneven second pass along the upper-left and top edge, like a felt marker.
-        p.setColor(0xFF2AB6E0);
-        p.setStrokeWidth(4.6f);
-        Path topPass=new Path();
-        topPass.moveTo(x-35,y-4);
-        topPass.cubicTo(x-30,y-20,x-17,y-29,x-2,y-31);
-        topPass.cubicTo(x+12,y-33,x+26,y-25,x+33,y-13);
-        c.drawPath(topPass,p);
+        // Upper edge is retraced in places, like two quick marker passes.
+        p.setColor(0xFF31B9E1);
+        p.setStrokeWidth(3.8f);
+        Path upper=new Path();
+        upper.moveTo(x-36,y-3);
+        upper.cubicTo(x-31,y-17,x-19,y-27,x-5,y-30);
+        upper.cubicTo(x+8,y-34,x+23,y-27,x+31,y-19);
+        upper.moveTo(x-23,y-22);
+        upper.cubicTo(x-12,y-31,x+1,y-33,x+12,y-30);
+        c.drawPath(upper,p);
 
-        // Heavier pressure on the left and lower arc; slight overlap creates a rough edge.
+        // The lower-left turn is broader and more saturated, as in the original swash.
         p.setColor(0xFF159CC8);
-        p.setStrokeWidth(5.4f);
-        Path lowerPass=new Path();
-        lowerPass.moveTo(x-38,y+1);
-        lowerPass.cubicTo(x-37,y+16,x-25,y+28,x-10,y+31);
-        lowerPass.cubicTo(x+3,y+35,x+18,y+29,x+27,y+21);
-        c.drawPath(lowerPass,p);
+        p.setStrokeWidth(5.8f);
+        Path lower=new Path();
+        lower.moveTo(x-38,y+2);
+        lower.cubicTo(x-37,y+15,x-26,y+25,x-13,y+29);
+        lower.cubicTo(x-1,y+33,x+13,y+30,x+22,y+24);
+        c.drawPath(lower,p);
 
-        // Short broken strokes and tiny changes in direction simulate real ink texture.
-        p.setColor(0xFF36B9E0);
-        p.setStrokeWidth(2.1f);
-        Path texture=new Path();
-        texture.moveTo(x-33,y-12);
-        texture.cubicTo(x-29,y-20,x-22,y-25,x-15,y-28);
-        texture.moveTo(x-27,y+20);
-        texture.cubicTo(x-17,y+29,x-7,y+32,x+1,y+32);
-        texture.moveTo(x+23,y-24);
-        texture.cubicTo(x+32,y-18,x+38,y-7,x+38,y+1);
-        texture.moveTo(x+31,y+12);
-        texture.cubicTo(x+26,y+20,x+20,y+24,x+13,y+27);
-        c.drawPath(texture,p);
+        // Broken short strokes create uneven ink density and a softly ragged edge.
+        p.setColor(0xFF29B2DC);
+        p.setStrokeWidth(2.0f);
+        Path grain=new Path();
+        grain.moveTo(x-34,y-13);
+        grain.cubicTo(x-30,y-21,x-24,y-25,x-18,y-28);
+        grain.moveTo(x-31,y+13);
+        grain.cubicTo(x-27,y+21,x-20,y+25,x-13,y+27);
+        grain.moveTo(x-12,y-31);
+        grain.cubicTo(x-4,y-34,x+4,y-34,x+10,y-32);
+        grain.moveTo(x+26,y-23);
+        grain.cubicTo(x+34,y-16,x+38,y-7,x+38,y+1);
+        grain.moveTo(x+34,y+10);
+        grain.cubicTo(x+29,y+19,x+22,y+24,x+15,y+27);
+        c.drawPath(grain,p);
+
+        // Tiny interruptions and overlapping dabs avoid a mechanically smooth outline.
+        p.setStrokeWidth(1.3f);
+        p.setColor(0xFF55C6E8);
+        Path dabs=new Path();
+        dabs.moveTo(x-29,y-18);
+        dabs.cubicTo(x-26,y-22,x-22,y-25,x-19,y-26);
+        dabs.moveTo(x-24,y+23);
+        dabs.cubicTo(x-18,y+28,x-12,y+30,x-6,y+31);
+        dabs.moveTo(x+28,y-18);
+        dabs.cubicTo(x+33,y-12,x+36,y-6,x+36,y-1);
+        c.drawPath(dabs,p);
 
         p.setStyle(Paint.Style.FILL);
         p.setStrokeCap(Paint.Cap.BUTT);
         c.restore();
     }
+
     private void drawTear(Canvas c,Paint p,Calendar today){
         c.save(); c.rotate(8,60,50);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(0xFF111315); c.drawOval(34,2,44,42,p); c.drawOval(80,2,90,42,p);
