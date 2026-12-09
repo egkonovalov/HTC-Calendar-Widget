@@ -150,6 +150,14 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         main.cubicTo(x+32,y-19,x+38,y-7,x+34,y+6);
         main.cubicTo(x+31,y+19,x+17,y+29,x+3,y+31);
         main.cubicTo(x-10,y+34,x-24,y+27,x-28,y+12);
+        // Soft blurred cyan halo beneath the hand-drawn outline; keep the marker itself crisp.
+        p.setColor(0x6635B8E0);
+        p.setStrokeWidth(13f);
+        p.setMaskFilter(new BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL));
+        c.drawPath(main,p);
+        p.setMaskFilter(null);
+        p.setColor(0xFF24A9D4);
+        p.setStrokeWidth(5.2f);
         c.drawPath(main,p);
 
         // Second loose pass: deliberately offset and incomplete, like a marker retraced by hand.
