@@ -68,7 +68,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
             c.drawPath(wave,p);
             Path softEdge=new Path();
             softEdge.moveTo(0,y-1.1f+a);
-            softEdge.cubicTo(78,y-2.1f+b,154,y+0.5f-a,232,y-1.0f+waveB);
+            softEdge.cubicTo(78,y-2.1f+waveB,154,y+0.5f-a,232,y-1.0f+waveB);
             softEdge.cubicTo(315,y-2.5f+d,405,y+0.3f-waveB,520,y-1.0f+d);
             p.setStrokeWidth(1.15f);
             p.setColor((band%2==0)?0x38777C80:0x286D7276);
