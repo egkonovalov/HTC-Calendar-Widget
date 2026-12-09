@@ -1,7 +1,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
  <ImageView android:id="@+id/calendar_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="Календарь"/>
  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:weightSum="761" android:background="@android:color/transparent">
-  <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="128" android:background="@android:color/transparent"/>
+  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="128" android:background="@android:color/transparent" android:src="@android:color/transparent"/>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="97.5" android:orientation="horizontal" android:weightSum="7">
   <ImageView android:id="@+id/date_cell_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:clickable="true" android:focusable="true"/>
   <ImageView android:id="@+id/date_cell_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:clickable="true" android:focusable="true"/>
@@ -56,7 +56,7 @@
   <ImageView android:id="@+id/date_cell_40" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:clickable="true" android:focusable="true"/>
   <ImageView android:id="@+id/date_cell_41" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:clickable="true" android:focusable="true"/>
  </LinearLayout>
-  <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="48" android:background="@android:color/transparent"/>
+  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="48" android:background="@android:color/transparent" android:src="@android:color/transparent"/>
  </LinearLayout>
  <ImageView android:id="@+id/nav_prev" android:layout_width="64dp" android:layout_height="100dp" android:layout_gravity="top|start" android:background="@android:color/transparent" android:clickable="true" android:focusable="true" android:src="@android:color/transparent"/>
  <ImageView android:id="@+id/nav_next" android:layout_width="58dp" android:layout_height="100dp" android:layout_gravity="top|end" android:background="@android:color/transparent" android:clickable="true" android:focusable="true"/>
