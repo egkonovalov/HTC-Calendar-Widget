@@ -50,29 +50,30 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
-        // Dark graphite header: broad, soft, gently irregular horizontal bands.
-        // Keep the low-contrast matte finish of the approved reference texture.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF202224,0xFF303234,0xFF292B2D,0xFF1B1D1F},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
+        // Dark graphite header: fewer, wider, softly blended horizontal waves.
+        // Match the approved original: irregular parallel bands, low contrast, matte finish.
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF202123,0xFF303234,0xFF292B2D,0xFF1D1F21},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
         c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        for(int row=0;row<18;row++){
-            float baseY=24+row*5.35f;
+        for(int row=0;row<14;row++){
+            float baseY=25+row*6.95f;
             Path ridge=new Path();
             for(int x=5;x<=W-5;x+=3){
-                float wave=(float)Math.sin((x/43.0)+(row*0.19))*0.95f
-                         +(float)Math.sin((x/101.0)+(row*0.31))*0.48f
-                         +x*0.0045f;
+                float wave=(float)Math.sin((x/51.0)+(row*0.16))*1.35f
+                         +(float)Math.sin((x/117.0)+(row*0.27))*0.72f
+                         +(float)Math.sin((x/23.0)+(row*0.37))*0.18f
+                         +x*0.0035f;
                 float yy=baseY+wave;
                 if(x==5) ridge.moveTo(x,yy); else ridge.lineTo(x,yy);
             }
-            // Soft dark trough and a restrained graphite highlight form each broad band.
-            p.setColor(0x35070809); p.setStrokeWidth(4.4f); c.drawPath(ridge,p);
-            p.setColor((row%2==0)?0x39777A7D:0x315F6265); p.setStrokeWidth(2.15f); c.drawPath(ridge,p);
-            p.setColor(0x18585B5E); p.setStrokeWidth(0.9f); c.drawPath(ridge,p);
+            // Broad blurred-looking dark troughs and muted graphite ridges.
+            p.setColor(0x39060708); p.setStrokeWidth(6.0f); c.drawPath(ridge,p);
+            p.setColor((row%3==0)?0x3B777A7C:0x32666A6C); p.setStrokeWidth(3.0f); c.drawPath(ridge,p);
+            p.setColor(0x18585B5D); p.setStrokeWidth(1.4f); c.drawPath(ridge,p);
         }
         p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
-        // Very soft sheen; avoid metallic shine or sharp woven highlights.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x18FFFFFF,0x05000000,0x00000000,0x28000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
+        // Restrained diffuse sheen; no sharp metallic highlights.
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x14FFFFFF,0x04000000,0x00000000,0x26000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
