@@ -1,7 +1,7 @@
 name: Build HTC Calendar Widget APK
 on:
   push:
-    branches: [ main, reference/gray-event-corners, change/horizontal-carbon-classic-header, fix/open-selected-calendar-date, fix-selected-calendar-date ]
+    branches: [ main, reference/gray-event-corners, change/horizontal-carbon-classic-header, fix/open-selected-calendar-date, fix-selected-calendar-date, fix/selected-date-transparent-overlay ]
   workflow_dispatch:
 jobs:
   build:
