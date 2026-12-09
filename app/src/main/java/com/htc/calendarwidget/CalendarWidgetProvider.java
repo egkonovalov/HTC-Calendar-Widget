@@ -28,6 +28,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,28,0,104,new int[]{0x665E6973,0x66434D56,0x66303942,0x66202730,0x66404A54},new float[]{0f,.10f,.34f,.72f,1f},Shader.TileMode.CLAMP));
   c.drawRoundRect(glass,17,17,p);p.setShader(null);
+  drawHeaderTexture(c,p);
   // Smoked-glass reflection: soft bright upper edge fading into the dark chrome.
   p.setShader(new LinearGradient(0,29,0,91,new int[]{0x55FFFFFF,0x25FFFFFF,0x0CFFFFFF,0x00000000},new float[]{0f,.18f,.48f,1f},Shader.TileMode.CLAMP));
   c.drawRoundRect(6,30,507,101,14,14,p);p.setShader(null);
@@ -42,6 +43,27 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
   String[] days={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);p.setColor(0xFFE8E9EB);for(int i=0;i<7;i++)c.drawText(days[i],40.5f+i*72.8f,121,p);
+ }
+ private void drawHeaderTexture(Canvas c,Paint p){
+  c.save();
+  Path clip=new Path();clip.addRoundRect(new RectF(5,29,508,127),16,16,Path.Direction.CW);c.clipPath(clip);
+  p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.BUTT);
+  // Fine horizontal graphite grooves, with restrained brushed-metal highlights.
+  for(int y=31;y<127;y+=2){
+   int band=(y/2)%4;
+   p.setColor(band==0?0x267F858A:band==1?0x18101010:band==2?0x225E646A:0x30101010);
+   p.setStrokeWidth(band==0?0.7f:0.55f);c.drawLine(6,y,507,y,p);
+  }
+  // Very subtle diagonal grain gives the surface the woven, machined finish of the reference.
+  p.setStrokeWidth(0.45f);
+  for(int x=-90;x<590;x+=7){
+   p.setColor(((x/7)&1)==0?0x125E646A:0x18000000);
+   c.drawLine(x,31,x+34,127,p);
+  }
+  p.setStyle(Paint.Style.FILL);
+  p.setShader(new LinearGradient(0,29,0,127,new int[]{0x1AFFFFFF,0x00000000,0x26000000},new float[]{0f,.48f,1f},Shader.TileMode.CLAMP));
+  c.drawRoundRect(5,29,508,127,16,16,p);p.setShader(null);
+  c.restore();p.setStyle(Paint.Style.FILL);
  }
  private Set<Integer> loadEventDays(Context c,Calendar month){
   Set<Integer> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
