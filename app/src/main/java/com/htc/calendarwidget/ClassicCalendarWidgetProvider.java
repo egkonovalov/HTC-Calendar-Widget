@@ -49,25 +49,34 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
-        // Dark HTC Sense graphite header with a subtle horizontal carbon weave (variant 3).
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF17191B,0xFF303234,0xFF252729,0xFF111315},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
+        // Soft horizontal graphite header based on the approved reference texture.
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF292B2D,0xFF202224,0xFF17191B,0xFF242628},null,Shader.TileMode.CLAMP));
+        c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
         c.save(); Path headerClip=new Path(); headerClip.addRoundRect(new RectF(4,20,W-4,122),16,16,Path.Direction.CW); c.clipPath(headerClip);
-        p.setStrokeWidth(1f);
-        // Long, fine horizontal carbon filaments create the panoramic striped impression.
-        for(int y=23;y<121;y+=4){
-            p.setColor(0x385F6265); c.drawLine(5,y,W-5,y,p);
-            p.setColor(0x557F8285); c.drawLine(5,y+1,W-5,y+1,p);
-            p.setColor(0x2836383A); c.drawLine(5,y+2,W-5,y+2,p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        for(int band=0;band<17;band++){
+            final float y=18+band*7.1f;
+            float a=(float)Math.sin(band*1.37f)*1.25f;
+            float b=(float)Math.cos(band*0.91f)*1.45f;
+            float d=(float)Math.sin(band*0.73f+1.2f)*1.15f;
+            Path wave=new Path();
+            wave.moveTo(0,y+a);
+            wave.cubicTo(78,y-1.2f+b,154,y+1.7f-a,232,y+b);
+            wave.cubicTo(315,y-1.4f+d,405,y+1.4f-b,520,y+d);
+            p.setStrokeWidth(4.8f);
+            p.setColor((band%3==0)?0x302F3336:0x242E3235);
+            c.drawPath(wave,p);
+            Path softEdge=new Path();
+            softEdge.moveTo(0,y-1.1f+a);
+            softEdge.cubicTo(78,y-2.1f+b,154,y+0.5f-a,232,y-1.0f+b);
+            softEdge.cubicTo(315,y-2.5f+d,405,y+0.3f-b,520,y-1.0f+d);
+            p.setStrokeWidth(1.15f);
+            p.setColor((band%2==0)?0x38777C80:0x286D7276);
+            c.drawPath(softEdge,p);
         }
-        // Tiny alternating cross-threads give the surface a restrained woven texture.
-        for(int y=24;y<120;y+=4){
-            for(int x=8;x<W-8;x+=12){
-                p.setColor(0x3A08090A); c.drawLine(x,y,x+5,y+2,p);
-                p.setColor(0x3A929598); c.drawLine(x+6,y,x+11,y+2,p);
-            }
-        }
-        // Satin sheen and a soft lower shadow retain the original HTC metallic depth.
-        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x30FFFFFF,0x08000000,0x00000000,0x44000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
+        p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+        p.setShader(new LinearGradient(0,20,0,122,new int[]{0x20FFFFFF,0x00000000,0x33000000},null,Shader.TileMode.CLAMP));
+        c.drawRect(4,20,W-4,122,p); p.setShader(null); c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
         // Month title.
