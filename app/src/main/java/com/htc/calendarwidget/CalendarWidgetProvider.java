@@ -20,8 +20,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   v.setOnClickPendingIntent(R.id.nav_next,PendingIntent.getBroadcast(c,id*2+2,next,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-  Intent in=new Intent(c,EventPermissionActivity.class);
-  v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+  int[] cells={R.id.date_cell_0,R.id.date_cell_1,R.id.date_cell_2,R.id.date_cell_3,R.id.date_cell_4,R.id.date_cell_5,R.id.date_cell_6,R.id.date_cell_7,R.id.date_cell_8,R.id.date_cell_9,R.id.date_cell_10,R.id.date_cell_11,R.id.date_cell_12,R.id.date_cell_13,R.id.date_cell_14,R.id.date_cell_15,R.id.date_cell_16,R.id.date_cell_17,R.id.date_cell_18,R.id.date_cell_19,R.id.date_cell_20,R.id.date_cell_21,R.id.date_cell_22,R.id.date_cell_23,R.id.date_cell_24,R.id.date_cell_25,R.id.date_cell_26,R.id.date_cell_27,R.id.date_cell_28,R.id.date_cell_29,R.id.date_cell_30,R.id.date_cell_31,R.id.date_cell_32,R.id.date_cell_33,R.id.date_cell_34,R.id.date_cell_35,R.id.date_cell_36,R.id.date_cell_37,R.id.date_cell_38,R.id.date_cell_39,R.id.date_cell_40,R.id.date_cell_41};
+  Calendar first=(Calendar)shown.clone();first.set(Calendar.DAY_OF_MONTH,1);int dow=first.get(Calendar.DAY_OF_WEEK);first.add(Calendar.DAY_OF_MONTH,-((dow-Calendar.MONDAY+7)%7));
+  for(int k=0;k<42;k++){Calendar target=(Calendar)first.clone();target.add(Calendar.DAY_OF_MONTH,k);Intent open=new Intent(c,EventPermissionActivity.class).putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS,target.getTimeInMillis());open.setData(Uri.parse("htccalendar://transparent/"+id+"/"+k+"/"+target.getTimeInMillis()));v.setOnClickPendingIntent(cells[k],PendingIntent.getActivity(c,id*100+k+5000,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
   m.updateAppWidget(id,v);b.recycle();
  }
  private void header(Canvas c,Paint p,Calendar now){
