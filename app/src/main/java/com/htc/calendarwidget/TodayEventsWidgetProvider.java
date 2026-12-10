@@ -95,6 +95,28 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static PendingIntent googleCalendarPendingIntent(Context context, int requestCode, Intent intent) {
+        intent.setPackage("com.google.android.calendar");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent openGoogleCalendarPendingIntent(Context context, int requestCode) {
+        Intent open = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("content://com.android.calendar/time/" + System.currentTimeMillis()));
+        return googleCalendarPendingIntent(context, requestCode, open);
+    }
+
+    private static PendingIntent createGoogleCalendarEventPendingIntent(Context context, int requestCode,
+                                                                          long begin, long end) {
+        Intent create = new Intent(Intent.ACTION_INSERT);
+        create.setData(CalendarContract.Events.CONTENT_URI);
+        create.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin);
+        create.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end);
+        return googleCalendarPendingIntent(context, requestCode, create);
+    }
+
     private static void scheduleRotation(Context context) {
         AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarm != null) alarm.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
@@ -195,12 +217,20 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
             return;
         }
 
+        // The tear-off calendar tile opens Google Calendar's day view.
+        views.setOnClickPendingIntent(R.id.today_events_art,
+                openGoogleCalendarPendingIntent(context, appWidgetId + 74000));
+
         List<CalendarEvent> events = loadTodayEvents(context, start.getTimeInMillis(), end.getTimeInMillis());
         if (events.isEmpty()) {
             views.setTextViewText(R.id.today_events_empty, "На сегодня событий нет");
             views.setViewVisibility(R.id.today_events_empty, View.VISIBLE);
             views.setViewVisibility(R.id.today_event_title_0, View.GONE);
             views.setViewVisibility(R.id.today_event_time_0, View.GONE);
+            // Tapping the empty-state message opens Google's new-event editor for today.
+            views.setOnClickPendingIntent(R.id.today_events_empty,
+                    createGoogleCalendarEventPendingIntent(context, appWidgetId + 75000,
+                            start.getTimeInMillis(), start.getTimeInMillis() + 60L * 60L * 1000L));
         } else {
             views.setViewVisibility(R.id.today_events_empty, View.GONE);
             int rotation = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
