@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -32,6 +35,64 @@ import java.util.Locale;
 public class TodayEventsWidgetProvider extends AppWidgetProvider {
     private static final int MAX_VISIBLE_EVENTS = 5;
     private static final String ACTION_REFRESH = "com.htc.calendarwidget.TODAY_EVENTS_REFRESH";
+    private static final Handler OBSERVER_HANDLER = new Handler(Looper.getMainLooper());
+    private static Context observerContext;
+    private static ContentObserver calendarObserver;
+    private static final Runnable CALENDAR_REFRESH = new Runnable() {
+        @Override public void run() {
+            Context context = observerContext;
+            if (context != null) refreshAllWidgets(context);
+        }
+    };
+
+    private static synchronized void registerCalendarObserver(Context context) {
+        if (calendarObserver != null) return;
+        final Context appContext = context.getApplicationContext();
+        ContentObserver observer = new ContentObserver(OBSERVER_HANDLER) {
+            @Override public void onChange(boolean selfChange) { scheduleCalendarRefresh(); }
+            @Override public void onChange(boolean selfChange, Uri uri) { scheduleCalendarRefresh(); }
+            private void scheduleCalendarRefresh() {
+                OBSERVER_HANDLER.removeCallbacks(CALENDAR_REFRESH);
+                OBSERVER_HANDLER.postDelayed(CALENDAR_REFRESH, 500);
+            }
+        };
+        try {
+            appContext.getContentResolver().registerContentObserver(CalendarContract.Events.CONTENT_URI, true, observer);
+            appContext.getContentResolver().registerContentObserver(CalendarContract.Instances.CONTENT_URI, true, observer);
+            observerContext = appContext;
+            calendarObserver = observer;
+        } catch (SecurityException ignored) {
+            try { appContext.getContentResolver().unregisterContentObserver(observer); }
+            catch (Exception ignoredAgain) { }
+        }
+    }
+
+    private static synchronized void unregisterCalendarObserver(Context context) {
+        if (calendarObserver != null) {
+            try { context.getApplicationContext().getContentResolver().unregisterContentObserver(calendarObserver); }
+            catch (Exception ignored) { }
+            calendarObserver = null;
+            observerContext = null;
+            OBSERVER_HANDLER.removeCallbacks(CALENDAR_REFRESH);
+        }
+    }
+
+    private static void refreshAllWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayEventsWidgetProvider.class));
+        if (ids.length > 0) new TodayEventsWidgetProvider().onUpdate(context, manager, ids);
+    }
+
+    @Override public void onEnabled(Context context) {
+        super.onEnabled(context);
+        registerCalendarObserver(context);
+    }
+
+    @Override public void onDisabled(Context context) {
+        unregisterCalendarObserver(context);
+        super.onDisabled(context);
+    }
+
 
     private static final class CalendarEvent {
         final long id;
@@ -50,12 +111,14 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
+        registerCalendarObserver(context);
         for (int id : appWidgetIds) updateOne(context, manager, id);
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
+        registerCalendarObserver(context);
         String action = intent.getAction();
         if (ACTION_REFRESH.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
