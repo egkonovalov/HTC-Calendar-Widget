@@ -268,7 +268,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
         // Match the reference calendar's cool smoked-glass body: wallpaper remains visible.
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x60181D24, 0x4814181E, 0x4F11171D, 0x6014181E},
+                new int[]{0x78181D24, 0x5A14181E, 0x6311171D, 0x7814181E},
                 new float[]{0f, 0.22f, 0.68f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(panel, 22, 22, paint);
         paint.setShader(null);
@@ -279,7 +279,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         canvas.clipPath(clip);
         // Soft frosted reflection fading into transparent smoked glass.
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x20FFFFFF, 0x10FFFFFF, 0x04FFFFFF, 0x00000000},
+                new int[]{0x28FFFFFF, 0x14FFFFFF, 0x05FFFFFF, 0x00000000},
                 new float[]{0f, 0.20f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(2, 2, w - 2, h - 2, paint);
         paint.setShader(null);
