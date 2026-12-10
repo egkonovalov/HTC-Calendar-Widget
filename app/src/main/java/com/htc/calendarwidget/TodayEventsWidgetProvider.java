@@ -169,16 +169,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 new float[]{0f, 0.20f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(2, 2, w - 2, h - 2, paint);
         paint.setShader(null);
-        paint.setStyle(Paint.Style.STROKE);
-        for (int i = 0; i < 20; i++) {
-            float y = 7 + i * 9.0f;
-            Path line = new Path();
-            line.moveTo(4, y);
-            line.cubicTo(145, y - 2, 320, y + 2, w - 4, y - 1);
-            paint.setColor((i % 2 == 0) ? 0x147A6341 : 0x12FFFFFF);
-            paint.setStrokeWidth(1.3f);
-            canvas.drawPath(line, paint);
-        }
+        // No decorative horizontal grooves: keep the glass surface smooth.
         paint.setStyle(Paint.Style.FILL);
         canvas.restore();
 
