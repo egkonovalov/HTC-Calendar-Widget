@@ -230,16 +230,16 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         canvas.drawPath(red, paint);
         paint.setShader(null);
 
-        // Metal hanging loops.
+        // Metal hanging loops: match the lower calendar's narrow wire rings and silver edge.
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(4.5f);
-        paint.setColor(0xFF17191A);
-        canvas.drawOval(26, -3, 40, 39, paint);
-        canvas.drawOval(76, -3, 90, 39, paint);
-        paint.setStrokeWidth(1.4f);
-        paint.setColor(0xFFB8B9B7);
-        canvas.drawArc(27, -2, 39, 38, 180, 180, false, paint);
-        canvas.drawArc(77, -2, 89, 38, 180, 180, false, paint);
+        paint.setStrokeWidth(4f);
+        paint.setColor(0xFF111315);
+        canvas.drawOval(34, 2, 44, 42, paint);
+        canvas.drawOval(80, 2, 90, 42, paint);
+        paint.setStrokeWidth(1.2f);
+        paint.setColor(0xFFE8E8E8);
+        canvas.drawArc(35, 1, 43, 39, 180, 180, false, paint);
+        canvas.drawArc(81, 1, 89, 39, 180, 180, false, paint);
         paint.setStyle(Paint.Style.FILL);
 
         Calendar now = Calendar.getInstance();
