@@ -268,7 +268,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
         // Match the reference calendar's cool smoked-glass body: wallpaper remains visible.
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x70434F59, 0x55333F49, 0x5C26313B, 0x70232D37},
+                new int[]{0x703E4B56, 0x552E3943, 0x5C232D37, 0x70232C35},
                 new float[]{0f, 0.22f, 0.68f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(panel, 22, 22, paint);
         paint.setShader(null);
