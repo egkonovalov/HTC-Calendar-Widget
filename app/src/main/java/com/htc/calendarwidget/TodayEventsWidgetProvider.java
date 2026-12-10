@@ -152,8 +152,10 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         RectF panel = new RectF(2, 2, w - 2, h - 2);
 
-        paint.setShader(new LinearGradient(0, 0, w, h,
-                new int[]{0xD1A49A78, 0xD18B7954, 0xD16C6048}, null, Shader.TileMode.CLAMP));
+        // Match the reference calendar's cool smoked-glass body: wallpaper remains visible.
+        paint.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0x70434F59, 0x55333F49, 0x5C26313B, 0x70232D37},
+                new float[]{0f, 0.22f, 0.68f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(panel, 22, 22, paint);
         paint.setShader(null);
 
@@ -161,8 +163,10 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         Path clip = new Path();
         clip.addRoundRect(panel, 22, 22, Path.Direction.CW);
         canvas.clipPath(clip);
+        // Soft frosted reflection fading into transparent smoked glass.
         paint.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x40FFFFFF, 0x10FFFFFF, 0x00000000, 0x28000000}, null, Shader.TileMode.CLAMP));
+                new int[]{0x36FFFFFF, 0x18FFFFFF, 0x08FFFFFF, 0x00000000},
+                new float[]{0f, 0.20f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(2, 2, w - 2, h - 2, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
@@ -182,7 +186,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         RectF tile = new RectF(10, 9, 132, 181);
         paint.setShadowLayer(5, 2, 3, 0x66000000);
         paint.setShader(new LinearGradient(0, 9, 0, 181,
-                new int[]{0xB8D1C8A9, 0x8D82775E, 0xA65A5242}, null, Shader.TileMode.CLAMP));
+                new int[]{0x8C87939B, 0x77616D77, 0x88434E58}, null, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(tile, 18, 18, paint);
         paint.clearShadowLayer();
         paint.setShader(null);
