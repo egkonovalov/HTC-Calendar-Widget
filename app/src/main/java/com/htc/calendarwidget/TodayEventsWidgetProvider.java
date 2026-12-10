@@ -163,10 +163,12 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         super.onEnabled(context);
         registerCalendarObserver(context);
         scheduleRotation(context);
+        scheduleMidnight(context);
     }
 
     @Override public void onDisabled(Context context) {
         cancelRotation(context);
+        cancelMidnight(context);
         unregisterCalendarObserver(context);
         super.onDisabled(context);
     }
@@ -191,6 +193,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         registerCalendarObserver(context);
         scheduleRotation(context);
+        scheduleMidnight(context);
         for (int id : appWidgetIds) updateOne(context, manager, id);
     }
 
