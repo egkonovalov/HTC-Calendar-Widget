@@ -317,7 +317,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     private void drawTearOffCalendar(Canvas canvas, Paint paint) {
         canvas.save();
-        canvas.translate(17, 9);
+        canvas.translate(32, 9);
         canvas.scale(0.72f, 0.72f);
         canvas.rotate(7, 54, 58);
 
