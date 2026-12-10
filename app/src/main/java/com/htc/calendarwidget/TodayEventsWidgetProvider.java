@@ -217,7 +217,8 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 || Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
-                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {\n            scheduleMidnight(context);
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            scheduleMidnight(context);
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayEventsWidgetProvider.class));
             onUpdate(context, manager, ids);
