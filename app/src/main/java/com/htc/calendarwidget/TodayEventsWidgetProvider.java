@@ -70,7 +70,6 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     private void updateOne(Context context, AppWidgetManager manager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today_events);
-        views.setImageViewBitmap(R.id.today_events_background, drawGlassBackground());
         Calendar start = Calendar.getInstance();
         start.set(Calendar.HOUR_OF_DAY, 0);
         start.set(Calendar.MINUTE, 0);
