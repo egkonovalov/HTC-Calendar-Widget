@@ -30,5 +30,17 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
         </receiver>
+        <!-- Третий независимый виджет: события Google Календаря на сегодня. -->
+        <receiver android:name=".TodayEventsWidgetProvider" android:exported="true" android:label="События сегодня">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_REFRESH"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_events_widget_info"/>
+        </receiver>
     </application>
 </manifest>
