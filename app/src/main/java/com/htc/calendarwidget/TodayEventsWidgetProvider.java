@@ -1,6 +1,7 @@
 package com.htc.calendarwidget;
 
 import android.app.PendingIntent;
+import android.app.AlarmManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
@@ -11,6 +12,7 @@ import android.database.Cursor;
 import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -35,6 +37,10 @@ import java.util.Locale;
 public class TodayEventsWidgetProvider extends AppWidgetProvider {
     private static final int MAX_VISIBLE_EVENTS = 5;
     private static final String ACTION_REFRESH = "com.htc.calendarwidget.TODAY_EVENTS_REFRESH";
+    private static final String ACTION_ROTATE = "com.htc.calendarwidget.TODAY_EVENTS_ROTATE";
+    private static final String PREFS = "today_events_widget";
+    private static final String ROTATION_INDEX = "rotation_index";
+    private static final long ROTATION_INTERVAL_MS = 60_000L;
     private static final Handler OBSERVER_HANDLER = new Handler(Looper.getMainLooper());
     private static Context observerContext;
     private static ContentObserver calendarObserver;
@@ -83,12 +89,34 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         if (ids.length > 0) new TodayEventsWidgetProvider().onUpdate(context, manager, ids);
     }
 
+    private static PendingIntent rotationPendingIntent(Context context) {
+        Intent intent = new Intent(context, TodayEventsWidgetProvider.class).setAction(ACTION_ROTATE);
+        return PendingIntent.getBroadcast(context, 74120, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void scheduleRotation(Context context) {
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarm != null) alarm.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + ROTATION_INTERVAL_MS,
+                ROTATION_INTERVAL_MS, rotationPendingIntent(context));
+    }
+
+    private static void cancelRotation(Context context) {
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pending = rotationPendingIntent(context);
+        if (alarm != null) alarm.cancel(pending);
+        pending.cancel();
+    }
+
     @Override public void onEnabled(Context context) {
         super.onEnabled(context);
         registerCalendarObserver(context);
+        scheduleRotation(context);
     }
 
     @Override public void onDisabled(Context context) {
+        cancelRotation(context);
         unregisterCalendarObserver(context);
         super.onDisabled(context);
     }
@@ -112,6 +140,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         registerCalendarObserver(context);
+        scheduleRotation(context);
         for (int id : appWidgetIds) updateOne(context, manager, id);
     }
 
@@ -120,6 +149,14 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         registerCalendarObserver(context);
         String action = intent.getAction();
+        if (ACTION_ROTATE.equals(action)) {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            prefs.edit().putInt(ROTATION_INDEX, prefs.getInt(ROTATION_INDEX, 0) + 1).apply();
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayEventsWidgetProvider.class));
+            onUpdate(context, manager, ids);
+            return;
+        }
         if (ACTION_REFRESH.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
@@ -146,8 +183,8 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 != PackageManager.PERMISSION_GRANTED) {
             views.setTextViewText(R.id.today_events_empty, "Нажмите, чтобы разрешить доступ к календарю");
             views.setViewVisibility(R.id.today_events_empty, View.VISIBLE);
-            views.setViewVisibility(R.id.today_events_rows, View.GONE);
-            views.setViewVisibility(R.id.today_events_more, View.GONE);
+            views.setViewVisibility(R.id.today_event_title_0, View.GONE);
+            views.setViewVisibility(R.id.today_event_time_0, View.GONE);
             Intent permission = new Intent(context, EventPermissionActivity.class);
             permission.putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS, start.getTimeInMillis());
             permission.setData(Uri.parse("htctoday://permission/" + appWidgetId));
@@ -162,46 +199,30 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         if (events.isEmpty()) {
             views.setTextViewText(R.id.today_events_empty, "На сегодня событий нет");
             views.setViewVisibility(R.id.today_events_empty, View.VISIBLE);
-            views.setViewVisibility(R.id.today_events_rows, View.GONE);
-            views.setViewVisibility(R.id.today_events_more, View.GONE);
+            views.setViewVisibility(R.id.today_event_title_0, View.GONE);
+            views.setViewVisibility(R.id.today_event_time_0, View.GONE);
         } else {
             views.setViewVisibility(R.id.today_events_empty, View.GONE);
-            views.setViewVisibility(R.id.today_events_rows, View.VISIBLE);
-            int visible = Math.min(events.size(), MAX_VISIBLE_EVENTS);
-            int[] rowIds = {R.id.today_event_row_0, R.id.today_event_row_1, R.id.today_event_row_2,
-                    R.id.today_event_row_3, R.id.today_event_row_4};
-            int[] titleIds = {R.id.today_event_title_0, R.id.today_event_title_1, R.id.today_event_title_2,
-                    R.id.today_event_title_3, R.id.today_event_title_4};
-            int[] timeIds = {R.id.today_event_time_0, R.id.today_event_time_1, R.id.today_event_time_2,
-                    R.id.today_event_time_3, R.id.today_event_time_4};
-
-            for (int i = 0; i < MAX_VISIBLE_EVENTS; i++) {
-                if (i >= visible) {
-                    views.setViewVisibility(rowIds[i], View.GONE);
-                    continue;
-                }
-                CalendarEvent event = events.get(i);
-                views.setViewVisibility(rowIds[i], View.VISIBLE);
-                String title = TextUtils.isEmpty(event.title) ? "(без названия)" : event.title;
-                views.setTextViewText(titleIds[i], title);
-                views.setTextViewText(timeIds[i], event.allDay ? "весь день" : formatTime(context, event.begin)
-                        + (event.end > event.begin ? " – " + formatTime(context, event.end) : ""));
-                Intent open = new Intent(Intent.ACTION_VIEW);
-                open.setData(Uri.parse("content://com.android.calendar/events/" + event.id));
-                open.putExtra("beginTime", event.begin);
-                open.putExtra("endTime", event.end);
-                open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                PendingIntent eventPi = PendingIntent.getActivity(context,
-                        appWidgetId * 100 + i + 73000, open,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                views.setOnClickPendingIntent(rowIds[i], eventPi);
-            }
-            if (events.size() > visible) {
-                views.setTextViewText(R.id.today_events_more, "и ещё " + (events.size() - visible));
-                views.setViewVisibility(R.id.today_events_more, View.VISIBLE);
-            } else {
-                views.setViewVisibility(R.id.today_events_more, View.GONE);
-            }
+            int rotation = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getInt(ROTATION_INDEX, 0);
+            int selected = Math.floorMod(rotation, events.size());
+            CalendarEvent event = events.get(selected);
+            String title = TextUtils.isEmpty(event.title) ? "(без названия)" : event.title;
+            views.setTextViewText(R.id.today_event_title_0, title);
+            views.setTextViewText(R.id.today_event_time_0, event.allDay ? "весь день"
+                    : formatTime(context, event.begin)
+                    + (event.end > event.begin ? " – " + formatTime(context, event.end) : ""));
+            views.setViewVisibility(R.id.today_event_title_0, View.VISIBLE);
+            views.setViewVisibility(R.id.today_event_time_0, View.VISIBLE);
+            Intent open = new Intent(Intent.ACTION_VIEW);
+            open.setData(Uri.parse("content://com.android.calendar/events/" + event.id));
+            open.putExtra("beginTime", event.begin);
+            open.putExtra("endTime", event.end);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent eventPi = PendingIntent.getActivity(context, appWidgetId + 73000, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            views.setOnClickPendingIntent(R.id.today_event_title_0, eventPi);
+            views.setOnClickPendingIntent(R.id.today_event_time_0, eventPi);
         }
         manager.updateAppWidget(appWidgetId, views);
     }
@@ -209,7 +230,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     // Warm translucent glass panel with a framed, dimensional tear-off calendar.
     private Bitmap drawGlassBackground() {
-        final int w = 513, h = 190;
+        final int w = 513, h = 110;
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -237,9 +258,9 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         canvas.restore();
 
         // Separate beveled glass tile around the calendar icon.
-        RectF tile = new RectF(10, 9, 132, 181);
+        RectF tile = new RectF(10, 6, 132, 104);
         paint.setShadowLayer(5, 2, 3, 0x66000000);
-        paint.setShader(new LinearGradient(0, 9, 0, 181,
+        paint.setShader(new LinearGradient(0, 6, 0, 104,
                 new int[]{0x8C87939B, 0x77616D77, 0x88434E58}, null, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(tile, 18, 18, paint);
         paint.clearShadowLayer();
@@ -249,9 +270,9 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         paint.setColor(0x77FFFFFF);
         canvas.drawRoundRect(tile, 18, 18, paint);
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, 22, 0, 170,
+        paint.setShader(new LinearGradient(0, 14, 0, 97,
                 new int[]{0x55202020, 0x88403A2E, 0xAA171715}, null, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(new RectF(20, 21, 122, 170), 13, 13, paint);
+        canvas.drawRoundRect(new RectF(20, 13, 122, 97), 13, 13, paint);
         paint.setShader(null);
 
         drawTearOffCalendar(canvas, paint);
@@ -266,8 +287,8 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     private void drawTearOffCalendar(Canvas canvas, Paint paint) {
         canvas.save();
-        canvas.translate(20, 23);
-        canvas.scale(1.02f, 1.02f);
+        canvas.translate(17, 9);
+        canvas.scale(0.72f, 0.72f);
         canvas.rotate(7, 54, 58);
 
         // Layered paper edges and a deep shadow give the page its HTC-style depth.
