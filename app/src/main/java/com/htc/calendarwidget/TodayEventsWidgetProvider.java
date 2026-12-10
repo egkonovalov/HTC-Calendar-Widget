@@ -301,7 +301,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         canvas.drawRoundRect(tile, 18, 18, paint);
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(new LinearGradient(0, 14, 0, 97,
-                new int[]{0x55101010, 0x88201D17, 0xAA0B0B0A}, null, Shader.TileMode.CLAMP));
+                new int[]{0x55080808, 0x88100F0B, 0xAA050505}, null, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(20, 13, 122, 97), 13, 13, paint);
         paint.setShader(null);
 
