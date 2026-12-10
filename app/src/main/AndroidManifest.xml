@@ -39,7 +39,7 @@
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="com.htc.calendarwidget.TODAY_EVENTS_REFRESH"/>
-                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_ROTATE"/>
+                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_ROTATE"/>\n                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_MIDNIGHT"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_events_widget_info"/>
         </receiver>
