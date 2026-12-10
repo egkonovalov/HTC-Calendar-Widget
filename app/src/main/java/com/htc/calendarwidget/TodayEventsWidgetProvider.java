@@ -38,6 +38,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
     private static final int MAX_VISIBLE_EVENTS = 5;
     private static final String ACTION_REFRESH = "com.htc.calendarwidget.TODAY_EVENTS_REFRESH";
     private static final String ACTION_ROTATE = "com.htc.calendarwidget.TODAY_EVENTS_ROTATE";
+    private static final String ACTION_MIDNIGHT = "com.htc.calendarwidget.TODAY_EVENTS_MIDNIGHT";
     private static final String PREFS = "today_events_widget";
     private static final String ROTATION_INDEX = "rotation_index";
     private static final long ROTATION_INTERVAL_MS = 60_000L;
@@ -117,6 +118,33 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         return googleCalendarPendingIntent(context, requestCode, create);
     }
 
+    private static PendingIntent midnightPendingIntent(Context context) {
+        Intent intent = new Intent(context, TodayEventsWidgetProvider.class).setAction(ACTION_MIDNIGHT);
+        return PendingIntent.getBroadcast(context, 74121, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // Schedule a dedicated wall-clock alarm for the next local midnight.
+    private static void scheduleMidnight(Context context) {
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarm == null) return;
+        Calendar nextMidnight = Calendar.getInstance();
+        nextMidnight.add(Calendar.DAY_OF_MONTH, 1);
+        nextMidnight.set(Calendar.HOUR_OF_DAY, 0);
+        nextMidnight.set(Calendar.MINUTE, 0);
+        nextMidnight.set(Calendar.SECOND, 0);
+        nextMidnight.set(Calendar.MILLISECOND, 0);
+        alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                nextMidnight.getTimeInMillis(), midnightPendingIntent(context));
+    }
+
+    private static void cancelMidnight(Context context) {
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pending = midnightPendingIntent(context);
+        if (alarm != null) alarm.cancel(pending);
+        pending.cancel();
+    }
+
     private static void scheduleRotation(Context context) {
         AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarm != null) alarm.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
@@ -171,6 +199,12 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         registerCalendarObserver(context);
         String action = intent.getAction();
+        if (ACTION_MIDNIGHT.equals(action)) {
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayEventsWidgetProvider.class));
+            onUpdate(context, manager, ids);
+            return;
+        }
         if (ACTION_ROTATE.equals(action)) {
             android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             prefs.edit().putInt(ROTATION_INDEX, prefs.getInt(ROTATION_INDEX, 0) + 1).apply();
@@ -183,7 +217,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 || Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
-                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {\n            scheduleMidnight(context);
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayEventsWidgetProvider.class));
             onUpdate(context, manager, ids);
