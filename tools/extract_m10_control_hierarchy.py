@@ -8,6 +8,7 @@ import struct
 from pathlib import Path
 
 PROPERTY_TAG = 0x7d51be77
+FACTORY_NODE_TAG = 0x7c8d30e7
 
 class DecodeError(ValueError):
     pass
@@ -110,7 +111,19 @@ def inspect(path: Path):
         raise DecodeError(f"{path}: unsupported version or invalid root length")
     tree = records(data, 16, len(data))
     property_bags = []
-    for node in flatten(tree):
+    factory_type_ids = []
+    all_nodes = list(flatten(tree))
+    for node in all_nodes:
+        if node["tag"] == FACTORY_NODE_TAG:
+            child = next((x for x in node["children"]
+                          if x["tag"] == FACTORY_NODE_TAG and x["flags"] == 2 and x["size"] == 4), None)
+            if child is not None:
+                type_id = struct.unpack_from("<I", data, child["payload_start"])[0]
+                factory_type_ids.append({"type_id": "0x%08x" % type_id,
+                                         "node_offset": "0x%x" % node["offset"],
+                                         "node_size": node["size"],
+                                         "ancestry": ancestry(node)})
+    for node in all_nodes:
         if node["tag"] != PROPERTY_TAG or node["flags"] != 2:
             continue
         decoded = decode_property_bag(
@@ -137,6 +150,7 @@ def inspect(path: Path):
         "file": path.name, "file_size": len(data),
         "root_tag": "0x%08x" % root_tag,
         "property_bag_count": len(property_bags),
+        "factory_type_ids": factory_type_ids,
         "control_count": len(controls),
         "unique_control_names": sorted(set(names)),
         "controls": controls, "property_type_groups": groups,
@@ -156,6 +170,7 @@ def markdown(results):
             f'- Decoded property bags: {result["property_bag_count"]}',
             f'- Named controls: {result["control_count"]}',
             f'- Unique control names: {len(result["unique_control_names"])}',
+            f'- Factory type IDs: {", ".join(sorted({x["type_id"] for x in result["factory_type_ids"]})) or "none"}',
             "",
             "| Property type GUID | Instances | Property keys |",
             "|---|---:|---|",
