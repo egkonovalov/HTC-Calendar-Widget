@@ -28,6 +28,7 @@ class M10PropertyBagTests(unittest.TestCase):
         self.assertEqual(decoded["guid"], "e9a41938-aa62-46aa-ae31-8126c76d3279")
         self.assertEqual(decoded["properties"]["Control Name"], "Calendar_Item_01")
         self.assertEqual(decoded["pair_count"], 2)
+        self.assertEqual(decoded["native_class"], "unmapped")
 
     def test_final_single_byte_utf16_truncation(self):
         guid = bytes(range(16))
@@ -51,6 +52,11 @@ class M10PropertyBagTests(unittest.TestCase):
         self.assertEqual(result["property_bag_count"], 380)
         self.assertIn("button.calendar_day", names)
         self.assertIn("dynamicimage.calendar_today", names)
+        classes = {item["native_class"] for item in result["controls"]}
+        self.assertIn("FxButton", classes)
+        self.assertIn("FxDynamicImage", classes)
+        self.assertIn("FxTextLabel", classes)
+        self.assertIn("FxTimelineControl", classes)
 
     def test_all_original_scenes_have_decodable_property_bags(self):
         root = Path("app/src/main/assets/original-scenes")
