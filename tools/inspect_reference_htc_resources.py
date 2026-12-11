@@ -198,7 +198,8 @@ def related_asset_entries(data: bytes):
             if basename in exact or not basename.endswith(".png"):
                 continue
             if any(basename.startswith(prefix) for prefix in RELATED_PREFIXES):
-                rows.append((entry.filename, entry.file_size))
+                payload = archive.read(entry)
+                rows.append((entry.filename, entry.file_size, hashlib.sha256(payload).hexdigest(), payload))
     return sorted(rows)
 
 
@@ -233,7 +234,11 @@ def main() -> int:
     for package in PACKAGES:
         data = download_package(package)
         matches = inventory_archive(data)
-        related.extend((package["name"], path, size) for path, size in related_asset_entries(data))
+        for path, size, digest, payload in related_asset_entries(data):
+            related_dir = args.output / package["name"].replace(".apk", "") / "related" / Path(path).parent
+            related_dir.mkdir(parents=True, exist_ok=True)
+            (related_dir / Path(path).name).write_bytes(payload)
+            related.append((package["name"], path, size, digest))
         package_checks.append((package, len(data), hashlib.sha256(data).hexdigest()))
         for name, item in matches.items():
             target = args.output / package["name"].replace(".apk", "") / name
@@ -271,9 +276,9 @@ def main() -> int:
             )
 
     lines += ["", "## Related but non-exact PNG names (investigation leads only)", "",
-              "| Package | Archive path | Bytes |", "|---|---|---:|"]
-    for package_name, path, size in related[:300]:
-        lines.append(f"| {package_name} | {path} | {size} |")
+              "| Package | Archive path | Bytes | SHA-256 |", "|---|---|---:|---|"]
+    for package_name, path, size, digest in related[:300]:
+        lines.append(f"| {package_name} | {path} | {size} | {digest} |")
     if len(related) > 300:
         lines.append(f"| … | {len(related) - 300} additional candidates omitted | — |")
 
