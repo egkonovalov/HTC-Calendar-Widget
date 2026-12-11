@@ -34,7 +34,7 @@ PROPERTY_NAMES = [
     "PlaybackState", "Dimensions", "Markers", "DepthTest", "DepthSort",
     "DepthSortLevel", "Frozen", "String", "StringID", "Color",
 ]
-IMAGE_STRING_RE = re.compile(rb"(?:[\\x20-\\x7e]\\x00){3,}")
+IMAGE_STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
 
 PROPERTY_ID_NAMES = {}
