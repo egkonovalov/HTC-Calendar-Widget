@@ -27,7 +27,7 @@ def parse_r10(path: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('path', type=Path)
-    ap.add_argument('--json', type=Path, default=Path('app/src/main/assets/original-scene-resources.json'))
+    ap.add_argument('--json', type=Path, default=Path('build/reports/original-scene-resources.json'))
     ap.add_argument('--report', type=Path, default=Path('docs/M10_R10_RESOURCE_TABLES.md'))
     args = ap.parse_args()
     paths = sorted(args.path.rglob('*.r10')) if args.path.is_dir() else [args.path]
