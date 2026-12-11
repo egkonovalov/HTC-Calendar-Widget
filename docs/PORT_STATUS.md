@@ -17,13 +17,14 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 
 ## Latest verified CI run
 
-- GitHub Actions run: [#331](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779025822)
-- Commit: `d35e78744ed05abb9975dd09e8a07b421e1991fe`
-- Result: all 14 build, analysis, test, verification, and upload steps completed successfully.
-- Unsigned prototype artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779025822/artifacts/16519119562)
-- SHA-256 of the uploaded artifact archive: `462e022260c18377b64d8c335107416d7276ad8aaf8f8aaca0d90eea29faf11b`
-- SHA-256 recorded for the APK itself: `92ccf170b9f8ce3011c2e3347f51fe8afca528193f986b44065e867afa098f8c`
-- The artifact name explicitly says `prototype-not-final`; this is not the faithful HTC port and has not been device-runtime tested.
+- GitHub Actions run: [#335](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834)
+- Commit: `a6f36d5c3ac26eacb5bfb48c2fdffdf273b160af`
+- Result: all 18 job steps completed successfully, including original asset/scene extraction, preview artifact upload, DEX analysis, JVM tests, unsigned APK build, and artifact upload.
+- Original visual reference previews: [HTC-Calendar-original-visual-reference-previews](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834/artifacts/16518629398)
+- Unsigned prototype APK artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834)
+- Preview archive SHA-256: `e115eda4e43c5bc1f5375a4d118a5f03c1dbe269dcae1170e4a8536b92025b24`
+- The prototype APK remains explicitly labelled `prototype-not-final`; it is not the faithful HTC port and has not been device-runtime tested.
+- The preview observations and a comparison against the prototype's canvas geometry are recorded in [ORIGINAL_PREVIEW_REFERENCE.md](ORIGINAL_PREVIEW_REFERENCE.md).
 
 ## Acceptance gates for a faithful port
 
