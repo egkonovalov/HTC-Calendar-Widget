@@ -63,3 +63,28 @@ This means a month-only port can avoid reimplementing the agenda widgets, but it
 ## Analysis tooling correction
 
 The DEX report generator now records each class's superclass and implemented interfaces. A tuple-unpacking mismatch in the report writer was found in the first run and corrected in commit `7cbff6cf76edb0b5c4222ded6ec814f7d8b79a33`. The corrected report generator passed the DEX-analysis step in GitHub Actions run #331. The generated report was uploaded as the `HTC-Calendar-original-DEX-analysis` workflow artifact; it is not committed as a static repository file.
+
+
+## Month-grid execution path recovered from DEX
+
+The successful Androguard report for run #335 confirms a more specific breakdown of the month widget than the earlier class-level inventory:
+
+- Scene acquisition: `preloadScene()` and `getScene()` work with the orientation-specific `FxScene`; `initLayout()` and `getFxObjects()` resolve scene descendants and attach click/tap message listeners.
+- Header: `drawCalendarHeader()` populates seven separate weekday labels (`mDay0` through `mDay6`). The month title is a Fusion `FxTextLabel`.
+- Grid: `setCollection()`, `updateCell()`, `setGridItem()` and `refreshGridItem()` bind `MonthListItem` instances to the Fusion list collection. Each item carries arrays of `FxButton`, `FxTextLabel` and `FxDynamicImage` objects, including normal date text, lunar labels, today images and event-indicator images.
+- Month/date model: `createMonth()` builds the six-week date matrix using `DayOfMonthCursor`; `updateMonth()` and `updateMonthData()` refresh it; selected-date conversion is handled by `getSelectedTimeFor()` and `getSelectedMillisFor()`.
+- Event markers: the separate `EventLoader$LoadEventDaysRequest` stores a start Julian day, number of days, a boolean day-marker array and a UI callback. Its DEX explicitly invokes `android.provider.Calendar$EventDays.query(ContentResolver, int, int)`. This confirms that the original month grid marks days with events independently of the agenda event list.
+- Cleanup: `releaseControl()`, `releaseData()` and `clearUp()` release scene/control/data state. `initTilt()` and the `FxTimelineControl` references show that animation is also part of the original lifecycle.
+
+### What this changes in the port plan
+
+The original month view is not a single bitmap. It is a scene-backed list/grid with per-cell controls and independently updated text/image states. Replacing it with one Canvas bitmap can reproduce a static screenshot but loses the original control hierarchy, per-cell click targets, and state/animation behavior.
+
+A modern Android implementation should therefore separate these responsibilities into testable layers:
+
+1. A date-grid model that reproduces the original six-week matrix and selection semantics without `DayOfMonthCursor`.
+2. An event-day loader based on supported `CalendarContract` APIs, replacing `Calendar$EventDays.query`.
+3. A cell/view adapter with individual date hit targets and independent today/event indicator drawables.
+4. A scene-equivalent layout assembled from verified original M10 geometry/assets, rather than guessed coordinates.
+
+The DEX inventory establishes these roles and method boundaries, but does not expose the full original scene object names, coordinates, animation keyframes or texture decoder. Those remain open reverse-engineering tasks.
