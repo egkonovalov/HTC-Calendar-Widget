@@ -31,7 +31,7 @@ PROPERTY_NAMES = [
     "LineHeightMode", "EnableBackGround", "TimelineInFrame",
     "TimelineDuration", "PlaybackSpeed", "PlaybackMode", "FramesPerSecond",
     "PlaybackState", "Dimensions", "Markers", "DepthTest", "DepthSort",
-    "DepthSortLevel", "Frozen",
+    "DepthSortLevel", "Frozen", "String", "StringID", "Color",
 ]
 PROPERTY_ID_NAMES = {}
 
@@ -55,14 +55,14 @@ FLOAT_SCALARS = {
 INT_SCALARS = {"Layer", "LayerParent"}
 BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension", "Ellipsis", "Multiline", "Shadow", "EnableBackGround", "DepthTest", "DepthSort", "Frozen", "Ortho"}
 VEC3 = {"Position", "Scale", "PivotPosition", "PivotScale", "Direction"}
-VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport", "ShadowColor", "WireframeColor", "Ambient", "Diffuse", "Specular"}
+VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport", "ShadowColor", "WireframeColor", "Ambient", "Diffuse", "Specular", "Color"}
 VEC2 = {"Size", "ShadowDirection"}
 INT_PROPERTIES = {"HorzAlignment", "VertAlignment", "FontID", "FadingDirection", "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode", "PlaybackMode", "PlaybackState", "DepthSortLevel", "SoundClipID", "Mode", "Type"}
 
 def decode_value(name: str | None, raw: bytes):
-    if name == "Name":
+    if name in ("Name", "String"):
         try:
-            return raw.decode("utf-16le").rstrip("\x00")
+            return raw.decode("utf-16le").rstrip("\x00") if raw else ""
         except UnicodeDecodeError:
             return {"raw_hex": raw.hex()}
     if name in BOOL_SCALARS and len(raw) == 1:
