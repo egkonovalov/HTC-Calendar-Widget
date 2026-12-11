@@ -6,13 +6,19 @@ Source: the original `htccalendarwidgets3d.apk`, scene files extracted byte-for-
 
 All seven inspected M10 files begin with the four bytes `21 30 31 6d` (ASCII `!01m`) and a little-endian 32-bit version value of `2` at offset 0x04.
 
-At offset 0x08, each file contains a 32-bit value equal to the total file length minus 16 bytes. Examples:
+At offset 0x08, each file contains a 32-bit encoded length word. Its low nibble is `1`, and the upper 28 bits equal the file length minus the 16-byte header:
 
-- `Calendar_4x4_ListItem.m10`: file length 853,920; header value 0x000D0790 (853,904).
-- `Calendar_4x1.m10`: file length 113,760; header value 0x0001BC51 (113,744).
-- `Agenda_ListItem.m10`: file length 31,400; header value 0x0007A981 (31,384).
+`(word_at_0x08 >> 4) == (file_length - 16)`
 
-This is a verified length relation, not a complete format specification.
+Equivalently, `word_at_0x08 == ((file_length - 16) << 4) | 1`.
+
+Verified examples:
+
+- `Calendar_4x4_ListItem.m10`: file length 853,920; word 0x00D07901; upper bits 853,904.
+- `Calendar_4x1.m10`: file length 113,760; word 0x001BC501; upper bits 113,744.
+- `Agenda_ListItem.m10`: file length 31,400; word 0x0007A981; upper bits 31,384.
+
+The formula holds for all seven M10 scenes extracted from the supplied APK. This decodes the length field only; it is not a complete format specification.
 
 ## Repeated metadata words
 
