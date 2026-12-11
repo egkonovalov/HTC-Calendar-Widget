@@ -75,7 +75,7 @@ def read_vaddr(data: bytes, sections, address: int, count: int) -> bytes:
     raise RuntimeError(f"virtual address 0x{address:x} is outside ELF sections")
 
 def elf_sections(data: bytes):
-    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+    if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
         raise RuntimeError("expected ELF32 little-endian library")
     shoff = struct.unpack_from("<I", data, 32)[0]
     shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 46)
@@ -86,18 +86,18 @@ def elf_sections(data: bytes):
     result = []
     for header in headers:
         name_offset, _, _, address, offset, size = header[:6]
-        end = names.find(b"\\0", name_offset)
+        end = names.find(b"\0", name_offset)
         result.append((names[name_offset:end].decode("ascii", "replace"),
                        address, offset, size))
     return result
 
 def extract_registered_names(disassembly: str, data: bytes, sections):
     names = []
-    ldr_pattern = re.compile(r"^\\s*([0-9a-f]+):.*ldr\\s+r0,\\s*\\[pc,\\s*#\\d+\\]\\s*@\\s*\\(([0-9a-f]+)", re.M)
+    ldr_pattern = re.compile(r"^\s*([0-9a-f]+):.*ldr\s+r0,\s*\[pc,\s*#\d+\]\s*@\s*\(([0-9a-f]+)", re.M)
     for match in ldr_pattern.finditer(disassembly):
         tail = disassembly[match.end():match.end() + 500]
-        length_match = re.search(r"^\\s*[0-9a-f]+:.*movs\\s+r1,\\s*#(\\d+)", tail, re.M)
-        add_match = re.search(r"^\\s*([0-9a-f]+):.*add\\s+r0,\\s*pc", tail, re.M)
+        length_match = re.search(r"^\s*[0-9a-f]+:.*movs\s+r1,\s*#(\d+)", tail, re.M)
+        add_match = re.search(r"^\s*([0-9a-f]+):.*add\s+r0,\s*pc", tail, re.M)
         if not length_match or not add_match:
             continue
         length = int(length_match.group(1))
@@ -106,7 +106,7 @@ def extract_registered_names(disassembly: str, data: bytes, sections):
         add_address = int(add_match.group(1), 16)
         string_address = (literal + add_address + 4) & 0xffffffff
         raw = read_vaddr(data, sections, string_address, length)
-        value = raw.decode("ascii", "replace").rstrip("\\0")
+        value = raw.decode("ascii", "replace").rstrip("\0")
         if value and all(32 <= ord(ch) <= 126 for ch in value):
             names.append(value)
     return names
@@ -128,6 +128,7 @@ def inspect(item: dict) -> list[str]:
                                  text=True, stdout=subprocess.PIPE, check=False).stdout
         disassembly = []
         registered_names = []
+        helper = ""
         if item["name"] == "libmode10.so":
             sections = elf_sections(data)
             for symbol in TARGETS:
