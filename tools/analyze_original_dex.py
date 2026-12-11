@@ -46,7 +46,7 @@ with zipfile.ZipFile(apk) as z:
                         if "com/htc/" in output or "android/" in output:
                             refs.add(output.strip())
                 methods.append((method.get_name(), method.get_descriptor(), sorted(refs)))
-            rows.append((dex_name, cname, methods))
+            rows.append((dex_name, cname, cls.get_superclassname(), cls.get_interfaces(), methods))
 
 lines = [
     "# Original HTC Calendar DEX inventory",
@@ -68,4 +68,4 @@ for dex_name, cname, methods in rows:
     lines.append("")
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text("\n".join(lines), encoding="utf-8")
-print(f"DEX inventory written: {out}; classes={len(rows)}; methods={sum(len(x[2]) for x in rows)}")
+print(f"DEX inventory written: {out}; classes={len(rows)}; methods={sum(len(x[4]) for x in rows)}")
