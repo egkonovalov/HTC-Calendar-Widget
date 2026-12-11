@@ -17,12 +17,12 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 
 ## Latest verified CI run
 
-- GitHub Actions run: [#365](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48785836837)
-- Commit: `7b131e811defe3144a203fd5e322030414dc814d`
+- GitHub Actions run: [#375](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48786216201)
+- Commit: `6a545c6178ddb32549d5fe902c89a0fe7093e612`
 - Result: all CI steps succeeded, including byte comparison of 14 M10/R10 files against a public Sense ROM dump, JVM regression tests, unsigned APK build, checksum, and artifact uploads.
 - Unsigned APK artifact: `HTC-Calendar-Android-9-16-prototype-not-final` (still a prototype, not a faithful port).
 - Scene comparison artifact: `HTC-Calendar-reference-M10-comparison`. Four of 14 external scene/sidecar files match byte-for-byte; the other ten differ. `Calendar_4x4_ListItem.m10` is an exact 853,920-byte match, but its R10 sidecar differs. The public reference APK is version 3.8.2213362932.352617, while the user's original is 3.0.2118332464.140764.
-- Month-grid date taps now use the exact original URI form: `content://com.android.calendar/day-events-list/{selectedMillis}/`. A JVM regression test protects this URI builder.
+- Date taps use the documented Android CalendarContract `content://com.android.calendar/time/{millis}` URI first. If no activity resolves for that standard URI, the code falls back to the exact legacy HTC `content://com.android.calendar/day-events-list/{millis}/` URI. Both URI builders have JVM regression tests; Android 11+ package visibility is declared in the manifest.
 - Event-day lookup covers all 42 visible dates and treats both event startDay and endDay as inclusive, matching the original loader's range fill behavior.
 - CI validates packaging and JVM tests only; it does not verify runtime on physical Android 9–16 devices.
 - The byte comparison and external ROM object-name cross-check are documented in [M10 decoder research](M10_DECODER_RESEARCH.md). They do not decode M10 geometry, transforms, embedded textures, or restore the Rosie/Fusion runtime.
