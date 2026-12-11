@@ -3,6 +3,7 @@ package com.htc.calendarwidget;
 import android.Manifest;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -12,95 +13,204 @@ import android.provider.CalendarContract;
 import android.widget.RemoteViews;
 
 import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 final class AgendaWidgetRenderer {
-    private AgendaWidgetRenderer() {}
+    private static final int DEFAULT_EVENT_COLOR = 0xFF3486C8;
+
+    private AgendaWidgetRenderer() { }
 
     static void update(Context context, AppWidgetManager manager, int[] ids, boolean compact) {
         for (int id : ids) {
-            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
-            views.setTextViewText(R.id.agenda_title,
-                    compact ? "Ближайшее событие" : "Предстоящие события");
-            views.removeAllViews(R.id.agenda_items);
-
-            if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR)
-                    != PackageManager.PERMISSION_GRANTED) {
-                views.setTextViewText(R.id.agenda_subtitle, "Доступ к календарю не предоставлен");
-                addRow(context, views, "Нажмите, чтобы разрешить доступ", "", "");
-            } else {
-                List<Event> events = readEvents(context, compact ? 1 : 12);
-                views.setTextViewText(R.id.agenda_subtitle,
-                        events.isEmpty() ? "Нет предстоящих событий" : "События из календаря устройства");
-                for (Event event : events) {
-                    addRow(context, views, event.title, event.when, event.location);
-                }
-            }
-
-            Intent open = new Intent(context, EventPermissionActivity.class);
-            views.setOnClickPendingIntent(R.id.agenda_root,
-                    PendingIntent.getActivity(context, 10000 + id, open,
-                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            manager.updateAppWidget(id, views);
+            if (compact) updateCompact(context, manager, id);
+            else updateList(context, manager, id);
         }
     }
 
-    private static void addRow(Context context, RemoteViews parent,
-                               String title, String when, String location) {
+    private static void updateList(Context context, AppWidgetManager manager, int id) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
+        views.setImageViewResource(R.id.agenda_tearoff, R.drawable.htc_calendar_icon);
+        views.setTextViewText(R.id.agenda_title, "Agenda");
+        views.setTextViewText(R.id.agenda_subtitle,
+                new SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(new Date()));
+        views.removeAllViews(R.id.agenda_items);
+
+        if (!hasCalendarPermission(context)) {
+            addEventRow(context, views, "Разрешите доступ к календарю",
+                    "Нажмите, чтобы открыть приложение", "", DEFAULT_EVENT_COLOR);
+        } else {
+            List<Event> events = readEvents(context, 18);
+            if (events.isEmpty()) {
+                addEventRow(context, views, "Нет предстоящих событий", "", "", DEFAULT_EVENT_COLOR);
+            } else {
+                LocalDate previousDate = null;
+                for (Event event : events) {
+                    if (!event.date.equals(previousDate)) {
+                        addDayHeader(context, views, event.date);
+                        previousDate = event.date;
+                    }
+                    addEventRow(context, views, event.title, event.time, event.location, event.color);
+                }
+            }
+        }
+        attachOpenIntent(context, views, R.id.agenda_root, 20000 + id);
+        manager.updateAppWidget(id, views);
+    }
+
+    private static void updateCompact(Context context, AppWidgetManager manager, int id) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_compact_widget);
+        views.setImageViewResource(R.id.compact_tearoff, R.drawable.htc_calendar_icon);
+
+        if (!hasCalendarPermission(context)) {
+            views.setTextViewText(R.id.compact_day, "Календарь");
+            views.setTextViewText(R.id.compact_title, "Разрешите доступ");
+            views.setTextViewText(R.id.compact_location, "Нажмите, чтобы продолжить");
+            views.setTextViewText(R.id.compact_time, "");
+            views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
+        } else {
+            List<Event> events = readEvents(context, 1);
+            if (events.isEmpty()) {
+                views.setTextViewText(R.id.compact_day, "Ближайшее событие:");
+                views.setTextViewText(R.id.compact_title, "Нет предстоящих событий");
+                views.setTextViewText(R.id.compact_location, "");
+                views.setTextViewText(R.id.compact_time, "");
+                views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
+            } else {
+                Event event = events.get(0);
+                views.setTextViewText(R.id.compact_day, relativeDay(event.date));
+                views.setTextViewText(R.id.compact_title, event.title);
+                views.setTextViewText(R.id.compact_location, event.location);
+                views.setTextViewText(R.id.compact_time, event.time);
+                views.setInt(R.id.compact_color_bar, "setBackgroundColor", event.color);
+            }
+        }
+        attachOpenIntent(context, views, R.id.compact_root, 30000 + id);
+        manager.updateAppWidget(id, views);
+    }
+
+    private static boolean hasCalendarPermission(Context context) {
+        return context.checkSelfPermission(Manifest.permission.READ_CALENDAR)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static void attachOpenIntent(Context context, RemoteViews views, int rootId, int requestCode) {
+        Intent open = new Intent(context, EventPermissionActivity.class);
+        views.setOnClickPendingIntent(rootId, PendingIntent.getActivity(
+                context, requestCode, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    private static void addDayHeader(Context context, RemoteViews parent, LocalDate date) {
+        RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.agenda_day_header);
+        Locale locale = Locale.getDefault();
+        Date value = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        header.setTextViewText(R.id.agenda_day_week,
+                new SimpleDateFormat("EEEE", locale).format(value));
+        header.setTextViewText(R.id.agenda_day_date,
+                new SimpleDateFormat("d MMM yyyy", locale).format(value));
+        parent.addView(R.id.agenda_items, header);
+    }
+
+    private static void addEventRow(Context context, RemoteViews parent,
+                                    String title, String time, String location, int color) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.agenda_item);
         row.setTextViewText(R.id.event_title, title);
-        row.setTextViewText(R.id.event_when, when);
-        row.setTextViewText(R.id.event_location, location);
+        row.setTextViewText(R.id.event_when, time);
+        row.setTextViewText(R.id.event_location, location == null ? "" : location);
+        row.setInt(R.id.event_color_bar, "setBackgroundColor", color);
+        row.setViewVisibility(R.id.event_location,
+                location == null || location.trim().isEmpty()
+                        ? android.view.View.GONE : android.view.View.VISIBLE);
         parent.addView(R.id.agenda_items, row);
     }
 
     private static List<Event> readEvents(Context context, int limit) {
         List<Event> result = new ArrayList<>();
         long begin = System.currentTimeMillis();
-        long end = begin + 45L * 24L * 60L * 60L * 1000L;
+        long end = begin + 90L * 24L * 60L * 60L * 1000L;
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
-        android.content.ContentUris.appendId(uri, begin);
-        android.content.ContentUris.appendId(uri, end);
+        ContentUris.appendId(uri, begin);
+        ContentUris.appendId(uri, end);
         String[] projection = {
                 CalendarContract.Instances.TITLE,
                 CalendarContract.Instances.BEGIN,
                 CalendarContract.Instances.END,
-                CalendarContract.Instances.EVENT_LOCATION
+                CalendarContract.Instances.EVENT_LOCATION,
+                "calendar_color",
+                "allDay"
         };
         try (Cursor cursor = context.getContentResolver().query(
                 uri.build(), projection, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
             if (cursor != null) {
                 int titleIndex = cursor.getColumnIndex(CalendarContract.Instances.TITLE);
                 int beginIndex = cursor.getColumnIndex(CalendarContract.Instances.BEGIN);
+                int endIndex = cursor.getColumnIndex(CalendarContract.Instances.END);
                 int locationIndex = cursor.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION);
+                int colorIndex = cursor.getColumnIndex("calendar_color");
+                int allDayIndex = cursor.getColumnIndex("allDay");
+                ZoneId zone = ZoneId.systemDefault();
                 while (cursor.moveToNext() && result.size() < limit) {
+                    long startMillis = beginIndex >= 0 ? cursor.getLong(beginIndex) : begin;
+                    long endMillis = endIndex >= 0 ? cursor.getLong(endIndex) : startMillis;
                     String title = titleIndex >= 0 ? cursor.getString(titleIndex) : null;
-                    long start = beginIndex >= 0 ? cursor.getLong(beginIndex) : begin;
                     String location = locationIndex >= 0 ? cursor.getString(locationIndex) : null;
+                    int color = colorIndex >= 0 ? cursor.getInt(colorIndex) : DEFAULT_EVENT_COLOR;
+                    boolean allDay = allDayIndex >= 0 && cursor.getInt(allDayIndex) != 0;
                     if (title == null || title.trim().isEmpty()) title = "Событие";
-                    String when = DateFormat.getDateTimeInstance(
-                            DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(start));
-                    result.add(new Event(title, when, location == null ? "" : location));
+
+                    LocalDate date = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate();
+                    String time;
+                    if (allDay) {
+                        time = "Весь день";
+                    } else {
+                        DateFormat formatter = DateFormat.getTimeInstance(DateFormat.SHORT);
+                        time = formatter.format(new Date(startMillis)) + " – "
+                                + formatter.format(new Date(endMillis));
+                    }
+                    result.add(new Event(date, title, time,
+                            location == null ? "" : location,
+                            color == 0 ? DEFAULT_EVENT_COLOR : color));
                 }
             }
         } catch (SecurityException ignored) {
-            // Permission may have been revoked while the widget was refreshing.
+            // Calendar permission may be revoked during refresh.
         } catch (RuntimeException ignored) {
-            // Keep the launcher responsive if a calendar provider is unavailable.
+            // Keep the launcher responsive if an OEM provider rejects the query.
         }
         return result;
     }
 
+    private static String relativeDay(LocalDate date) {
+        LocalDate today = LocalDate.now();
+        long days = ChronoUnit.DAYS.between(today, date);
+        if (days == 0) return "Сегодня:";
+        if (days == 1) return "Завтра:";
+        if (days == -1) return "Вчера:";
+        Date value = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        return new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(value) + ":";
+    }
+
     private static final class Event {
+        final LocalDate date;
         final String title;
-        final String when;
+        final String time;
         final String location;
-        Event(String title, String when, String location) {
+        final int color;
+
+        Event(LocalDate date, String title, String time, String location, int color) {
+            this.date = date;
             this.title = title;
-            this.when = when;
+            this.time = time;
             this.location = location;
+            this.color = color;
         }
     }
 }

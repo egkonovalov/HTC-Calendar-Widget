@@ -4,6 +4,6 @@
     android:minResizeWidth="180dp"
     android:minResizeHeight="72dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/agenda_widget"
+    android:initialLayout="@layout/agenda_compact_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />

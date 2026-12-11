@@ -1,34 +1,60 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/agenda_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="10dp"
-    android:background="#DD202830">
-
-    <TextView
-        android:id="@+id/agenda_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#FFF4F5F6"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:maxLines="1" />
-
-    <TextView
-        android:id="@+id/agenda_subtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#FFBFC6CC"
-        android:textSize="11sp"
-        android:paddingBottom="5dp"
-        android:maxLines="1" />
-
+    android:padding="2dp"
+    android:background="@drawable/htc_calendar_panel">
     <LinearLayout
-        android:id="@+id/agenda_items"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:clipToPadding="true" />
-</LinearLayout>
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/htc_calendar_header">
+            <ImageView
+                android:id="@+id/agenda_tearoff"
+                android:layout_width="72dp"
+                android:layout_height="62dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="HTC calendar" />
+            <TextView
+                android:id="@+id/agenda_title"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:paddingStart="8dp"
+                android:text="Agenda"
+                android:textColor="#FFF4F5F6"
+                android:textSize="23sp"
+                android:fontFamily="sans-serif" />
+            <TextView
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="#FFF4F5F6"
+                android:textSize="32sp" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/agenda_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="27dp"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="#FF101214"
+            android:textColor="#FFBFC3C7"
+            android:textSize="12sp" />
+        <LinearLayout
+            android:id="@+id/agenda_items"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:background="#FF17191B" />
+    </LinearLayout>
+</FrameLayout>

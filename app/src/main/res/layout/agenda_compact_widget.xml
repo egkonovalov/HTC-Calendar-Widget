@@ -1,0 +1,65 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/compact_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="2dp"
+    android:background="@drawable/htc_calendar_panel">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#FF050607">
+        <ImageView
+            android:id="@+id/compact_tearoff"
+            android:layout_width="88dp"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="HTC calendar" />
+        <View
+            android:id="@+id/compact_color_bar"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:background="#FF3486C8" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+            <TextView
+                android:id="@+id/compact_day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFBFC4C9"
+                android:textSize="12sp"
+                android:maxLines="1" />
+            <TextView
+                android:id="@+id/compact_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFF6F6F6"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif"
+                android:maxLines="2"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/compact_location"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFD0D4D8"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/compact_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
