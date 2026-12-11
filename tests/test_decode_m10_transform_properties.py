@@ -84,6 +84,21 @@ class M10TransformDecodeTests(unittest.TestCase):
                              and item["cell_owner_name"] == "Calendar_Item_02")
         self.assertEqual(second_hitbox["cell_effective_position"], [73.0, 0.0, 0.0])
 
+        # The two scene button-state textures are bound to the 42 original date buttons.
+        refs = result["image_references"]
+        focus = [ref for ref in refs if ref["name"] == "calendar_btn_focus.png"]
+        press = [ref for ref in refs if ref["name"] == "calendar_btn_press.png"]
+        self.assertEqual(len(focus), 42)
+        self.assertEqual(len(press), 42)
+        for group in (focus, press):
+            self.assertEqual({ref["control_name"] for ref in group}, {"button.calendar_day"})
+            self.assertEqual({ref["native_class"] for ref in group}, {"FxButton"})
+            self.assertEqual(len({ref["cell_owner_name"] for ref in group}), 42)
+        dividers = [ref for ref in refs if ref["name"] == "common_divider_double.9.png"]
+        self.assertEqual(len(dividers), 12)
+        self.assertEqual({ref["control_name"] for ref in dividers},
+                         {"ListItemAnimations_month"})
+
     def test_all_original_scenes_decode(self):
         root = Path("app/src/main/assets/original-scenes")
         if not root.exists():
