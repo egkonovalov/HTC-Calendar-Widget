@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -230,7 +231,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
     private void updateOne(Context context, AppWidgetManager manager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today_events);
-        views.setImageViewBitmap(R.id.today_events_art, drawGlassBackground());
+        views.setImageViewBitmap(R.id.today_events_art, drawGlassBackground(context));
         Calendar start = Calendar.getInstance();
         start.set(Calendar.HOUR_OF_DAY, 0);
         start.set(Calendar.MINUTE, 0);
@@ -297,7 +298,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
 
     // Warm translucent glass panel with a framed, dimensional tear-off calendar.
-    private Bitmap drawGlassBackground() {
+    private Bitmap drawGlassBackground(Context context) {
         final int w = 513, h = 110;
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -325,14 +326,15 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         paint.setStyle(Paint.Style.FILL);
         canvas.restore();
 
-        // Separate beveled glass tile around the calendar icon.
-        RectF tile = new RectF(10, 6, 132, 104);
-        paint.setShadowLayer(5, 2, 3, 0x66000000);
-        paint.setShader(new LinearGradient(0, 6, 0, 104,
-                new int[]{0x8C87939B, 0x77616D77, 0x88434E58}, null, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(tile, 18, 18, paint);
-        paint.clearShadowLayer();
-        paint.setShader(null);
+        // Use the exact original HTC calendar artwork extracted from preview_calendar.png.
+        // The source includes its own metal loops, tilted page, red header, shadows and glass tile.
+        Bitmap htcIcon = BitmapFactory.decodeResource(context.getResources(), R.drawable.htc_calendar_tile);
+        if (htcIcon != null) {
+            RectF iconBounds = new RectF(8, 2, 116, 108);
+            canvas.drawBitmap(htcIcon, null, iconBounds, paint);
+            htcIcon.recycle();
+        }
+
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1.5f);
         paint.setColor(0x77FFFFFF);
@@ -351,63 +353,6 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         canvas.drawRoundRect(panel, 22, 22, paint);
         paint.setStyle(Paint.Style.FILL);
         return bitmap;
-    }
-
-    private void drawTearOffCalendar(Canvas canvas, Paint paint) {
-        canvas.save();
-        canvas.translate(32, 9);
-        canvas.scale(0.72f, 0.72f);
-        canvas.rotate(7, 54, 58);
-
-        // Layered paper edges and a deep shadow give the page its HTC-style depth.
-        paint.setColor(0xFF171717);
-        paint.setShadowLayer(7, 3, 6, 0xBB000000);
-        canvas.drawRoundRect(3, 25, 111, 128, 6, 6, paint);
-        paint.clearShadowLayer();
-        paint.setColor(0xFFB8B8B8);
-        canvas.drawRoundRect(1, 21, 108, 120, 5, 5, paint);
-        paint.setShader(new LinearGradient(0, 20, 0, 119,
-                new int[]{0xFFFFFFFF, 0xFFF4F4F4, 0xFFD7D7D7}, null, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(5, 17, 107, 114, 5, 5, paint);
-        paint.setShader(null);
-
-        Path red = new Path();
-        red.moveTo(5, 17);
-        red.lineTo(109, 21);
-        red.lineTo(100, 57);
-        red.lineTo(0, 51);
-        red.close();
-        paint.setShader(new LinearGradient(0, 17, 0, 58,
-                new int[]{0xFFF04449, 0xFFD51E27, 0xFFA80F19}, null, Shader.TileMode.CLAMP));
-        canvas.drawPath(red, paint);
-        paint.setShader(null);
-
-        // Metal hanging loops.
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(4.5f);
-        paint.setColor(0xFF17191A);
-        canvas.drawOval(26, -3, 40, 39, paint);
-        canvas.drawOval(76, -3, 90, 39, paint);
-        paint.setStrokeWidth(1.4f);
-        paint.setColor(0xFFB8B9B7);
-        canvas.drawArc(27, -2, 39, 38, 180, 180, false, paint);
-        canvas.drawArc(77, -2, 89, 38, 180, 180, false, paint);
-        paint.setStyle(Paint.Style.FILL);
-
-        Calendar now = Calendar.getInstance();
-        String[] monthLabels = {"ЯНВ.", "ФЕВ.", "МАР.", "АПР.", "МАЙ", "ИЮН.",
-                "ИЮЛ.", "АВГ.", "СЕНТ.", "ОКТ.", "НОЯ.", "ДЕК."};
-        paint.setColor(Color.WHITE);
-        paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        paint.setTextSize(14);
-        paint.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText(monthLabels[now.get(Calendar.MONTH)], 54, 44, paint);
-
-        paint.setColor(Color.BLACK);
-        paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        paint.setTextSize(43);
-        canvas.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)), 57, 103, paint);
-        canvas.restore();
     }
 
     private List<CalendarEvent> loadTodayEvents(Context context, long dayStart, long dayEnd) {
