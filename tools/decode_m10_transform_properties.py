@@ -253,6 +253,10 @@ def inspect_scene(path: Path):
             control["cell_effective_position"] = [
                 owner_position[i] + local[i] - anchor[i] for i in range(3)
             ]
+    controls_by_name = {control["control_name"]: control for control in controls}
+    for reference in image_references:
+        owner = controls_by_name.get(reference["control_name"])
+        reference["cell_owner_name"] = owner["cell_owner_name"] if owner else None
     return {
         "file": path.name,
         "file_size": len(data),
