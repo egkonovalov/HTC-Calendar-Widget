@@ -16,7 +16,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Calendar real=Calendar.getInstance(), shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("offset_"+id,0));
   int weekStart=getWeekStartDay(c); LocalDate today=LocalDate.now();
   List<OriginalMonthGrid.DayCell> cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,null);
-  Set<LocalDate> eventDates=loadEventDays(c,cells.get(0).date); cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,eventDates);
+  LocalDate monthStart=LocalDate.of(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH)+1,1);
+  Set<LocalDate> eventDates=loadEventDays(c,monthStart,shown.getActualMaximum(Calendar.DAY_OF_MONTH));
+  cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,eventDates);
   Bitmap b=draw(shown,real,cells,weekStart);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
   Intent prev=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
@@ -51,14 +53,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   int fallback=Calendar.getInstance().getFirstDayOfWeek();
   return OriginalMonthGrid.normalizeWeekStart(android.provider.Settings.System.getInt(c.getContentResolver(),"calendar_start_weekday",fallback));
  }
- private Set<LocalDate> loadEventDays(Context c,LocalDate firstDate){
+ private Set<LocalDate> loadEventDays(Context c,LocalDate firstDate,int dayCount){
   Set<LocalDate> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
-  ZoneId zone=ZoneId.systemDefault();long start=firstDate.atStartOfDay(zone).toInstant().toEpochMilli();long limit=firstDate.plusDays(42).atStartOfDay(zone).toInstant().toEpochMilli();
+  ZoneId zone=ZoneId.systemDefault();long start=firstDate.atStartOfDay(zone).toInstant().toEpochMilli();long limit=firstDate.plusDays(dayCount).atStartOfDay(zone).toInstant().toEpochMilli();
   Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,start);ContentUris.appendId(builder,limit);
   // The original EventDays loader used [startDay, endDay) Julian-day ranges.
   // Instances exposes the same local-time-zone day bounds as START_DAY/END_DAY.
   final int julianOffset=2440588;
-  int gridStart=(int)(firstDate.toEpochDay()+julianOffset),gridEnd=gridStart+42;
+  int gridStart=(int)(firstDate.toEpochDay()+julianOffset),gridEnd=gridStart+dayCount;
   try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.START_DAY,CalendarContract.Instances.END_DAY},null,null,null)){
    if(cur!=null)while(cur.moveToNext()){
     int eventStart=cur.getInt(0),eventEnd=cur.getInt(1);
