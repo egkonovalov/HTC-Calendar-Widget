@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trace selected original HTC month-widget methods at DEX instruction level."""
+"""Trace original HTC month-grid and calendar-provider paths at DEX level."""
 from pathlib import Path
 import sys
 import zipfile
@@ -7,11 +7,11 @@ from androguard.core.dex import DEX
 
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "original/htccalendarwidgets3d.apk")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/ORIGINAL_MONTH_WIDGET_TRACE.md")
-targets = ("MonthViewWidget", "MonthListItem", "EventLoader")
+targets = ("MonthViewWidget", "MonthListItem", "EventLoader", "/Event;")
 month_methods = (
     "createmonth", "getselected", "initlayout", "preloadscene", "refreshgriditem",
     "setcollection", "setgriditem", "updatecell", "updatemonth", "drawcalendarheader",
-    "getscene", "updategrid", "updatecell", "setmonth",
+    "getscene", "updategrid", "setmonth", "loadEvents".lower(),
 )
 lines = [
     "# Original HTC month-widget DEX trace", "",
@@ -31,11 +31,17 @@ with zipfile.ZipFile(apk) as z:
                 if code is None:
                     continue
                 mname = method.get_name().lower()
-                dump = (
+                event_request = (
                     "EventLoader$LoadEventDaysRequest" in cname
                     or "EventLoader$LoadEventsRequest" in cname
+                )
+                event_query = cname.endswith("/Event;") and mname in ("loadevents",)
+                dump = (
+                    event_request
+                    or event_query
                     or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
+                    or ("GridItemClickListener" in cname and mname in ("run", "<init>"))
                 )
                 insns = list(code.get_bc().get_instructions())
                 lines += [
@@ -45,7 +51,7 @@ with zipfile.ZipFile(apk) as z:
                     f"- Instruction count: {len(insns)}",
                 ]
                 if dump:
-                    lines += ["", "```text```".replace("```text```", "```text")]
+                    lines += ["", "```text"]
                     lines += [f"{ins.get_name():24} {ins.get_output()}" for ins in insns]
                     lines += ["```", ""]
                 else:
