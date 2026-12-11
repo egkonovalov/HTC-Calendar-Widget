@@ -95,7 +95,7 @@ def export_model(scenes):
             )
     return {
         "source": "original HTC qHD M10 scenes",
-        "renderer_status": "geometry_and_control_bindings_recovered_renderer_not_implemented",
+        "renderer_status": "portable_42_cell_bitmap_renderer_implemented_full_m10_scene_pending",
         "month_grid": {
             "columns": 7, "rows": 6, "cell_count": 42,
             "cell_centers_x": xs, "cell_centers_y": ys,
@@ -124,7 +124,7 @@ def main():
     grid = model["month_grid"]
     lines = [
         "# Original HTC month scene model", "",
-        "Generated from the decoded, byte-preserved M10 source scenes. This report records geometry and control bindings only; it is not proof of a functioning Fusion-compatible renderer.", "",
+        "Generated from the decoded, byte-preserved M10 source scenes. The Android app now has a separate portable bitmap renderer for the 42-cell month grid; this model export remains scene data and is not proof of a full Fusion-compatible renderer.", "",
         f'- Grid: {grid["columns"]} columns × {grid["rows"]} rows ({grid["cell_count"]} cells)',
         f'- Original cell-center spacing: {grid["horizontal_spacing"]} × {grid["vertical_spacing"]} scene units',
         f'- Header controls: {len(model["header_controls"])}',

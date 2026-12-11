@@ -77,7 +77,7 @@ public final class OriginalMonthSceneRenderer {
             if (day.hasEvents) {
                 Bitmap marker = day.today ? eventGreen : eventGrey;
                 if (marker != null) {
-                    RectF target = new RectF(cx + 20f, cy - 50f, cx + 36f, cy - 34f);
+                    RectF target = new RectF(cx + 12.5f, cy - 49f, cx + 32.5f, cy - 29f);
                     canvas.drawBitmap(marker, null, target, paint);
                 }
             }

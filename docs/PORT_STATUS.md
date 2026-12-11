@@ -5,7 +5,7 @@ This branch contains two different things that must not be confused:
 1. **Original HTC source package** — `original/htccalendarwidgets3d.apk`, including the proprietary Rosie/Fusion bytecode and original M10 scene files.
 2. **Android 9–16 compatibility prototype** — a standard `AppWidgetProvider` implementation using `RemoteViews`. It preserves the 42-cell month model, calendar data access, date taps, agenda queries, and original extracted raster assets, but it does not render the decoded M10 scene graph through HTC Fusion. The agenda views are also newly implemented Android widgets.
 
-The prototype is useful for testing calendar data access, widget lifecycle, month navigation, and Android 9–16 packaging. It is **not** a faithful port of the original HTC widget and must not be represented as one.
+The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, and 42 independent date hit targets. The header remains a RemoteViews layout; full M10 timelines, lunar-date state and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
 
 ## Verified current project configuration
 
@@ -14,14 +14,14 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 - Release build is intentionally unsigned for the device owner to sign.
 - JVM regression tests pass.
 - The build workflow now produces both the unsigned release APK and a signed debug APK for Android emulator smoke tests.
-- A six-version emulator matrix is configured for Android API 28, 30, 33, 34, 35 and 36. The build stage passed in run #540; the emulator jobs are still pending/in progress and are not yet counted as runtime passes.
+- A nine-version emulator matrix is configured for Android API 28–36. The build stage passed in run #611; emulator jobs are queued/in progress and are not yet counted as runtime passes.
 - The smoke test currently verifies install, runtime calendar permission grant, launcher activity startup and package registration. It does not yet verify visual widget-host rendering on a home screen.
 
 ## Latest verified CI results
 
 - Latest completed full build/analysis run: [#535](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48818445540), commit `cd10756db0eabf8601ec2faf79c98a51c4cd312a`. All build and analysis steps passed, including original-asset extraction, the expanded HTC resource scan, native Fusion analysis, DEX inspection, JVM tests and unsigned APK packaging.
-- Latest build job with emulator matrix enabled: [#540](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48818940449). Its build job and JVM tests succeeded and produced the APK artifacts; the six emulator jobs have not yet completed.
-- The unsigned artifact remains named `HTC-Calendar-Android-9-16-prototype-not-final`. It is still a compatibility prototype, not a faithful HTC port.
+- Latest build job with emulator matrix enabled: [#611](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48887313836), commit `a352def888d464c1bc8b5348867692a8f550df17`. Its build job and JVM tests succeeded and produced the renderer-candidate APK; nine emulator jobs have not yet completed.
+- The unsigned artifact is named `HTC-Calendar-Android-9-16-renderer-candidate`. It is still a partial compatibility build, not a faithful completed HTC port.
 - The source APK contains six original raster assets and seven M10 scenes. Exact-name texture scanning found 15 M10 image references absent from the source APK.
 - A pinned scan of 19 HTC framework, Fusion, launcher, calendar and widget packages from a public Sense ROM found four exact-basename candidates and left 11 names unresolved. The candidates have not been integrated because the public reference Calendar package is version 3.8.2213362932.352617, while the supplied original is version 3.0.2118332464.140764.
 - Scene-level mapping shows the critical month grid references `calendar_btn_focus.png` and `calendar_btn_press.png` 42 times each. The source APK does contain `calendar_day_focus.png` and `calendar_day_press.png` (69×102) and the compatibility widget already uses them through a state selector. They are plausible semantic aliases for the M10 names, but that mapping is not yet proven against the original Fusion resource loader.
@@ -45,6 +45,6 @@ A release may be called a faithful HTC port only after all of these are true:
 
 The M10 outer record tree, 438 property bags across all seven original scenes, native control GUIDs, named-control hierarchy, core transform/property IDs and timeline marker records are decoded and covered by CI tests. The 4×4 month item scene contains 42 date-cell timelines and 380 controls; the recovered grid uses 73-unit horizontal and 104-unit vertical cell spacing, with separate normal-date, lunar-date, today-image, event-indicator and tap-target controls. The 4×4 list-view scene contains the header, seven weekday labels, month list and hitbox.
 
-The remaining blockers are the 11 unresolved original image names, proving the day-state alias mapping, correlating texture records with compact FastLZ payload ranges, decoding timeline keyframe curves/interpolation, and implementing the full scene-to-Android rendering/runtime binding. A matching Sense ROM resource package for the exact original build would resolve the largest remaining artwork gap. See [original texture dependencies](ORIGINAL_TEXTURE_DEPENDENCIES.md), [M10 decoder research](M10_DECODER_RESEARCH.md), [M10 tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
+The remaining blockers are the 11 unresolved original image names, proving the day-state alias mapping through the original Fusion loader, correlating texture records with compact FastLZ payload ranges, decoding timeline keyframe curves/interpolation, and extending the current 42-cell bitmap renderer to the complete M10 scene graph and runtime bindings. A matching Sense ROM resource package for the exact original build would resolve the largest remaining artwork gap. See [original texture dependencies](ORIGINAL_TEXTURE_DEPENDENCIES.md), [M10 decoder research](M10_DECODER_RESEARCH.md), [M10 tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
 
 Until those blockers are resolved, the branch must remain labelled as a compatibility prototype rather than a completed HTC port.

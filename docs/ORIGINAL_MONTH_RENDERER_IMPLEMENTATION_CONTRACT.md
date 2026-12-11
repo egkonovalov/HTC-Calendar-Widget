@@ -9,10 +9,10 @@ This contract is derived from the CI artifact `original-htc-month-scene-model.js
 The model currently reports:
 
 ```
-renderer_status = geometry_and_control_bindings_recovered_renderer_not_implemented
+renderer_status = portable_42_cell_bitmap_renderer_implemented_full_m10_scene_pending
 ```
 
-The renderer must consume the recovered scene model and must not replace it with a newly designed calendar layout.
+The Android app now has a portable Canvas bitmap renderer for the 42-cell month grid. It uses the recovered geometry constants, original APK day/today/event artwork, and 42 transparent date hit targets. It does not yet parse this JSON at runtime, render the full header/agenda scenes, reproduce all timeline keyframes, or resolve all external Sense textures.
 
 ## Month scene geometry
 
@@ -94,4 +94,4 @@ Consequently, merely packaging these binaries is not a valid compatibility strat
 
 ## Current status
 
-This document records the recovered implementation contract; it does not claim that the renderer has been implemented. The current app still uses a RemoteViews compatibility host. The M10 model is valuable source data, but a complete visual port remains outstanding.
+A first portable bitmap renderer is implemented for the 7×6 month grid. It draws the 42 dates at the recovered scene coordinates, uses the original APK's today/event artwork, and leaves 42 individual RemoteViews hit targets over the bitmap. The bitmap is downscaled to 360×445 to remain below the Binder transaction limit. The header is still hosted by RemoteViews, and the full M10 scene graph, lunar-date state, agenda scenes, and timeline animations are not yet rendered. Eleven external Sense texture names remain unresolved; therefore this is a renderer milestone, not a completed HTC port.
