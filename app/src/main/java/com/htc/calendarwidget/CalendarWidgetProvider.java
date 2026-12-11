@@ -16,16 +16,22 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Calendar real=Calendar.getInstance(), shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("offset_"+id,0));
   int weekStart=getWeekStartDay(c); LocalDate today=LocalDate.now();
   List<OriginalMonthGrid.DayCell> cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,null);
-  LocalDate monthStart=LocalDate.of(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH)+1,1);
-  Set<LocalDate> eventDates=loadEventDays(c,monthStart,shown.getActualMaximum(Calendar.DAY_OF_MONTH));
+  Set<LocalDate> eventDates=loadEventDays(c,cells);
   cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,eventDates);
   Bitmap b=draw(c,shown,real,cells,weekStart);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
   Intent prev=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   v.setOnClickPendingIntent(R.id.nav_next,PendingIntent.getBroadcast(c,id*2+2,next,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-  Intent in=new Intent(c,EventPermissionActivity.class);
-  v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+  // Each date cell is an independent hit target, matching the original HTC grid behavior.
+  for(int index=0;index<cells.size();index++){
+   LocalDate date=cells.get(index).date;long millis=date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+   Intent openDay=new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+millis));
+   openDay.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME,millis);openDay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   PendingIntent dayIntent=PendingIntent.getActivity(c,id*100+index,openDay,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+   int viewId=c.getResources().getIdentifier("day_"+index,"id",c.getPackageName());
+   if(viewId!=0)v.setOnClickPendingIntent(viewId,dayIntent);
+  }
   m.updateAppWidget(id,v);b.recycle();
  }
  private void header(Canvas c,Paint p,Calendar now,int weekStart){
@@ -53,19 +59,19 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   int fallback=Calendar.getInstance().getFirstDayOfWeek();
   return OriginalMonthGrid.normalizeWeekStart(android.provider.Settings.System.getInt(c.getContentResolver(),"calendar_start_weekday",fallback));
  }
- private Set<LocalDate> loadEventDays(Context c,LocalDate firstDate,int dayCount){
+ private Set<LocalDate> loadEventDays(Context c,List<OriginalMonthGrid.DayCell> cells){
   Set<LocalDate> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
+  LocalDate firstDate=cells.get(0).date;int dayCount=cells.size();
   ZoneId zone=ZoneId.systemDefault();long start=firstDate.atStartOfDay(zone).toInstant().toEpochMilli();long limit=firstDate.plusDays(dayCount).atStartOfDay(zone).toInstant().toEpochMilli();
   Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,start);ContentUris.appendId(builder,limit);
-  // The original EventDays loader used [startDay, endDay) Julian-day ranges.
-  // Instances exposes the same local-time-zone day bounds as START_DAY/END_DAY.
+  // Original EventDays.query returned Julian-day ranges; query all 42 visible dates.
   final int julianOffset=2440588;
-  int gridStart=(int)(firstDate.toEpochDay()+julianOffset),gridEnd=gridStart+dayCount;
+  int gridStart=(int)(firstDate.toEpochDay()+julianOffset),gridEnd=gridStart+dayCount-1;
   try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.START_DAY,CalendarContract.Instances.END_DAY},null,null,null)){
    if(cur!=null)while(cur.moveToNext()){
     int eventStart=cur.getInt(0),eventEnd=cur.getInt(1);
     int from=Math.max(gridStart,eventStart),to=Math.min(gridEnd,eventEnd);
-    for(int day=from;day<to;day++)result.add(LocalDate.ofEpochDay((long)day-julianOffset));
+    for(int day=from;day<=to;day++)result.add(LocalDate.ofEpochDay((long)day-julianOffset));
    }
   }catch(Exception ignored){}return result;
  }
