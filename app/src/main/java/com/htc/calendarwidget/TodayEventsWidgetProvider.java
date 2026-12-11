@@ -341,8 +341,8 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
             Paint monthPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             monthPaint.setColor(Color.WHITE);
-            monthPaint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-            monthPaint.setTextSize(11.5f);
+            monthPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            monthPaint.setTextSize(21.5f);
             monthPaint.setTextAlign(Paint.Align.CENTER);
             monthPaint.setShadowLayer(2f, 0f, 1f, 0x99000000);
             canvas.save();
@@ -352,8 +352,8 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
 
             Paint dayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dayPaint.setColor(Color.BLACK);
-            dayPaint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-            dayPaint.setTextSize(29f);
+            dayPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            dayPaint.setTextSize(52f);
             dayPaint.setTextAlign(Paint.Align.CENTER);
             dayPaint.setShadowLayer(1.5f, 0f, 1f, 0x44000000);
             canvas.save();
