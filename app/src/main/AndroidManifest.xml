@@ -1,7 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
-    <queries>\n        <intent>\n            <action android:name="android.intent.action.VIEW" />\n            <data android:scheme="content" android:host="com.android.calendar" />\n        </intent>\n    </queries>\n\n    <application
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="com.android.calendar" />
+        </intent>
+    </queries>
+
+    <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="HTC Calendar Widget"
         android:icon="@android:drawable/ic_menu_my_calendar">
