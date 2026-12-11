@@ -150,3 +150,17 @@ Together with the native registration names, these cover the previously observed
 This is a partial semantic decoder, not yet an M10 editor or renderer. The main Fusion control GUIDs are mapped, but most numeric property tags, internal class-factory IDs, transforms, geometry, animation curves, and proprietary texture/image payloads remain unresolved. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
 
 The next required steps are to map remaining property IDs and value encodings, compose the recovered local transforms, decode texture payloads and animation timelines, and connect the scene hierarchy to the Android widget rendering and interaction layer.
+
+## Native texture and timeline loading path — additional verified evidence
+
+A second static-analysis pass now targets the native Fusion loaders in the SHA-pinned Sense 3.x reference `libmode10.so`:
+
+- `fusion::mode10::LoadTimeline(Deserializer&, bool)` constructs timeline objects through the native class factory after advancing the M10 deserializer through the timeline's record sequence.
+- The asset-path overload of `LoadTimeline(..., AssetManager*, bool)` converts the supplied path, opens it through Android `AssetManager.open(...)`, loads it into a new M10 deserializer, and then invokes the timeline deserializer. This confirms that timeline loading can involve a separately named asset; the exact path-to-file mapping in the supplied calendar scenes is still being traced.
+- `Timeline::RegisterProperties` registers `TimelineInFrame`, `TimelineDuration`, `PlaybackSpeed`, `PlaybackMode`, `FramesPerSecond`, `PlaybackState`, `Dimensions`, `Markers`, `DepthTest`, `DepthSort`, `DepthSortLevel`, and `Frozen`. These are now included in the native property-registration report.
+- `Texture::Load` loads the texture property list and then reads its serialized texture payload. `Texture::CompressPixel` and `Texture::DecompressPixel` call the native `DataCompressor::Compress/Decompress` routines from `liblz.so`; the latter restores the compact pixel data before it is passed to the texture storage path.
+- `Texture::Initialize` obtains bytes-per-pixel from a 23-entry native format lookup table and aligns row stride to four bytes before copying rows. The analysis script now extracts the bits-per-pixel and bytes-per-pixel table values directly from the pinned library. The enum names and any additional format-specific block layouts remain unresolved.
+
+This narrows the remaining binary work: correlate texture class records and their compact payload attributes in the original M10 tree, map the 23 texture-format enum indices, identify the exact timeline asset names and record payloads, and validate decompression output against the original visible HTC artwork. The existing FastLZ regression tests are not by themselves proof that every Fusion texture payload uses the same FastLZ variant or strategy.
+
+The new disassembly is evidence about the reference Sense runtime, not a completed decoder for the supplied Calendar APK. No native HTC library has been bundled into the Android port, and no candidate framework artwork is silently substituted.
