@@ -41,18 +41,34 @@ The next sibling begins at:
 
 p + 8 + align4(size)
 
-The scene-tree decoder only labels flag 1 records as structural candidates, and only accepts nested records when they consume the entire candidate payload without crossing its boundary. Other payload bytes are retained verbatim; they are not guessed to be strings, floats, or textures.
+The scene-tree decoder only labels flag 1 records as structural candidates, and only accepts nested records when they consume the entire candidate payload without crossing its boundary. Other payload bytes are retained verbatim unless they match the property-bag layout below.
+
+## Confirmed control property bags
+
+The tag 0x7d51be77 with flag 2 identifies a property bag in the supplied scenes. Its payload layout was validated across all seven originals:
+
+| Payload offset | Size | Meaning |
+|---|---:|---|
+| 0 | 16 | Type GUID bytes; reverse byte order to display the standard GUID string |
+| 16 | 4 | Big-endian count of key/value pairs |
+| 20 | 1 | Reserved/alignment byte observed as zero |
+| 21 | variable | Repeated UTF-16LE key/value strings; each string has a little-endian 16-bit character count |
+
+The decoder successfully reads 438 property bags? No: it validates the exact per-scene counts listed by the CI report and does not assign class names to unknown GUIDs. Some original payloads end with a one-byte-short final UTF-16 code unit; the extractor normalizes that final ASCII high byte only in its text output. The source scene bytes are never rewritten.
+
+The 0x7c8d30e7 record family also contains a same-tag, four-byte child record in the inspected scenes. Its payload is preserved as a candidate class-factory type ID. The supplied scenes currently expose 0x7c8558dc and 0x3a31ad76; their semantic class names remain unresolved.
 
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
 - All seven root payloads parse as exactly seven top-level records.
 - The decoder recursively recovers nested record boundaries where the sequence validates exactly.
-- Raw tag IDs, flags, offsets, payload lengths, and payload bytes are preserved in JSON output.
-- The CI artifact HTC-Calendar-decoded-M10-tree contains a concise structural report.
+- Raw tag IDs, flags, offsets, payload lengths, and payload bytes are preserved in the tree JSON.
+- Property bags are decoded into GUIDs and key/value pairs; control names and property ancestry are emitted by the M10 control hierarchy extractor.
+- The CI artifacts HTC-Calendar-decoded-M10-tree and HTC-Calendar-original-M10-control-hierarchy contain structural and control reports.
 
 ## Still unresolved
 
-This is a structural parser, not yet a semantic M10 editor or renderer. Tag IDs have not yet been mapped to HTC class/property names, flag-2 attribute payloads have not yet been typed, and proprietary texture/image payloads have not been decoded. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
+This is a partial semantic decoder, not yet an M10 editor or renderer. Most numeric property tags, class-factory IDs, transforms, geometry, animation curves, and proprietary texture/image payloads remain unresolved. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
 
-The next required steps are to map class-factory IDs and property tags, decode the relevant texture formats, and connect the recovered scene hierarchy to the Android widget rendering and interaction layer.
+The next required steps are to map the remaining class/property IDs, decode scene transforms and texture payloads, and connect the recovered hierarchy to the Android widget rendering and interaction layer.
