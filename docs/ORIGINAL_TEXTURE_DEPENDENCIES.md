@@ -26,19 +26,26 @@ The referenced resources are:
 
 The supplied APK does contain six other original raster resources (calendar icon, day focus/press/today plates, and green/grey event indicators). Those are extracted byte-for-byte by the existing asset pipeline and are not interchangeable with the 15 missing scene references.
 
-## External HTC framework resource cross-check
+## External HTC framework/Rosie resource cross-check
 
-The public decompiled repository `HTCStarShip/com.htc.resources.apk` was checked by exact basename. Its `master` tree (Git tree SHA `5732ec58d912da3a7eeee3769ed77ec3dafcb01e`) contains three of the 15 names:
+Two independent public HTC resource sources have now been checked by exact basename:
 
-| Referenced name | Exact repository path | Bytes | Status |
-|---|---|---:|---|
-| common_divider_double.9.png | `res/drawable-hdpi/common_divider_double.9.png` | 82 | Exact basename; byte identity with the user's ROM is unverified |
-| common_widget_btn_4x1_rest.png | `res/drawable-hdpi/common_widget_btn_4x1_rest.png` | 2,782 | Exact basename; newly confirmed in the repository tree; byte identity with the user's ROM is unverified |
-| common_panel_gradient.png | `res/drawable-land-hdpi/common_panel_gradient.png` | 364,457 | Landscape-qualified variant only; not valid evidence for the portrait scene |
+1. `HTCStarShip/com.htc.resources.apk`, tree SHA `5732ec58d912da3a7eeee3769ed77ec3dafcb01e`.
+2. `MiCode/patchrom_sensation`, commit `9ab16c8fad4a599ca4cd158b41cf1689762117a3`. CI downloaded and verified the pinned `com.htc.resources.apk` (31,168,911 bytes; Git blob SHA-1 `e5405f8e8cdb4b33cd80182bb8c2930287c6f568`) and `Rosie.apk` (3,747,826 bytes; Git blob SHA-1 `bf61821998810011e5cd4f40f861a097569c2b46`) before scanning their ZIP entries.
 
-The other 12 referenced basenames were not found in that repository tree. The public repository's ROM/version provenance is not established as byte-identical to the supplied Calendar APK. Therefore none of these external files has been silently copied into the app or treated as a verified original match.
+The MiCode packages contain three exact-basename candidates:
 
-The public decompiled Harmonia Evo V Rosie package was also checked for the exact names; none of the 15 names was present there.
+| Referenced name | Package path | Bytes | SHA-256 | Qualification |
+|---|---|---:|---|---|
+| common_divider_double.9.png | `com.htc.resources.apk!/res/drawable-hdpi/common_divider_double.9.png` | 139 | `2e502bd0e49106be0c6673564ca9b02b73639fe79425620c8e296dfc654a2be4` | 1×2 grayscale/alpha 9-patch candidate |
+| common_widget_btn_4x1_rest.png | `com.htc.resources.apk!/res/drawable-hdpi/common_widget_btn_4x1_rest.png` | 2,782 | `1495db31d27e5ec5bcb3e07483743ba7ea0d96f5f425cb9a69501c05ec77a638` | 103×126 rounded dark panel/button candidate |
+| common_panel_gradient.png | `com.htc.resources.apk!/res/drawable-land-hdpi/common_panel_gradient.png` | 364,457 | `f0a79d00c0d4b244f73f9f341c3a9e4d7046669841d17d4322096c5813f73801` | 657×395 landscape-only gradient; not a verified portrait asset |
+
+The HTCStarShip repository also contains `common_divider_double.9.png`, but its file is 82 bytes rather than the 139-byte MiCode candidate. This is direct evidence that an exact basename alone does not identify one universal HTC asset; ROM/build variants differ.
+
+The other 12 referenced basenames were not found in either exact-name scan. The MiCode Rosie package contains no additional exact-basename candidates. The full pinned-package verification and candidate inventory are generated in CI as `HTC-Calendar-reference-framework-resource-candidates`.
+
+None of the candidates has been copied into `app/src/main/res` or `app/src/main/assets`. The public reference ROM's Calendar package is version 3.8.2213362932.352617, while the supplied original APK is version 3.0.2118332464.140764; therefore byte identity with the user's original Sense ROM is not established.
 
 ## Porting consequence
 
