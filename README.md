@@ -1,10 +1,16 @@
-# HTC Calendar Widget
+# HTC Calendar Widget — Android 9–16 port
 
-Standalone Android home-screen month calendar inspired by the HTC New Desire Launcher reference.
+This branch is the compatibility/build baseline for the standalone HTC-style calendar widget.
 
-- Russian weekday labels, Sunday first
-- Live month grid and current-day highlight
-- Tap widget to open the selected date in Android/Google Calendar
-- Android 6.0+ (minSdk 23), target 28 for broad launcher compatibility
+## Android compatibility
+- Minimum Android version: Android 9 (API 28).
+- Compile SDK: 35.
+- Target SDK: 35, for modern Android behavior while retaining compatibility with Android 9–16.
+- Calendar data is read through Android Calendar Provider after the user grants calendar permission.
 
-Build with GitHub Actions or Android Studio. Workflow: `.github/workflows/android.yml`.
+## Current implementation status
+The inherited project currently contains the standalone month-grid widget. The original HTC 3D APK depends on proprietary Rosie and HTC Fusion runtime components, so its three original widget modes are **not yet fully ported** in this branch. The next implementation stage is to recreate the month, agenda-list, and agenda-view modes using standard Android AppWidget APIs and the original APK's visual resources.
+
+## Build
+GitHub Actions workflow: `.github/workflows/android.yml`.
+A successful workflow publishes the debug APK as the `HTC-Calendar-Widget` artifact.
