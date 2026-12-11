@@ -1,6 +1,7 @@
 package com.htc.calendarwidget;
 
 import android.app.PendingIntent;
+import android.graphics.Bitmap;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
@@ -125,29 +126,20 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
+        // Draw the 42 date layers using the recovered original M10 scene geometry.
+        Bitmap scene = new OriginalMonthSceneRenderer().render(context, cells);
+        views.setImageViewBitmap(R.id.month_scene_image, scene);
+
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_row);
             for (int column = 0; column < OriginalMonthGrid.COLUMNS; column++) {
                 OriginalMonthGrid.DayCell day = cells.get(rowIndex * OriginalMonthGrid.COLUMNS + column);
                 RemoteViews cell = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_cell);
-                cell.setTextViewText(R.id.day_text, Integer.toString(day.dayOfMonth));
-                cell.setTextColor(R.id.day_text, day.inCurrentMonth ? 0xFFF4F4F4 : 0xFF9CA1A6);
-
-                if (day.today) {
-                    // The original DEX shows the today plate independently from event-day markers.
-                    cell.setImageViewResource(R.id.day_highlight, R.drawable.htc_calendar_today);
-                    cell.setViewVisibility(R.id.day_highlight, android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                }
-
-                int indicator = eventIndicatorForDay(day.today, day.hasEvents);
-                if (indicator != 0) {
-                    cell.setImageViewResource(R.id.day_indicator, indicator);
-                    cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
-                }
+                // The bitmap owns the visible date artwork; these transparent cells only retain
+                // the 42 independent touch targets from the original scene.
+                cell.setViewVisibility(R.id.day_text, android.view.View.INVISIBLE);
+                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
 
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
@@ -163,7 +155,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 cell.setOnClickPendingIntent(R.id.day_cell, dayIntent);
                 row.addView(R.id.calendar_row, cell);
             }
-            views.addView(R.id.calendar_grid, row);
+            views.addView(R.id.calendar_click_targets, row);
         }
         manager.updateAppWidget(widgetId, views);
     }
