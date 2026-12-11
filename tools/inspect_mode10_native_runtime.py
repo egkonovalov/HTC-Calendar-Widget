@@ -33,7 +33,7 @@ def run(args: list[str], path: str) -> str:
 def inspect(item: dict) -> list[str]:
     with urllib.request.urlopen(item["url"], timeout=90) as response:
         data = response.read()
-    git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     if git_blob != item["git_blob"]:
         raise RuntimeError(f'{item["name"]}: Git blob SHA mismatch: {git_blob}')
     sha256 = hashlib.sha256(data).hexdigest()
@@ -63,10 +63,10 @@ def inspect(item: dict) -> list[str]:
         dynamic.strip(),
         "",
         "### Global, weak and undefined symbols",
-        "\\n".join(symbol_lines[:1200]),
+        "\n".join(symbol_lines[:1200]),
         "",
         "### Strings matching M10/Fusion terms",
-        "\\n".join(key_strings[:1600]),
+        "\n".join(key_strings[:1600]),
         "",
     ]
 
@@ -79,7 +79,7 @@ def main() -> int:
     ]
     for item in LIBRARIES:
         sections.extend(inspect(item))
-    Path("docs/MODE10_NATIVE_RUNTIME_REPORT.md").write_text("\\n".join(sections), encoding="utf-8")
+    Path("docs/MODE10_NATIVE_RUNTIME_REPORT.md").write_text("\n".join(sections), encoding="utf-8")
     print("Verified and inspected " + ", ".join(item["name"] for item in LIBRARIES))
     return 0
 
