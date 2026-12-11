@@ -49,7 +49,7 @@ The repository now contains `tools/extract_original_htc_assets.py`. Run it from 
   - `Calendar_4x1.r10`: sample `24`, `JAN`.
   - `Calendar_4x4_ListItem.r10`: 42 repeated triples `26`, `26`, `16`; the file comments mark them as button strings with a five-character limit. These are sample resource values, not confirmed font sizes.
 - The six original raster assets were rechecked directly in the APK: `icon.png` 72×72 RGBA; `calendar_day_focus.png` and `calendar_day_press.png` 69×102 RGBA; `calendar_today.png` 69×102 indexed PNG; green and grey event indicators 20×20 indexed PNG. They remain original assets and have not been redrawn.
-- The inspected M10 files contain no directly recognizable PNG/JPEG/DDS/BMP signatures in a raw signature scan. This is not proof that the scenes contain no images; the payload may use HTC-specific texture encoding or compression. The M10 scene graph and texture payload are **not yet decoded**.
+- The inspected M10 files contain no directly recognizable PNG/JPEG/DDS/BMP signatures in a raw signature scan. This is not proof that the scenes contain no images; the payload may use HTC-specific texture encoding or compression. The M10 outer record tree, 438 property bags, control type GUIDs, and core node transforms are now partially decoded. Full animation timelines, proprietary texture payloads, and exact scene rendering are still **not yet decoded**.
 
 ## M10 decoder lead (historical toolchain)
 
@@ -61,12 +61,12 @@ The repository now contains `tools/extract_original_htc_assets.py`. Run it from 
 
 - `android.util.DayOfMonthCursor` is a hidden framework API (`@hide`). A third-party app targeting Android 9–16 should not depend on it. `OriginalMonthGrid` reproduces the relevant 42-cell date-window model using public `java.time` APIs.
 - The old `Calendar.EventDays` query must be replaced with `CalendarContract.Instances` range queries and mapped back to local dates.
-- M10 files are proprietary HTC binary scene resources. A signature scan of the QHD month-list scene found no embedded PNG/JPEG/DDS/BMP payloads. Historical M10Tools notes describe a dedicated parser and special embedded image formats: https://www.virtuousrom.com/2011/12/m10-tools-is-going-open-source-help.html
+- M10 files are proprietary HTC binary scene resources. The outer tree, control GUIDs, property bags, and local transforms have been recovered, but a raw signature scan found no directly recognizable PNG/JPEG/DDS/BMP payloads. Historical M10Tools notes describe a dedicated parser and special embedded image formats: https://www.virtuousrom.com/2011/12/m10-tools-is-going-open-source-help.html
 - This commit is a verified extraction/model milestone, **not a finished APK port**. The older branch's manually drawn renderer is not being represented as the original HTC 3D scene port.
 
 ## Next stages
 
-1. Decode the M10 scene hierarchy and its textures, or identify unrecoverable scene elements.
+1. Complete the M10 scene semantic decode: remaining property/value types, parent-transform composition, animation timelines, and texture/image payloads.
 2. Port the original state transitions and date/event logic to public Android APIs.
 3. Wire the original extracted images into the standard widget renderer without redrawing their appearance.
 4. Build and validate on API 28 and API 36. Device validation remains necessary.
