@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static-only inventory of the Sense-era mode10fx native runtime."""
+"""Static inventory and targeted ARM disassembly of the Sense mode10fx runtime."""
 from __future__ import annotations
 import hashlib
 import re
@@ -31,8 +31,8 @@ def run(args: list[str], path: str) -> str:
         return "[tool unavailable: " + args[0] + "]"
 
 def main() -> int:
-    with urllib.request.urlopen(URL, timeout=60) as r:
-        data = r.read()
+    with urllib.request.urlopen(URL, timeout=60) as response:
+        data = response.read()
     git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     sha256 = hashlib.sha256(data).hexdigest()
     if git_blob != EXPECTED_GIT_BLOB:
@@ -45,18 +45,34 @@ def main() -> int:
         dynamic = run(["readelf", "-d"], str(lib))
         strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
                                   text=True, stdout=subprocess.PIPE, check=False).stdout
+        disassembly = []
+        for symbol in TARGETS:
+            entry = next((line.split() for line in symbols.splitlines()
+                          if line.rstrip().endswith(symbol)), None)
+            if not entry or len(entry) < 8:
+                disassembly.append("### " + symbol + "\n[exported symbol not found]")
+                continue
+            address = int(entry[1], 16) & ~1
+            size = int(entry[2], 10)
+            result = subprocess.run(
+                ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
+                 f"--start-address=0x{address:x}",
+                 f"--stop-address=0x{address + size:x}", str(lib)],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
+            )
+            disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.stdout.strip())
     sym_lines = [line for line in symbols.splitlines()
                  if "GLOBAL" in line or "WEAK" in line or "JNI_OnLoad" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
     report = [
-        "# mode10fx native runtime: static inventory",
+        "# mode10fx native runtime: static inventory and control type IDs",
         "",
         "Reference: MiCode/patchrom_sensation, commit 9ab16c8fad4a599ca4cd158b41cf1689762117a3, path stockrom/system/lib/libmode10fx.so.",
         f"Git blob SHA-1: {git_blob}",
         f"SHA-256: {sha256}",
         f"Size: {len(data)} bytes",
         "",
-        "This report is static metadata only. The native library is downloaded into a temporary CI directory, not committed or packaged into the Android app.",
+        "This is read-only static analysis. The reference library is downloaded into a temporary CI directory, not committed or packaged into the Android app.",
         "",
         "## ELF header",
         header.strip(),
@@ -66,6 +82,9 @@ def main() -> int:
         "",
         "## Exported/global symbols",
         "\n".join(sym_lines[:500]),
+        "",
+        "## Control type-ID and property-loading routines",
+        "\n\n".join(disassembly),
         "",
         "## Strings matching M10/Fusion parser terms",
         "\n".join(key_strings[:1000]),
