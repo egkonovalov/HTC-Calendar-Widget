@@ -15,6 +15,11 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+RELATED_PREFIXES = (
+    "calendar_", "calender_", "common_header", "common_footer",
+    "common_panel", "common_widget_btn", "common_divider",
+    "scrollbar_handle_vertical",
+)
 SCENE_IMAGE_NAMES = (
     "calendar_4x1_icon.png",
     "calendar_btn_focus.png",
@@ -183,6 +188,20 @@ def inventory_archive(data: bytes, wanted: tuple[str, ...] = SCENE_IMAGE_NAMES):
     return result
 
 
+def related_asset_entries(data: bytes):
+    """Return likely renamed image candidates without treating them as matches."""
+    exact = {name.lower() for name in SCENE_IMAGE_NAMES}
+    rows = []
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for entry in archive.infolist():
+            basename = Path(entry.filename).name.lower()
+            if basename in exact or not basename.endswith(".png"):
+                continue
+            if any(basename.startswith(prefix) for prefix in RELATED_PREFIXES):
+                rows.append((entry.filename, entry.file_size))
+    return sorted(rows)
+
+
 def download_package(package: dict) -> bytes:
     request = urllib.request.Request(
         package["url"], headers={"User-Agent": "HTC-Calendar-Widget-port-audit/1.0"}
@@ -209,10 +228,12 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
 
     found = defaultdict(list)
+    related = []
     package_checks = []
     for package in PACKAGES:
         data = download_package(package)
         matches = inventory_archive(data)
+        related.extend((package["name"], path, size) for path, size in related_asset_entries(data))
         package_checks.append((package, len(data), hashlib.sha256(data).hexdigest()))
         for name, item in matches.items():
             target = args.output / package["name"].replace(".apk", "") / name
@@ -248,6 +269,13 @@ def main() -> int:
             lines.append(
                 f'| {name} | {package_name} | {item["path"]} | {item["bytes"]} | {item["sha256"]} |'
             )
+
+    lines += ["", "## Related but non-exact PNG names (investigation leads only)", "",
+              "| Package | Archive path | Bytes |", "|---|---|---:|"]
+    for package_name, path, size in related[:300]:
+        lines.append(f"| {package_name} | {path} | {size} |")
+    if len(related) > 300:
+        lines.append(f"| … | {len(related) - 300} additional candidates omitted | — |")
 
     missing = [name for name in SCENE_IMAGE_NAMES if name.lower() not in found]
     lines += ["", "## Still unresolved", ""]
