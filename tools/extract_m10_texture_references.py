@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import re
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
@@ -67,7 +67,12 @@ def main() -> int:
             locations += f", … ({len(refs[name])} refs)"
         lines.append(f"| {name} | {source} | {size} | {digest} | {locations} |")
     lines += ["", "## Unresolved scene image names", ""]
-    lines += [f"- {name} ({len(refs[name])} references)" for name in missing] or ["None."]
+    for name in missing:
+        scene_counts = Counter(scene for scene, _ in refs[name])
+        locations = ", ".join(f"{scene} x{count}" for scene, count in sorted(scene_counts.items()))
+        lines.append(f"- {name} ({len(refs[name])} references; {locations})")
+    if not missing:
+        lines.append("None.")
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"scene_image_names={len(refs)} extracted={len(extracted)} missing={len(missing)}")
