@@ -46,6 +46,36 @@ PACKAGES = (
         "git_blob": "bf61821998810011e5cd4f40f861a097569c2b46",
         "size": 3747826,
     },
+    {
+        "name": "framework-res.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/framework/framework-res.apk",
+        "git_blob": "97d01560e97c93b0c87f57451e254125b7f86f5e",
+        "size": 10690313,
+    },
+    {
+        "name": "SystemUI.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/SystemUI.apk",
+        "git_blob": "234fe1b5ef3b78289c3c2c273fb2f76b3a4344e6",
+        "size": 2021587,
+    },
+    {
+        "name": "fusion.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/fusion.apk",
+        "git_blob": "dfacfba88c41accc4da5346281eb194a24b203c2",
+        "size": 10111493,
+    },
+    {
+        "name": "htccalendarwidgets3d.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/htccalendarwidgets3d.apk",
+        "git_blob": "ccb8971ac7731f8596772adaf86b3be791b03baf",
+        "size": 1517071,
+    },
+    {
+        "name": "Calendar.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/Calendar.apk",
+        "git_blob": "aa04c8ef5a1136765de6a6477b62e9b9e6d37dd2",
+        "size": 2014217,
+    },
 )
 
 
@@ -123,7 +153,7 @@ def main() -> int:
         "# HTC Sense framework/Rosie resource cross-check",
         "",
         f"Reference ROM source: MiCode/patchrom_sensation commit {REFERENCE_COMMIT}.",
-        "Both APKs are pinned by Git blob SHA-1 and exact byte length before inspection.",
+        "All seven reference packages are pinned by Git blob SHA-1 and exact byte length before inspection.",
         "Candidates are copied to a build-only evidence directory. They are not packaged into the port automatically because exact ROM provenance and visual compatibility with the supplied Calendar APK must be verified.",
         "",
         "## Package verification",
