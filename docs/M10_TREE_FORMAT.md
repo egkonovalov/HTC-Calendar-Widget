@@ -58,6 +58,27 @@ The decoder validates 438 property bags across the seven original scenes. It doe
 
 The 0x7c8d30e7 record family also contains a same-tag, four-byte child record in the inspected scenes. Its payload is preserved as a candidate class-factory type ID. The supplied scenes currently expose 0x7c8558dc and 0x3a31ad76; their semantic class names remain unresolved.
 
+
+## Verified Fusion control GUID mapping
+
+The property-bag GUIDs were matched against the GUIDs returned by the exported ARM32 native methods named GetTypeIdStatic in the reference libmode10fx.so. These are direct matches, not guesses from the visible control names.
+
+| M10 ControlTypeId GUID | Native Fusion class |
+|---|---|
+| 04e4b2cc-3584-4a7a-8dca-e596542aec62 | FxHitbox |
+| 1e7e16dc-e2f9-4187-a95c-cb51866c53d4 | FxButton |
+| 8d3cc306-b12e-40eb-a3e7-5c9c72d37bbf | FxDynamicImage |
+| 9bced7f9-c2a9-45ea-a279-26e419262303 | FxTextLabel |
+| f96b71bb-c565-49e7-acad-ed32b6bad46c | FxSizeBasedListItem |
+| d6efa15d-b529-4539-b8e9-a01b2e4ab6c2 | FxSizeBasedListView |
+| 986ec30e-afba-4d18-9b62-5dea9aab18b9 | FxTimeBasedListView |
+| e9a41938-aa62-46aa-ae31-8126c76d3279 | FxTimeBasedListItem |
+| 2ea04a69-b2bf-4fe9-bf25-7c5244bcf664 | FxProgressBar |
+| 8717b6db-0598-42e7-89c8-83eb97e3603d | FxTimelineControl |
+| add8a1cd-7fc5-4e90-a40f-708e3dffdaa2 | ListItemAnimations |
+
+The automated CI report now emits these native class names alongside each original control and its M10 ancestry. The original 4x4 month list-item scene contains 42 date-cell groups and their original text-label, image, button, hitbox, and timeline controls.
+
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
@@ -69,6 +90,6 @@ The 0x7c8d30e7 record family also contains a same-tag, four-byte child record in
 
 ## Still unresolved
 
-This is a partial semantic decoder, not yet an M10 editor or renderer. Most numeric property tags, class-factory IDs, transforms, geometry, animation curves, and proprietary texture/image payloads remain unresolved. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
+This is a partial semantic decoder, not yet an M10 editor or renderer. The main Fusion control GUIDs are mapped, but most numeric property tags, internal class-factory IDs, transforms, geometry, animation curves, and proprietary texture/image payloads remain unresolved. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
 
 The next required steps are to map the remaining class/property IDs, decode scene transforms and texture payloads, and connect the recovered hierarchy to the Android widget rendering and interaction layer.
