@@ -324,38 +324,16 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         paint.setShader(null);
         canvas.restore();
 
-        // Exact HTC icon crop from the original preview_calendar.png.
+        // User-supplied blank calendar artwork: leave the illustration untouched.
         Bitmap htcIcon = BitmapFactory.decodeResource(context.getResources(), R.drawable.htc_calendar_tile);
         if (htcIcon != null) {
-            final RectF iconBounds = new RectF(8, 2, 116, 108);
+            RectF iconBounds = new RectF(8, 2, 116, 108);
             canvas.drawBitmap(htcIcon, null, iconBounds, paint);
 
-            // Replace the baked-in "JAN 22" while keeping the original HTC artwork.
-            // Work in the source icon's 137x135 coordinate space.
+            // Draw only the live date over the blank red header and white page.
             canvas.save();
             canvas.translate(iconBounds.left, iconBounds.top);
-            canvas.scale(iconBounds.width() / 137f, iconBounds.height() / 135f);
-
-            Paint patch = new Paint(Paint.ANTI_ALIAS_FLAG);
-            // Month label patch, aligned with the tilted red header.
-            canvas.save();
-            canvas.rotate(17f, 78f, 39f);
-            patch.setShader(new LinearGradient(0, 30, 0, 49,
-                    new int[]{0xFFE51A12, 0xFFCA100A, 0xFFB80D08},
-                    null, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(new RectF(57, 30, 101, 49), 2f, 2f, patch);
-            patch.setShader(null);
-            canvas.restore();
-
-            // Day-number patch, aligned with the tilted white paper.
-            canvas.save();
-            canvas.rotate(17f, 76f, 82f);
-            patch.setShader(new LinearGradient(0, 63, 0, 103,
-                    new int[]{0xFFFFFFFF, 0xFFF4F3F0, 0xFFE5E3DF},
-                    null, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(new RectF(39, 63, 111, 103), 2f, 2f, patch);
-            patch.setShader(null);
-            canvas.restore();
+            canvas.scale(iconBounds.width() / 192f, iconBounds.height() / 192f);
 
             String month = new SimpleDateFormat("LLL", Locale.getDefault())
                     .format(today.getTime()).replace(".", "").toUpperCase(Locale.getDefault());
@@ -364,23 +342,23 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
             Paint monthPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             monthPaint.setColor(Color.WHITE);
             monthPaint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-            monthPaint.setTextSize(17f);
+            monthPaint.setTextSize(38f);
             monthPaint.setTextAlign(Paint.Align.CENTER);
-            monthPaint.setShadowLayer(0.7f, 0f, 0.6f, 0x66000000);
+            monthPaint.setShadowLayer(2f, 0f, 1f, 0x99000000);
             canvas.save();
-            canvas.rotate(17f, 78f, 39f);
-            canvas.drawText(month, 79f, 44f, monthPaint);
+            canvas.rotate(15f, 106f, 52f);
+            canvas.drawText(month, 106f, 60f, monthPaint);
             canvas.restore();
 
             Paint dayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dayPaint.setColor(Color.BLACK);
             dayPaint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-            dayPaint.setTextSize(36f);
+            dayPaint.setTextSize(245f);
             dayPaint.setTextAlign(Paint.Align.CENTER);
-            dayPaint.setShadowLayer(0.35f, 0f, 0.3f, 0x33000000);
+            dayPaint.setShadowLayer(1.5f, 0f, 1f, 0x44000000);
             canvas.save();
-            canvas.rotate(17f, 76f, 82f);
-            canvas.drawText(day, 76f, 94f, dayPaint);
+            canvas.rotate(15f, 90f, 104f);
+            canvas.drawText(day, 90f, 130f, dayPaint);
             canvas.restore();
 
             canvas.restore();
