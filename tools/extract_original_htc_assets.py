@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Extract unchanged HTC calendar raster assets and scene resources from the source APK.
+"""Extract byte-identical HTC calendar art and Fusion scene files from source APK.
 
-Usage:
-  python3 tools/extract_original_htc_assets.py /path/to/htccalendarwidgets3d.apk
-
-The script deliberately does not decode or rewrite proprietary .m10 files.
+The proprietary M10 payloads are retained both as build inputs inside the APK
+and as analysis copies under docs/original-scenes/extracted. They are not
+decoded or rewritten by this script.
 """
 from __future__ import annotations
-
 import hashlib
 import sys
 import zipfile
@@ -38,6 +36,12 @@ SCENES = (
     "assets/scenes/qhd/port/Agenda_ListView.r10",
 )
 
+def write_bytes(destination: Path, data: bytes, source: str) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    print(f"{source} -> {destination} ({len(data)} bytes, sha256={digest})")
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("Usage: extract_original_htc_assets.py SOURCE.apk", file=sys.stderr)
@@ -53,20 +57,22 @@ def main() -> int:
             print("Source APK is missing expected entries:", *missing, sep="\n", file=sys.stderr)
             return 1
         for source, destination in APK_ASSETS.items():
-            data = archive.read(source)
-            target = Path(destination)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
-            print(f"{source} -> {destination} ({len(data)} bytes, sha256={hashlib.sha256(data).hexdigest()})")
-        scene_root = Path("docs/original-scenes/extracted")
+            write_bytes(Path(destination), archive.read(source), source)
         for source in SCENES:
             data = archive.read(source)
-            target = scene_root / Path(source).name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
-            print(f"{source} -> {target} ({len(data)} bytes, sha256={hashlib.sha256(data).hexdigest()})")
-    print("Raster assets and original scene files extracted byte-for-byte.")
-    print("Note: .m10 files remain proprietary binaries; this script does not decode them.")
+            # Preserve the full original relative path in the APK to avoid collisions.
+            apk_destination = Path("app/src/main/assets/original-scenes") / source.removeprefix("assets/scenes/")
+            write_bytes(apk_destination, data, source)
+            docs_destination = Path("docs/original-scenes/extracted") / Path(source).name
+            write_bytes(docs_destination, data, source)
+            if source.endswith(".m10"):
+                if not data.startswith(b"!01m") or len(data) < 16:
+                    raise ValueError(f"Unexpected M10 header: {source}")
+                declared = int.from_bytes(data[8:12], "little")
+                if declared + 16 != len(data):
+                    raise ValueError(f"M10 payload length mismatch: {source}: {declared} vs {len(data)-16}")
+    print("Original HTC raster resources and M10/R10 scene files extracted byte-for-byte.")
+    print("M10 files are packaged for future runtime/parser work; they remain proprietary binary scenes.")
     return 0
 
 if __name__ == "__main__":
