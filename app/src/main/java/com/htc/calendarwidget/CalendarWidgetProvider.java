@@ -19,7 +19,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   LocalDate monthStart=LocalDate.of(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH)+1,1);
   Set<LocalDate> eventDates=loadEventDays(c,monthStart,shown.getActualMaximum(Calendar.DAY_OF_MONTH));
   cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,eventDates);
-  Bitmap b=draw(shown,real,cells,weekStart);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
+  Bitmap b=draw(c,shown,real,cells,weekStart);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
   Intent prev=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
@@ -69,7 +69,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
    }
   }catch(Exception ignored){}return result;
  }
- private Bitmap draw(Calendar now,Calendar real,List<OriginalMonthGrid.DayCell> cells,int weekStart){
+ private Bitmap draw(Context context,Calendar now,Calendar real,List<OriginalMonthGrid.DayCell> cells,int weekStart){
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now,weekStart);
@@ -95,7 +95,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   for(int r=1;r<6;r++){float y=top+r*rowH+1;c.drawLine(left+1,y,508,y,p);}
   p.setColor(0x885F6266);p.setStrokeWidth(1.0f);c.drawRect(left,top,509,top+rowH*6,p);p.setStyle(Paint.Style.FILL);
   p.setTextAlign(Paint.Align.CENTER);p.setTextSize(30);p.setTypeface(Typeface.create("sans-serif",0));
-  for(OriginalMonthGrid.DayCell day:cells){int col=day.column,row=day.row;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;if(day.today)today(c,x,y,p);if(day.hasEvents)eventCorner(c,x,y,p);p.setColor(day.inCurrentMonth?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(day.dayOfMonth),x,y+13,p);}
+  Bitmap todayAsset=BitmapFactory.decodeResource(context.getResources(),R.drawable.htc_calendar_today);
+  Bitmap eventAsset=BitmapFactory.decodeResource(context.getResources(),R.drawable.htc_calendar_green_indicator);
+  for(OriginalMonthGrid.DayCell day:cells){int col=day.column,row=day.row;float x=40.5f+col*72.8f,y=top+row*rowH+rowH*.36f;
+   if(day.today){if(todayAsset!=null)c.drawBitmap(todayAsset,null,new RectF(x-34.5f,y-51f,x+34.5f,y+51f),p);else today(c,x,y,p);}
+   if(day.hasEvents){if(eventAsset!=null)c.drawBitmap(eventAsset,null,new RectF(x+14.5f,y-51f,x+34.5f,y-31f),p);else eventCorner(c,x,y,p);}
+   p.setColor(day.inCurrentMonth?0xFFF1F2F3:0xFFAEB3B9);c.drawText(Integer.toString(day.dayOfMonth),x,y+13,p);
+  }
+  if(todayAsset!=null)todayAsset.recycle();if(eventAsset!=null)eventAsset.recycle();
   tear(c,real,p);p.setShader(new LinearGradient(0,738,0,752,new int[]{0xFF343A40,0xFF747A80,0xFF151A20},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,738,509,751,7,7,p);p.setShader(null);p.setColor(0xAA090C10);c.drawRoundRect(7,746,506,754,5,5,p);return b;
  }
  private void eventCorner(Canvas c,float x,float y,Paint p){float right=x+32,top=y-47;Path corner=new Path();corner.moveTo(right-19,top+1);corner.lineTo(right-1,top+1);corner.lineTo(right-1,top+19);corner.close();p.setShader(new LinearGradient(right-19,top,right,top+19,new int[]{0xFFE1E4E7,0xFF9DA4AA,0xFF626A72},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
