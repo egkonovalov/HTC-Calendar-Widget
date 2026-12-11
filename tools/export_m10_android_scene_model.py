@@ -66,6 +66,32 @@ def export_model(scenes):
         raise ValueError("original month grid spacing is not uniform")
     template = [clean_control(c) for c in grid_scene["controls"] if c.get("cell_owner_name") == "Calendar_Item_01"]
     header = [clean_control(c) for c in header_scene["controls"]]
+    image_references = [
+        {"scene": scene["file"], **reference}
+        for scene in scenes for reference in scene.get("image_references", [])
+    ]
+    referenced_image_names = sorted({reference["name"] for reference in image_references})
+    dynamic_image_stubs = sorted({
+        control["image_stub"] for scene in scenes for control in scene["controls"]
+        if control.get("scene_properties", {}).get("Image Stub Name")
+    })
+    scene_inventory = []
+    animation_markers = {}
+    for scene in scenes:
+        timeline_controls = [
+            control for control in scene["controls"]
+            if control.get("transform_properties", {}).get("Markers")
+        ]
+        scene_inventory.append({
+            "file": scene["file"],
+            "control_count": len(scene["controls"]),
+            "image_reference_count": len(scene.get("image_references", [])),
+            "timeline_control_count": len(timeline_controls),
+        })
+        for control in timeline_controls:
+            animation_markers[scene["file"] + ":" + control["control_name"]] = (
+                control["transform_properties"]["Markers"]
+            )
     return {
         "source": "original HTC qHD M10 scenes",
         "renderer_status": "geometry_and_control_bindings_recovered_renderer_not_implemented",
@@ -76,10 +102,11 @@ def export_model(scenes):
             "cells": cells, "template_controls": template,
         },
         "header_controls": header,
-        "unresolved_image_stubs": sorted({c["image_stub"] for c in template + header if c["image_stub"]}),
-        "animation_markers": {
-            c["name"]: c["markers"] for c in template + header if c["markers"]
-        },
+        "scene_inventory": scene_inventory,
+        "image_references": image_references,
+        "referenced_image_names": referenced_image_names,
+        "dynamic_image_stubs": dynamic_image_stubs,
+        "animation_markers": animation_markers,
     }
 
 def main():
@@ -101,15 +128,33 @@ def main():
         f'- Original cell-center spacing: {grid["horizontal_spacing"]} × {grid["vertical_spacing"]} scene units',
         f'- Header controls: {len(model["header_controls"])}',
         f'- First-cell controls: {len(grid["template_controls"])}',
-        f'- Unresolved image stubs: {len(model["unresolved_image_stubs"])}', "",
+        f'- Referenced external image names: {len(model["referenced_image_names"])}',
+        f'- Dynamic image control stubs: {len(model["dynamic_image_stubs"])}',
+        f'- Timeline controls across all scenes: {sum(x["timeline_control_count"] for x in model["scene_inventory"])}', "",
         "## Original first-cell control template", "",
         "| Control | Class | Position | Size | Font | String ID | Image stub | In frame / duration |",
         "|---|---|---|---|---|---:|---|---|",
     ]
     for c in grid["template_controls"]:
         lines.append(f'| {c["name"]} | {c["class"]} | {c["position"]} | {c["size"]} | {c["font"] or ""} | {c["string_id"] if c["string_id"] is not None else ""} | {c["image_stub"] or ""} | {c["in_frame"]} / {c["duration"]} |')
-    lines += ["", "## Unresolved image stubs", ""]
-    lines += [f"- `{name}`" for name in model["unresolved_image_stubs"]]
+    lines += ["", "## Original scene inventory", "",
+              "| Scene | Controls | Image references | Timeline controls |",
+              "|---|---:|---:|---:|"]
+    for scene in model["scene_inventory"]:
+        lines.append(f'| {scene["file"]} | {scene["control_count"]} | {scene["image_reference_count"]} | {scene["timeline_control_count"]} |')
+    lines += ["", "## Referenced external images and owning controls", "",
+              "| Scene | Image | Control | Native class | Cell owner | Byte offset |",
+              "|---|---|---|---|---|---|"]
+    for ref in model["image_references"]:
+        lines.append(f'| {ref["scene"]} | {ref["name"]} | {ref["control_name"] or ""} | {ref["native_class"] or ""} | {ref["cell_owner_name"] or ""} | {ref["offset"]} |')
+    lines += ["", "## Dynamic image control stubs", ""]
+    lines += [f"- `{name}`" for name in model["dynamic_image_stubs"]]
+    lines += ["", "## Timeline markers across original scenes", "",
+              "| Scene and control | Marker frame | Type | Name |",
+              "|---|---:|---:|---|"]
+    for control_name, markers in model["animation_markers"].items():
+        for marker in markers:
+            lines.append(f'| {control_name} | {marker["frame"]} | {marker["type"]} | {marker["name"]} |')
     lines += ["", "## Header controls", "", "| Control | Class | Position | Size | Text | Font | Image stub |", "|---|---|---|---|---|---|---|"]
     for c in model["header_controls"]:
         lines.append(f'| {c["name"]} | {c["class"]} | {c["position"]} | {c["size"]} | {c["string"] or ""} | {c["font"] or ""} | {c["image_stub"] or ""} |')
