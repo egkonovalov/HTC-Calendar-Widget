@@ -1,0 +1,41 @@
+import unittest
+from tools.export_m10_android_scene_model import export_model
+
+def control(name, cls="FxTextLabel", cell=None, position=None, props=None, scene=None):
+    return {"control_name":name,"native_class":cls,"cell_owner_name":cell,
+            "cell_effective_position":position,"transform_properties":props or {},
+            "scene_properties":scene or {}}
+
+class SceneModelTests(unittest.TestCase):
+    def make_scenes(self):
+        cells=[]
+        for row in range(6):
+            for col in range(7):
+                i=row*7+col+1
+                cells.append(control("Calendar_Item_%02d"%i,"FxTimelineControl",
+                                     props={"Position":[36.5+73*col,52+104*row,0]}))
+        cells += [
+            control("textlabel.calendar_day_b",cell="Calendar_Item_01",
+                    position=[36.5,58.5,0],props={"String":"26","StringID":1,"Size":[100,22],"FontID":"Droid Sans24A","InFrame":0,"Duration":7}),
+            control("dynamicimage.calendar_today","FxDynamicImage",cell="Calendar_Item_01",
+                    position=[36.5,52,0],scene={"Image Stub Name":"dynamicimage_calendar_today"}),
+        ]
+        header=[control("textlabel.week.01",position=[37,22.5,0],props={"String":"SUN","FontID":"Droid Sans18A"})]
+        return [{"file":"Calendar_4x4_ListItem.m10","controls":cells},
+                {"file":"Calendar_4x4_ListView.m10","controls":header}]
+    def test_exports_original_42_cell_geometry_and_template(self):
+        model=export_model(self.make_scenes())
+        grid=model["month_grid"]
+        self.assertEqual((grid["columns"],grid["rows"],grid["cell_count"]),(7,6,42))
+        self.assertEqual(grid["horizontal_spacing"],73)
+        self.assertEqual(grid["vertical_spacing"],104)
+        self.assertEqual(len(grid["template_controls"]),2)
+        self.assertEqual(model["unresolved_image_stubs"],["dynamicimage_calendar_today"])
+    def test_rejects_missing_grid_cell(self):
+        scenes=self.make_scenes()
+        scenes[0]["controls"]=scenes[0]["controls"][:-1]
+        with self.assertRaises(ValueError):
+            export_model(scenes)
+
+if __name__ == "__main__":
+    unittest.main()
