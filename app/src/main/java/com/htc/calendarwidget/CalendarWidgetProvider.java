@@ -1,5 +1,5 @@
 package com.htc.calendarwidget;
-import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.Instant; import java.time.LocalDate; import java.time.ZoneId; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Set;
+import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.Instant; import java.time.LocalDate; import java.time.ZoneId; import java.text.DateFormatSymbols; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Locale; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
  private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
@@ -17,7 +17,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   int weekStart=getWeekStartDay(c); LocalDate today=LocalDate.now();
   List<OriginalMonthGrid.DayCell> cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,null);
   Set<LocalDate> eventDates=loadEventDays(c,cells.get(0).date); cells=OriginalMonthGrid.build(shown.get(Calendar.YEAR),shown.get(Calendar.MONTH),weekStart,today,eventDates);
-  Bitmap b=draw(shown,real,cells);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
+  Bitmap b=draw(shown,real,cells,weekStart);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_placeholder);v.setImageViewBitmap(R.id.calendar_image,b);
   Intent prev=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   Intent next=new Intent(c,CalendarWidgetProvider.class).setAction(ACT_NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
   v.setOnClickPendingIntent(R.id.nav_prev,PendingIntent.getBroadcast(c,id*2+1,prev,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
@@ -26,7 +26,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   v.setOnClickPendingIntent(R.id.calendar_image,PendingIntent.getActivity(c,id,in,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
   m.updateAppWidget(id,v);b.recycle();
  }
- private void header(Canvas c,Paint p,Calendar now){
+ private void header(Canvas c,Paint p,Calendar now,int weekStart){
   RectF glass=new RectF(4,28,509,128);
   p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,28,0,104,new int[]{0x665E6973,0x66434D56,0x66303942,0x66202730,0x66404A54},new float[]{0f,.10f,.34f,.72f,1f},Shader.TileMode.CLAMP));
@@ -45,7 +45,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Path back=new Path();back.moveTo(45,59);back.lineTo(28,76);back.lineTo(45,93);c.drawPath(back,p);
   Path a=new Path();a.moveTo(468,59);a.lineTo(485,76);a.lineTo(468,93);c.drawPath(a,p);p.setStrokeCap(Paint.Cap.BUTT);
   p.setColor(0x80000000);c.drawRect(4,102,509,128,p);p.setColor(0xFF4A4D51);p.setStrokeWidth(1);c.drawLine(4,102,509,102,p);c.drawLine(4,127,509,127,p);
-  String[] days={"ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"};p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);for(int i=0;i<7;i++){p.setColor(i>=5?0xFF969DA4:0xFFE8E9EB);c.drawText(days[i],40.5f+i*72.8f,121,p);}
+  String[] dayNames=DateFormatSymbols.getInstance(Locale.getDefault()).getShortWeekdays();p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(19);for(int i=0;i<7;i++){int day=((weekStart-1+i)%7)+1;String label=dayNames[day].toUpperCase(Locale.getDefault());p.setColor(day==Calendar.SATURDAY||day==Calendar.SUNDAY?0xFF969DA4:0xFFE8E9EB);c.drawText(label,40.5f+i*72.8f,121,p);}
  }
  private int getWeekStartDay(Context c){
   int fallback=Calendar.getInstance().getFirstDayOfWeek();
@@ -64,10 +64,10 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
    }
   }catch(Exception ignored){}return result;
  }
- private Bitmap draw(Calendar now,Calendar real,List<OriginalMonthGrid.DayCell> cells){
+ private Bitmap draw(Calendar now,Calendar real,List<OriginalMonthGrid.DayCell> cells,int weekStart){
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now);
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setShader(new LinearGradient(0,28,0,750,0xFF777777,0xFF111111,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);p.setStyle(Paint.Style.FILL);header(c,p,now,weekStart);
   // Frosted-glass calendar body: translucent cool graphite tint, soft vertical depth and restrained reflections.
   RectF body=new RectF(5,128,508,738);
   p.setShader(new LinearGradient(0,128,0,738,new int[]{0x443E4B56,0x332E3943,0x38232D37,0x44232C35},new float[]{0f,.22f,.68f,1f},Shader.TileMode.CLAMP));
