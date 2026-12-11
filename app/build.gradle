@@ -8,7 +8,22 @@ android {
         applicationId 'com.htc.calendarwidget'
         minSdk 28
         targetSdk 36
-        versionCode 3
-        versionName '3.0-android9-16'
+        versionCode 4
+        versionName '3.0-android9-16-r2'
+    }
+
+    // Include both legacy JAR (v1) and modern APK (v2) signatures.
+    // Some OEM package installers reject APKs that carry only a v2 signature.
+    signingConfigs {
+        debug {
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
     }
 }
