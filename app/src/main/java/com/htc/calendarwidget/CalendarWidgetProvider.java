@@ -98,10 +98,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.month_title,
                 new SimpleDateFormat("LLLL yyyy", locale).format(shown.getTime()));
         OriginalMonthSceneRenderer sceneRenderer = new OriginalMonthSceneRenderer();
-        String iconMonth = new SimpleDateFormat("MMM", locale).format(shown.getTime())
+        // The tear-off badge shows today's date, even while browsing another month.
+        Calendar iconDate = Calendar.getInstance();
+        String iconMonth = new SimpleDateFormat("MMM", locale).format(iconDate.getTime())
                 .replace(".", "").toUpperCase(locale);
         views.setImageViewBitmap(R.id.calendar_tearoff,
-                sceneRenderer.renderTearoffIcon(context, iconMonth, shown.get(Calendar.DAY_OF_MONTH)));
+                sceneRenderer.renderTearoffIcon(context, iconMonth, iconDate.get(Calendar.DAY_OF_MONTH)));
 
         String[] weekdays = DateFormatSymbols.getInstance(locale).getShortWeekdays();
         for (int column = 0; column < 7; column++) {
