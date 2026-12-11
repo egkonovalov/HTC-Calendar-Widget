@@ -9,7 +9,12 @@ import java.util.HashSet;
 import org.junit.Test;
 
 public class OriginalMonthGridTest {
-    @Test public void originalHtcDateTapUsesDayEventsListUri() {\n        assertEquals("content://com.android.calendar/day-events-list/1781136000000/",\n                CalendarDayUris.dayEventsList(1781136000000L));\n    }\n\n    @Test public void buildsExactlySixRowsStartingOnSunday() {
+    @Test public void originalHtcDateTapUsesDayEventsListUri() {
+        assertEquals("content://com.android.calendar/day-events-list/1781136000000/",
+                CalendarDayUris.dayEventsList(1781136000000L));
+    }
+
+    @Test public void buildsExactlySixRowsStartingOnSunday() {
         List<OriginalMonthGrid.DayCell> cells = OriginalMonthGrid.build(
                 2026, Calendar.JUNE, Calendar.SUNDAY, LocalDate.of(2026, 6, 11), null);
         assertEquals(42, cells.size());
