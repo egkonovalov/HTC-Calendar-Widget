@@ -50,6 +50,15 @@ For `Calendar_4x4_ListItem.m10`:
 
 The new `tools/correlate_m10_r10_text.py` emits a machine-readable binding table and Markdown report. CI tests both a positive StringID mapping and the explicit unresolved case for a missing ID. This closes the text-resource binding for the original month-cell scene; it does not yet implement dynamic date substitution, lunar-calendar computation, or Fusion animation playback on Android.
 
+
+The same correlation also closes the original `Calendar_4x4_ListView.m10` header:
+- 10 text controls bind to all 10 entries in `Calendar_4x4_ListView.r10`, with zero missing IDs or default-string mismatches.
+- IDs 1–3 are the tear-off badge month abbreviation (`JAN`), large day number (`24`), and month/year heading (`Jan 2011`).
+- IDs 4–10 are the seven weekday labels. Their M10 control names and R10 values establish the original left-to-right order as Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday.
+- The badge uses `Droid Sans14BA` and `Droid Sans43BA`; the month heading uses `Droid Sans24A`; weekday labels use `Droid Sans18A`.
+
+CI now verifies both the 126 month-cell bindings and these 10 header bindings against the original sidecars.
+
 ## Additional reference-ROM cross-check
 
 A public decompilation of HTC Calendar package `com.htc.htccalendarwidgets` from a Sense ROM was located in [Chairshot215/Harmonia_Evo_V_Decompiled](https://github.com/Chairshot215/Harmonia_Evo_V_Decompiled), commit `a974a385cf318e241b507aeb261a44f9adc90618`. Its manifest identifies version `3.8.2213362932.352617`, while the supplied original APK is `3.0.2118332464.140764`; therefore this is a cross-version reference only.
