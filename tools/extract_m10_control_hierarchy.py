@@ -169,7 +169,7 @@ def markdown(results):
             name = item["properties"].get("Control Name", "")
             path = " → ".join(
                 f'{n["tag"]} (flag {n["flags"]}, {n["size"]} B)'
-                for n in reversed(item["node_ancestry"]))
+                for n in item["node_ancestry"])
             lines.append(f'| {name} | {item["guid"]} | {path} |')
         lines.append("")
     return "\n".join(lines)
