@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import struct
 import sys
 from pathlib import Path
@@ -33,6 +34,9 @@ PROPERTY_NAMES = [
     "PlaybackState", "Dimensions", "Markers", "DepthTest", "DepthSort",
     "DepthSortLevel", "Frozen", "String", "StringID", "Color",
 ]
+IMAGE_STRING_RE = re.compile(rb"(?:[\\x20-\\x7e]\\x00){3,}")
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
+
 PROPERTY_ID_NAMES = {}
 
 def property_id(name: str) -> int:
@@ -160,10 +164,11 @@ def inspect_scene(path: Path):
     if version != 2 or (root_word >> 4) != len(data) - 16:
         raise ValueError(f"{path}: invalid M10 version or root boundary")
     tree = records(data, 16, len(data))
+    all_nodes = list(flatten(tree))
     controls = []
     unknown_ids = {}
     control_nodes = []
-    for parent in flatten(tree):
+    for parent in all_nodes:
         bags = [node for node in parent["children"]
                 if node["tag"] == PROPERTY_TAG and node["flags"] == 2]
         if not bags:
@@ -192,6 +197,30 @@ def inspect_scene(path: Path):
             controls.append(control)
             control_nodes.append((parent, control))
     by_node_offset = {node["offset"]: control for node, control in control_nodes}
+    image_references = []
+    for match in IMAGE_STRING_RE.finditer(data):
+        try:
+            image_name = match.group().decode("utf-16le").rstrip("\\x00").strip()
+        except UnicodeDecodeError:
+            continue
+        if not image_name.lower().endswith(IMAGE_EXTENSIONS) or "/" in image_name or "\\\\" in image_name:
+            continue
+        containing = [node for node in all_nodes
+                      if node["payload_start"] <= match.start() < node["payload_end"]]
+        node = min(containing, key=lambda item: item["size"]) if containing else None
+        owner = None
+        while node is not None:
+            owner = by_node_offset.get(node["offset"])
+            if owner is not None:
+                break
+            node = node["parent"]
+        image_references.append({
+            "name": image_name,
+            "offset": "0x%x" % match.start(),
+            "control_name": owner["control_name"] if owner else None,
+            "native_class": owner["native_class"] if owner else None,
+            "cell_owner_name": owner["cell_owner_name"] if owner else None,
+        })
     for node, control in control_nodes:
         ancestor = node["parent"]
         while ancestor is not None:
@@ -230,6 +259,7 @@ def inspect_scene(path: Path):
         "root_tag": "0x%08x" % root_tag,
         "controls": controls,
         "control_count": len(controls),
+        "image_references": image_references,
         "cell_template_anchor": anchor,
         "unknown_property_ids": unknown_ids,
     }
@@ -303,6 +333,15 @@ def markdown(results):
                     f'{props.get("Scale Type", "")} | '
                     f'{props.get("Button Default Size X", "")}/{props.get("Button Default Size Y", "")} | '
                     f'{props.get("Hitbox Control Name", "")} |'
+                )
+        if result.get("image_references"):
+            lines += ["", "### Image references mapped to owning controls", "",
+                      "| Image | Byte offset | Control | Native class | Cell owner |",
+                      "|---|---:|---|---|---|"]
+            for ref in result["image_references"]:
+                lines.append(
+                    f'| {ref["name"]} | {ref["offset"]} | {ref["control_name"] or ""} | '
+                    f'{ref["native_class"] or ""} | {ref["cell_owner_name"] or ""} |'
                 )
         if result["unknown_property_ids"]:
             lines += ["", "### Unmapped property IDs", "",
