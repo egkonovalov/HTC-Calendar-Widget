@@ -4,7 +4,7 @@ Date: 2026-12-11
 
 ## Verified extraction result
 
-CI scans the seven original M10 scene binaries embedded in the supplied APK and searches the APK ZIP entries for every referenced image filename. The current run found 15 distinct image references and **zero exact filename matches** in the supplied APK.
+CI scans the seven original M10 scene binaries embedded in the supplied APK and searches the APK ZIP entries for every referenced image filename. The latest run found 15 distinct image references and **zero exact filename matches** in the supplied APK.
 
 The referenced resources are:
 
@@ -28,14 +28,17 @@ The supplied APK does contain six other original raster resources (calendar icon
 
 ## External HTC framework resource cross-check
 
-A public decompiled HTC resource package repository, HTCStarShip/com.htc.resources.apk, was checked by exact basename. It contains:
+The public decompiled repository `HTCStarShip/com.htc.resources.apk` was checked by exact basename. Its `master` tree (Git tree SHA `5732ec58d912da3a7eeee3769ed77ec3dafcb01e`) contains three of the 15 names:
 
-- common_divider_double.9.png (exact basename, drawable-hdpi)
-- common_panel_gradient.png only in drawable-land-hdpi (landscape-qualified variant)
+| Referenced name | Exact repository path | Bytes | Status |
+|---|---|---:|---|
+| common_divider_double.9.png | `res/drawable-hdpi/common_divider_double.9.png` | 82 | Exact basename; byte identity with the user's ROM is unverified |
+| common_widget_btn_4x1_rest.png | `res/drawable-hdpi/common_widget_btn_4x1_rest.png` | 2,782 | Exact basename; newly confirmed in the repository tree; byte identity with the user's ROM is unverified |
+| common_panel_gradient.png | `res/drawable-land-hdpi/common_panel_gradient.png` | 364,457 | Landscape-qualified variant only; not valid evidence for the portrait scene |
 
-It does not contain the other 13 referenced basenames. The landscape-only gradient is not treated as a portrait resource. The package's ROM/version provenance is also not established as byte-identical to the supplied Calendar APK, so no cross-version image has been silently substituted.
+The other 12 referenced basenames were not found in that repository tree. The public repository's ROM/version provenance is not established as byte-identical to the supplied Calendar APK. Therefore none of these external files has been silently copied into the app or treated as a verified original match.
 
-The public decompiled Harmonia Evo V Rosie package was also checked for these exact filenames; none of the 15 names was present there.
+The public decompiled Harmonia Evo V Rosie package was also checked for the exact names; none of the 15 names was present there.
 
 ## Porting consequence
 
