@@ -25,3 +25,14 @@ The payloads are not plain XML and a scan did not find standard PNG, JPEG, DDS, 
 ## Next reverse-engineering step
 
 Use a known M10-capable Sense-era parser/editor in an isolated environment, or identify the container's record table and codecs from additional samples. Keep the original M10 files unchanged and compare any decoded/re-encoded output against byte-for-byte originals. Do not replace these scenes with approximated artwork.
+
+
+## Decoded R10 sidecar strings
+
+The tracked R10 sidecars for the qHD calendar scenes expose sample resource strings. They are useful for identifying labels, but they are not the M10 scene graph:
+
+- `Calendar_4x4_ListView.r10`: sample month `JAN`, date `24`, title `Jan 2011`, and weekday labels `SAT, FRI, THU, WED, TUE, MON, SUN`.
+- `Calendar_4x1.r10`: sample date `24` and month `JAN`.
+- `Agenda_ListView.r10`: sample date `24`, month `JAN`, title `Agenda`, and empty-state text `empty page`.
+
+The sample order in the sidecar is Saturday-to-Sunday, so the Android replacement must not assume Monday-first or Sunday-first ordering without confirming the actual scene binding and locale behavior. The sidecar strings alone do not establish visual positions, font metrics, colors, object hierarchy, or animation states.
