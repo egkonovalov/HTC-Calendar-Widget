@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -91,7 +92,7 @@ public final class OriginalMonthSceneRenderer {
         canvas.drawText(Integer.toString(dayOfMonth), 32f, 59f, textPaint);
 
         // Restore the untouched original page curl above the newly drawn date.
-        canvas.drawBitmap(source, new RectF(48f, 40f, 72f, 72f),
+        canvas.drawBitmap(source, new Rect(48, 40, 72, 72),
                 new RectF(48f, 40f, 72f, 72f),
                 new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
         return result;
