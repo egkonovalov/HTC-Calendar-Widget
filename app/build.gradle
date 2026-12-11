@@ -27,6 +27,11 @@ android {
         debug {
             signingConfig signingConfigs.debug
         }
+        release {
+            // Deliberately unsigned: the device owner signs the final APK.
+            signingConfig null
+            minifyEnabled false
+        }
     }
 }
 
