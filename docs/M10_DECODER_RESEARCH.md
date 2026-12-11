@@ -19,3 +19,19 @@ Source: https://www.virtuousrom.com/2011/12/m10-tools-is-going-open-source-help.
 ## Current confirmed boundary
 
 The project has already recorded the common M10 outer header (`!01m`, version 2, and the file-length field). This document does not claim that the scene body or embedded image formats have been decoded.
+
+
+## Additional reference-ROM cross-check
+
+A public decompilation of HTC Calendar package `com.htc.htccalendarwidgets` from a Sense ROM was located in [Chairshot215/Harmonia_Evo_V_Decompiled](https://github.com/Chairshot215/Harmonia_Evo_V_Decompiled), commit `a974a385cf318e241b507aeb261a44f9adc90618`. Its manifest identifies version `3.8.2213362932.352617`, while the supplied original APK is `3.0.2118332464.140764`; therefore this is a cross-version reference only.
+
+A CI comparison downloaded the public ROM's 14 M10/R10 scene and sidecar files and compared SHA-256 hashes against the byte-for-byte extraction from the supplied APK:
+
+- Exact byte matches: `Calendar_4x4_ListItem.m10`, `Agenda_Header_ListItem.r10`, `Agenda_ListItem.r10`, and `Calendar_Grid_ListItem.r10`.
+- The other 10 files differ. In particular, the main `Calendar_4x4_ListItem.m10` is identical (853,920 bytes), but its `.r10` sidecar differs.
+- The generated CI artifact `HTC-Calendar-reference-M10-comparison` contains the full sizes and SHA-256 comparison table.
+
+This provides a second byte-identical copy of one major scene and some sidecars, but it does not decode the scene graph, resolve the different sidecar, or supply a usable parser. The different files must not be replaced with the public ROM's variants.
+
+The same decompiled package's `Components.smali` also lists the style-1 scene object names: the header button/title/month labels, a month Fusion list, seven weekday labels, and 42 repeated `Calendar_Item_01`–`Calendar_Item_42` items. Each grid item exposes a date label, date button, today image, and event indicator. This is a useful object-name cross-check, not a source of object bounds or transforms.
+
