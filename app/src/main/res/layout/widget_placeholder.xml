@@ -7,7 +7,9 @@
         android:id="@+id/widget_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
         <LinearLayout
             android:id="@+id/calendar_header"
             android:layout_width="match_parent"
