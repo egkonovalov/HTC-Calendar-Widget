@@ -36,6 +36,10 @@ The original `preview_calendar_4x4.png` confirms seven weekday columns and six v
 - `AgendaWidget` is the compact 4×1 agenda/countdown widget. The original code formats time ranges using the device `DateFormat`, calculates countdown information, and updates its display through the HTC Fusion scene controls.
 - Both agenda widgets still depend on HTC Rosie/Fusion scene controls; their data/query logic can be ported separately from their original visual scene.
 
+## Reproducible extraction
+
+The repository now contains `tools/extract_original_htc_assets.py`. Run it from the repository root with the original APK path to copy the six original PNGs byte-for-byte into Android drawable resources and copy the four calendar plus agenda scene binaries and their sidecar resources into `docs/original-scenes/extracted/`. It intentionally preserves M10 binaries without pretending to decode them.
+
 ## Additional scene-resource inspection (verified from this APK)
 
 - All four calendar scene binaries begin with the four-byte signature `21 30 31 6d` (ASCII `!01m`), followed by a little-endian version value `02 00 00 00`. This identifies the observed header, but does not by itself decode the remaining container.
