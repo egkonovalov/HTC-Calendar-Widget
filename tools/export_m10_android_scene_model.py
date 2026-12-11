@@ -72,7 +72,8 @@ def export_model(scenes):
     ]
     referenced_image_names = sorted({reference["name"] for reference in image_references})
     dynamic_image_stubs = sorted({
-        control["image_stub"] for scene in scenes for control in scene["controls"]
+        control["scene_properties"]["Image Stub Name"]
+        for scene in scenes for control in scene["controls"]
         if control.get("scene_properties", {}).get("Image Stub Name")
     })
     scene_inventory = []
