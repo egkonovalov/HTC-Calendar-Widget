@@ -59,7 +59,35 @@ VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport", "ShadowColor", "Wi
 VEC2 = {"Size", "ShadowDirection"}
 INT_PROPERTIES = {"HorzAlignment", "VertAlignment", "FontID", "FadingDirection", "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode", "PlaybackMode", "PlaybackState", "DepthSortLevel", "SoundClipID", "Mode", "Type", "StringID"}
 
+def decode_markers(raw: bytes):
+    if len(raw) < 4:
+        return {"raw_hex": raw.hex(), "size": len(raw)}
+    count = struct.unpack_from("<I", raw, 0)[0]
+    if count > 256:
+        return {"raw_hex": raw.hex(), "size": len(raw)}
+    pos = 4
+    markers = []
+    for _ in range(count):
+        if pos + 12 > len(raw):
+            return {"raw_hex": raw.hex(), "size": len(raw)}
+        frame, marker_type, char_count = struct.unpack_from("<III", raw, pos)
+        pos += 12
+        byte_count = char_count * 2
+        if char_count > 256 or pos + byte_count > len(raw):
+            return {"raw_hex": raw.hex(), "size": len(raw)}
+        try:
+            name = raw[pos:pos + byte_count].decode("utf-16le")
+        except UnicodeDecodeError:
+            return {"raw_hex": raw.hex(), "size": len(raw)}
+        pos += byte_count
+        markers.append({"frame": frame, "type": marker_type, "name": name})
+    if pos != len(raw):
+        return {"raw_hex": raw.hex(), "size": len(raw)}
+    return markers
+
 def decode_value(name: str | None, raw: bytes):
+    if name == "Markers":
+        return decode_markers(raw)
     if name in ("Name", "String"):
         try:
             return raw.decode("utf-16le").rstrip("\x00") if raw else ""
