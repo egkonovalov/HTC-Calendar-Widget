@@ -31,6 +31,8 @@ TARGETS = [
     "_ZN6fusion6mode105Light18RegisterPropertiesEv",
     "_ZN6fusion6mode104Mask18RegisterPropertiesEv",
     "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1012PropertyList8RegisterEjPNS0_8PropertyE",
+    "_ZN6fusion6mode1012PropertyList11GetPropertyEj",
     "_ZN6fusion6mode107Texture4LoadERNS0_12DeserializerE",
     "_ZN6fusion6mode107Texture13CreateTextureEiiiPKvibb",
     "_ZN6fusion6mode107Texture10InitializeEiiNS0_13TextureFormat4EnumEPKvibb",
