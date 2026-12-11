@@ -1,5 +1,5 @@
 package com.htc.calendarwidget;
-import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.Instant; import java.time.LocalDate; import java.time.ZoneId; import java.time.ZoneOffset; import java.text.DateFormatSymbols; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Locale; import java.util.Set;
+import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.LocalDate; import java.time.ZoneId; import java.text.DateFormatSymbols; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Locale; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
  private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
@@ -55,13 +55,15 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Set<LocalDate> result=new HashSet<>();if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)return result;
   ZoneId zone=ZoneId.systemDefault();long start=firstDate.atStartOfDay(zone).toInstant().toEpochMilli();long limit=firstDate.plusDays(42).atStartOfDay(zone).toInstant().toEpochMilli();
   Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,start);ContentUris.appendId(builder,limit);
-  try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END,CalendarContract.Instances.ALL_DAY},null,null,null)){
+  // The original EventDays loader used [startDay, endDay) Julian-day ranges.
+  // Instances exposes the same local-time-zone day bounds as START_DAY/END_DAY.
+  final int julianOffset=2440588;
+  int gridStart=(int)(firstDate.toEpochDay()+julianOffset),gridEnd=gridStart+42;
+  try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.START_DAY,CalendarContract.Instances.END_DAY},null,null,null)){
    if(cur!=null)while(cur.moveToNext()){
-    long begin=cur.getLong(0),end=cur.getLong(1);if(end<=begin)continue;
-    ZoneId eventZone=cur.getInt(2)!=0?ZoneOffset.UTC:zone;
-    LocalDate first=Instant.ofEpochMilli(begin).atZone(eventZone).toLocalDate();
-    LocalDate last=Instant.ofEpochMilli(end-1).atZone(eventZone).toLocalDate();
-    for(LocalDate day=first;!day.isAfter(last);day=day.plusDays(1))if(!day.isBefore(firstDate)&&day.isBefore(firstDate.plusDays(42)))result.add(day);
+    int eventStart=cur.getInt(0),eventEnd=cur.getInt(1);
+    int from=Math.max(gridStart,eventStart),to=Math.min(gridEnd,eventEnd);
+    for(int day=from;day<to;day++)result.add(LocalDate.ofEpochDay((long)day-julianOffset));
    }
   }catch(Exception ignored){}return result;
  }
