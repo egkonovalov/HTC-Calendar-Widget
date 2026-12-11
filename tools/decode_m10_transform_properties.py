@@ -232,6 +232,37 @@ def markdown(results):
                 f'{control["cell_effective_position"] or ""} | {props.get("Scale", "")} | '
                 f'{props.get("Rotation", "")} |'
             )
+        text_controls = [control for control in result["controls"]
+                         if any(key in control["transform_properties"]
+                                for key in ("String", "StringID", "FontID", "Color", "Size"))]
+        if text_controls:
+            lines += ["", "### Original text and style properties", "",
+                      "| Control | String | StringID | FontID | Size | H/V alignment | Color | LineHeight |",
+                      "|---|---|---:|---:|---|---|---|---:|"]
+            for control in text_controls:
+                props = control["transform_properties"]
+                lines.append(
+                    f'| {control["control_name"]} | {props.get("String", "")} | '
+                    f'{props.get("StringID", "")} | {props.get("FontID", "")} | '
+                    f'{props.get("Size", "")} | {props.get("HorzAlignment", "")}/{props.get("VertAlignment", "")} | '
+                    f'{props.get("Color", "")} | {props.get("LineHeight", "")} |'
+                )
+        image_controls = [control for control in result["controls"]
+                          if any(key in control["scene_properties"]
+                                 for key in ("Image Stub Name", "Scale Type", "Button Default Size X",
+                                             "Button Default Size Y", "Hitbox Control Name"))]
+        if image_controls:
+            lines += ["", "### Original image and button metadata", "",
+                      "| Control | Image Stub Name | Scale Type | Button size X/Y | Hitbox control |",
+                      "|---|---|---|---|---|"]
+            for control in image_controls:
+                props = control["scene_properties"]
+                lines.append(
+                    f'| {control["control_name"]} | {props.get("Image Stub Name", "")} | '
+                    f'{props.get("Scale Type", "")} | '
+                    f'{props.get("Button Default Size X", "")}/{props.get("Button Default Size Y", "")} | '
+                    f'{props.get("Hitbox Control Name", "")} |'
+                )
         if result["unknown_property_ids"]:
             lines += ["", "### Unmapped property IDs", "",
                       "| ID | Occurrences |", "|---|---:|"]
