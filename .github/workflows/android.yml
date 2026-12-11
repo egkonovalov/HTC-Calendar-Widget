@@ -26,14 +26,26 @@ jobs:
         run: python3 tools/extract_original_htc_assets.py original/htccalendarwidgets3d.apk
       - name: Extract referenced original HTC scene textures from source APK
         run: python3 tools/extract_m10_texture_references.py original/htccalendarwidgets3d.apk
+      - name: Cross-check scene textures against pinned HTC Sense ROM packages
+        run: python3 tools/inspect_reference_htc_resources.py
+      - name: Upload pinned HTC framework/Rosie resource candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-reference-framework-resource-candidates
+          path: |
+            docs/REFERENCE_HTC_RESOURCE_CROSSCHECK.md
+            build/reference-htc-resources/
+          if-no-files-found: error
       - name: Upload original HTC scene texture inventory
         uses: actions/upload-artifact@v4
         with:
           name: HTC-Calendar-original-texture-reference-inventory
           path: docs/ORIGINAL_TEXTURE_REFERENCE_INVENTORY.md
           if-no-files-found: error
-      - name: Validate M10 texture reference extraction
-        run: python3 -m unittest tests/test_extract_m10_texture_references.py
+      - name: Validate M10 and HTC framework texture reference extraction
+        run: |
+          python3 -m unittest tests/test_extract_m10_texture_references.py
+          python3 -m unittest tests/test_inspect_reference_htc_resources.py
       - name: Validate HTC FastLZ decompression and run regression tests
         run: python3 -m unittest tests/test_decode_fastlz.py
       - name: Validate M10 container headers and run parser regression tests
