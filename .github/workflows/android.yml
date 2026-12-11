@@ -52,6 +52,14 @@ jobs:
         run: python3 tools/inspect_m10_scenes.py original/htccalendarwidgets3d.apk
       - name: Extract embedded M10 text and control inventory
         run: python3 tools/extract_m10_string_inventory.py
+      - name: Map HTC control names to M10 structural ancestry
+        run: python3 tools/extract_m10_control_hierarchy.py app/src/main/assets/original-scenes --report docs/M10_CONTROL_HIERARCHY.md --json docs/M10_CONTROL_HIERARCHY.json
+      - name: Upload original M10 control hierarchy
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-M10-control-hierarchy
+          path: docs/M10_CONTROL_HIERARCHY.md
+          if-no-files-found: error
       - name: Upload M10 string inventory
         uses: actions/upload-artifact@v4
         with:
