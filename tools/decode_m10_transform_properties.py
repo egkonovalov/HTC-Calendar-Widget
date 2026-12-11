@@ -112,6 +112,7 @@ def inspect_scene(path: Path):
     tree = records(data, 16, len(data))
     controls = []
     unknown_ids = {}
+    control_nodes = []
     for parent in flatten(tree):
         bags = [node for node in parent["children"]
                 if node["tag"] == PROPERTY_TAG and node["flags"] == 2]
@@ -125,7 +126,7 @@ def inspect_scene(path: Path):
             known, unknown = read_property_entries(data, parent)
             for item in unknown:
                 unknown_ids[item["property_id"]] = unknown_ids.get(item["property_id"], 0) + 1
-            controls.append({
+            control = {
                 "control_name": bag["properties"].get("Control Name", ""),
                 "native_class": bag["native_class"],
                 "guid": bag["guid"],
@@ -134,20 +135,55 @@ def inspect_scene(path: Path):
                 "scene_properties": bag["properties"],
                 "transform_properties": known,
                 "unknown_properties": unknown,
-            })
+                "parent_control_name": None,
+                "cell_effective_position": None,
+            }
+            controls.append(control)
+            control_nodes.append((parent, control))
+    by_node_offset = {node["offset"]: control for node, control in control_nodes}
+    for node, control in control_nodes:
+        ancestor = node["parent"]
+        while ancestor is not None:
+            owner = by_node_offset.get(ancestor["offset"])
+            if owner is not None:
+                control["parent_control_name"] = owner["control_name"]
+                break
+            ancestor = ancestor["parent"]
+
+    cells = [item for item in controls
+             if item["control_name"].startswith("Calendar_Item_")]
+    anchor_control = next((item for item in cells
+                           if item["control_name"] == "Calendar_Item_01"),
+                          cells[0] if cells else None)
+    anchor = (anchor_control or {}).get("transform_properties", {}).get("Position")
+    cells_by_name = {item["control_name"]: item for item in cells}
+    if anchor is not None:
+        for control in controls:
+            owner_name = control["parent_control_name"] or ""
+            if not owner_name.startswith("Calendar_Item_"):
+                continue
+            owner = cells_by_name.get(owner_name)
+            local = control["transform_properties"].get("Position")
+            owner_position = (owner or {}).get("transform_properties", {}).get("Position")
+            if local is None or owner_position is None:
+                continue
+            control["cell_effective_position"] = [
+                owner_position[i] + local[i] - anchor[i] for i in range(3)
+            ]
     return {
         "file": path.name,
         "file_size": len(data),
         "root_tag": "0x%08x" % root_tag,
         "controls": controls,
         "control_count": len(controls),
+        "cell_template_anchor": anchor,
         "unknown_property_ids": unknown_ids,
     }
 
 def markdown(results):
     lines = [
         "# Original HTC M10 transform and property decode", "",
-        "Numeric property IDs are mapped using the verified HTC DJB2 hash: start at 5381, multiply by 33 and add each ASCII byte, then mask to 31 bits. The known names come from native Node, TransformNode, Camera, Light and Mask RegisterProperties routines. Float/vector values are decoded only when the property name and payload size agree; all other values retain raw bytes. Positions are local node coordinates; this report does not compose ancestor transforms into world coordinates.", ""
+        "Numeric property IDs are mapped using the verified HTC DJB2 hash: start at 5381, multiply by 33 and add each ASCII byte, then mask to 31 bits. The known names come from native Node, TransformNode, Camera, Light and Mask RegisterProperties routines. Float/vector values are decoded only when the property name and payload size agree; all other values retain raw bytes. Position is a local node coordinate. For repeated Calendar_Item cells, child positions are also normalized against the first cell template anchor to show their effective position within the grid.", ""
     ]
     for result in results:
         lines += [
@@ -155,19 +191,20 @@ def markdown(results):
             f'- Bytes: {result["file_size"]}',
             f'- Root tag: {result["root_tag"]}',
             f'- Controls with property bags: {result["control_count"]}',
+            f'- Calendar cell template anchor: {result["cell_template_anchor"]}',
             "",
-            "| Control | Native class | Position | Scale | Rotation | Opacity | Visible |",
-            "|---|---|---|---|---|---:|---|",
+            "| Control | Parent control | Native class | Local position | Cell-effective position | Scale | Rotation |",
+            "|---|---|---|---|---|---|---|",
         ]
         for control in result["controls"]:
             props = control["transform_properties"]
             if not any(key in props for key in ("Position", "Scale", "Rotation")):
                 continue
             lines.append(
-                f'| {control["control_name"]} | {control["native_class"]} | '
-                f'{props.get("Position", "")} | {props.get("Scale", "")} | '
-                f'{props.get("Rotation", "")} | {props.get("Opacity", "")} | '
-                f'{props.get("Visible", "")} |'
+                f'| {control["control_name"]} | {control["parent_control_name"] or ""} | '
+                f'{control["native_class"]} | {props.get("Position", "")} | '
+                f'{control["cell_effective_position"] or ""} | {props.get("Scale", "")} | '
+                f'{props.get("Rotation", "")} |'
             )
         if result["unknown_property_ids"]:
             lines += ["", "### Unmapped property IDs", "",
