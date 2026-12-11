@@ -29,6 +29,7 @@ jobs:
           python3 -m unittest tests/test_analyze_m10_payload.py
           python3 -m unittest tests/test_decode_m10_tree.py
           python3 -m unittest tests/test_extract_m10_control_hierarchy.py
+          python3 -m unittest tests/test_decode_m10_transform_properties.py
           python3 tools/analyze_m10_payload.py app/src/main/assets/original-scenes --window 16384
           python3 tools/decode_m10_tree.py app/src/main/assets/original-scenes --report docs/M10_TREE_DECODE.md --json docs/M10_TREE_DECODE.json
       - name: Upload decoded M10 structural tree report
@@ -55,6 +56,14 @@ jobs:
         run: python3 tools/extract_m10_string_inventory.py
       - name: Map HTC control names to M10 structural ancestry
         run: python3 tools/extract_m10_control_hierarchy.py app/src/main/assets/original-scenes --report docs/M10_CONTROL_HIERARCHY.md --json docs/M10_CONTROL_HIERARCHY.json
+      - name: Decode original M10 transform properties and geometry
+        run: python3 tools/decode_m10_transform_properties.py app/src/main/assets/original-scenes --report docs/M10_TRANSFORM_PROPERTIES.md --json docs/M10_TRANSFORM_PROPERTIES.json
+      - name: Upload original M10 transform and geometry report
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-M10-transform-properties
+          path: docs/M10_TRANSFORM_PROPERTIES.md
+          if-no-files-found: error
       - name: Upload original M10 control hierarchy
         uses: actions/upload-artifact@v4
         with:
