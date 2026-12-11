@@ -38,11 +38,31 @@ The latest scene-level inventory records the following exact references:
 
 This mapping matters: none of the four exact-basename candidates found in the public ROM scan supplies the two repeated `calendar_btn_focus/press` textures needed by the 4×4 date grid. The compact-widget button candidate must not be mistaken for the missing month-day button states.
 
+## Texture references mapped to their owning Fusion controls
+
+A new pass correlates each UTF-16 image filename's byte offset in the M10 record tree with the nearest owning control property node. This establishes which native control consumes each external image name, rather than only counting filenames in a scene.
+
+| Scene | Image | References | Owning control | Native class |
+|---|---|---:|---|---|
+| Calendar_4x4_ListItem.m10 | calendar_btn_focus.png | 42 | button.calendar_day | FxButton |
+| Calendar_4x4_ListItem.m10 | calendar_btn_press.png | 42 | button.calendar_day | FxButton |
+| Calendar_4x4_ListItem.m10 | common_divider_double.9.png | 12 | ListItemAnimations_month | ListItemAnimations |
+| Calendar_4x4_ListView.m10 | common_header_btn_focus.png | 1 | button.common_header | FxButton |
+| Calendar_4x4_ListView.m10 | common_header_btn_press.png | 1 | button.common_header | FxButton |
+| Calendar_4x4_ListView.m10 | common_header_btn_rest.png | 1 | button.common_header | FxButton |
+| Calendar_4x4_ListView.m10 | calender_header2.png | 1 | timeline.main_page | FxTimelineControl |
+| Agenda_ListView.m10 | scrollbar_handle_vertical.9.png | 3 | AgendaList_ScrollBar | FxProgressBar |
+| Calendar_4x1.m10 | common_widget_btn_4x1_rest.png | 1 | button.common_widget_4x1 | FxButton |
+| Agenda_ListItem.m10 | common_divider_double.9.png | 1 | ListItem_List | FxSizeBasedListItem |
+| Agenda_Header_ListItem.m10 | calender_header2.png | 1 | ListItem_header_Date | FxSizeBasedListItem |
+
+The same mapping pass confirms that the two 4×4 day-state filenames belong to the 42 per-cell date buttons, and that all 42 distinct Calendar_Item owners are represented for each state. The matching calendar_day_focus.png and calendar_day_press.png files embedded in the supplied APK are therefore high-confidence functional aliases for these button states. The alternate names are still not byte-identical names in the M10 references, and exact resolution through the original Fusion resource loader remains unverified.
+
 ## Source-APK state-image aliases
 
 The source APK itself contains `calendar_day_focus.png` (1,497 bytes, 69×102) and `calendar_day_press.png` (1,450 bytes, 69×102). They are extracted byte-for-byte as `htc_calendar_day_focus.png` and `htc_calendar_day_press.png`, and the compatibility widget's `htc_calendar_day_selector.xml` already uses them for focused and pressed date cells.
 
-The M10 scene inventory instead names `calendar_btn_focus.png` and `calendar_btn_press.png` (42 references each in the month-item scene). These source-APK day-state images are strong semantic candidates for those two roles, but the filename mapping has not yet been proven against the original Fusion texture loader or an exact-version Sense resource package. The exact-name inventory therefore continues to mark the M10 references unresolved; this is a mapping question, not a claim that the Android prototype lacks date-state art.
+The M10 scene inventory instead names `calendar_btn_focus.png` and `calendar_btn_press.png` (42 references each in the month-item scene). The M10-to-control mapping now confirms these are the two per-cell button-state roles, making the source-APK day-state images high-confidence functional aliases. Their visual dimensions also match the 69×102 cell-state plate. Exact filename resolution through the original Fusion texture loader or byte identity with an exact-version Sense resource package remains unverified. The exact-name inventory therefore continues to mark the M10 references unresolved; this is a mapping question, not a claim that the Android prototype lacks date-state art.
 
 The public reference ROM also contains `calendar_day_focus.png` and `calendar_day_press.png` under those alternate names. Their byte hashes are included in the related-image evidence artifact for direct comparison with the source APK.
 
