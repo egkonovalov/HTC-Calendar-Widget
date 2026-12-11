@@ -17,10 +17,11 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 
 ## Latest verified CI run
 
-- GitHub Actions run: [#375](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48786216201)
-- Commit: `6a545c6178ddb32549d5fe902c89a0fe7093e612`
-- Result: all CI steps succeeded, including byte comparison of 14 M10/R10 files against a public Sense ROM dump, JVM regression tests, unsigned APK build, checksum, and artifact uploads.
-- Unsigned APK artifact: `HTC-Calendar-Android-9-16-prototype-not-final` (still a prototype, not a faithful port).
+- GitHub Actions run: [#470](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48797952674)
+- Commit: `e1337a2c832160cae876c4d38f23d560690cff32`
+- Result: all CI steps succeeded, including M10 tree/property/transform regression tests, native runtime static inspection, original DEX analysis, JVM tests, and unsigned APK packaging.
+- Uploaded reports: `HTC-Calendar-original-M10-control-hierarchy`, `HTC-Calendar-original-M10-transform-properties`, `HTC-Calendar-mode10-core-native-runtime-report`, and `HTC-Calendar-original-month-widget-instruction-trace`.
+- Unsigned APK artifact: `HTC-Calendar-Android-9-16-prototype-not-final` (still a compatibility prototype, not a faithful port).
 - Scene comparison artifact: `HTC-Calendar-reference-M10-comparison`. Four of 14 external scene/sidecar files match byte-for-byte; the other ten differ. `Calendar_4x4_ListItem.m10` is an exact 853,920-byte match, but its R10 sidecar differs. The public reference APK is version 3.8.2213362932.352617, while the user's original is 3.0.2118332464.140764.
 - Date taps use the documented Android CalendarContract `content://com.android.calendar/time/{millis}` URI first. If no activity resolves for that standard URI, the code falls back to the exact legacy HTC `content://com.android.calendar/day-events-list/{millis}/` URI. Both URI builders have JVM regression tests; Android 11+ package visibility is declared in the manifest.
 - Event-day lookup covers all 42 visible dates and treats both event startDay and endDay as inclusive, matching the original loader's range fill behavior.
@@ -32,13 +33,13 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 A release may be called a faithful HTC port only after all of these are true:
 
 - The original `Calendar_4x4_ListItem.m10`, `Calendar_4x4_ListView.m10`, `Calendar_Grid_ListItem.m10` and `Calendar_4x1.m10` scene data has been decoded or reconstructed from verified source assets.
-- The decoded scene hierarchy, object bounds, transforms, textures, fonts, timeline state changes, and runtime bindings are documented and mapped to Android views/drawables.
+- The decoded scene hierarchy, object bounds, transforms, text styles and image-stub references are documented and mapped to Android views/drawables; proprietary texture payloads, full animation keyframes and all runtime bindings must still be resolved.
 - The month view no longer uses the hand-drawn placeholder Canvas renderer as a substitute for the original HTC scene.
 - Original month selection, today highlight, event markers, month navigation, and date tap behavior are tested against reference captures.
 - The APK installs and the widget is exercised on Android 9, 11, 13, 14, 15 and 16 (or representative emulators), including permission denial/grant and calendar provider edge cases.
 
 ## Current blocker
 
-The M10 outer header is understood, but the scene body and embedded texture codecs are not decoded. Historical M10Tools/Virtuous Ten Studio references confirm that old experimental tools existed; they do not provide a verified source parser that can be built in this repository. See [M10 decoder research](M10_DECODER_RESEARCH.md) and [binary inspection](M10_BINARY_INSPECTION.md).
+The M10 outer record tree, 438 property bags across all seven original scenes, native control GUIDs, named-control hierarchy, and all core transform/property IDs are now decoded and covered by CI tests. The 4×4 month item scene contains 42 date-cell timelines and 380 controls; the recovered grid uses 73-unit horizontal and 104-unit vertical cell spacing, with separate normal-date, lunar-date, today-image, event-indicator, and tap-target controls. The 4×4 list-view scene contains the header, seven weekday labels, month list, and hitbox. The remaining blockers are the proprietary embedded texture/image payloads, timeline keyframes and state transitions, and full scene-to-Android rendering/runtime binding. Historical M10Tools/Virtuous Ten Studio references confirm that old experimental tools existed, but do not provide a verified source parser that can be built in this repository. See [M10 decoder research](M10_DECODER_RESEARCH.md), [tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
 
 Until a valid decoder or a verified scene reconstruction is available, changes to the Canvas drawing code can improve a modern replacement widget but cannot turn it into the original HTC port.
