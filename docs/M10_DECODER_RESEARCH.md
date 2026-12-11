@@ -21,6 +21,20 @@ Source: https://www.virtuousrom.com/2011/12/m10-tools-is-going-open-source-help.
 The project has already recorded the common M10 outer header (`!01m`, version 2, and the file-length field). This document does not claim that the scene body or embedded image formats have been decoded.
 
 
+
+## R10 companion resource tables decoded
+
+A dedicated parser now reads all seven original .r10 sidecars as UTF-8 XML, preserving their numeric resource IDs, literal values and SHA-256 hashes. The extracted source set contains 143 string entries:
+
+- `Calendar_4x4_ListView.r10`: 10 entries, including month label, year/month heading and seven weekday labels (stored in Sunday-to-Saturday ID order in this source file).
+- `Calendar_4x4_ListItem.r10`: 126 entries, arranged as 42 repeated triplets. The literal values are retained without assigning semantic meaning to each triplet member until the corresponding Fusion text-control resource binding is confirmed.
+- `Calendar_4x1.r10`: 2 entries.
+- `Agenda_ListView.r10`: 4 entries, including the empty-page label.
+- `Calendar_Grid_ListItem.r10`: 1 entry.
+- The two agenda list-item sidecars contain empty resource tables.
+
+The parser emits a JSON resource table into the app's original-scene assets and a Markdown inventory. Unit tests cover UTF-8 BOM handling, duplicate IDs and malformed XML. This decodes the R10 string sidecars; it does not decode M10 texture payloads, timeline curves or runtime control bindings.
+
 ## Additional reference-ROM cross-check
 
 A public decompilation of HTC Calendar package `com.htc.htccalendarwidgets` from a Sense ROM was located in [Chairshot215/Harmonia_Evo_V_Decompiled](https://github.com/Chairshot215/Harmonia_Evo_V_Decompiled), commit `a974a385cf318e241b507aeb261a44f9adc90618`. Its manifest identifies version `3.8.2213362932.352617`, while the supplied original APK is `3.0.2118332464.140764`; therefore this is a cross-version reference only.
