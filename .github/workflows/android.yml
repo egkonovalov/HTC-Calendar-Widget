@@ -2,7 +2,7 @@ name: Build HTC Calendar Widget APK
 # Rebuild after widget resource validation fix
 on:
   push:
-    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar, feature/midnight-auto-update-classic, change/remove-carbon-classic-header, change/horizontal-carbon-classic-header, fix/selected-date-imageview-targets, fix/selected-date-remoteviews-spacers, feature/wavy-graphite-classic-header, feature/htc-brush-current-date, feature/todays-events-list-widget ]
+    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar, feature/midnight-auto-update-classic, change/remove-carbon-classic-header, change/horizontal-carbon-classic-header, fix/selected-date-imageview-targets, fix/selected-date-remoteviews-spacers, feature/wavy-graphite-classic-header, feature/htc-brush-current-date, feature/todays-events-list-widget, fix/agenda-icon-exact-png ]
   workflow_dispatch:
 jobs:
   build:
