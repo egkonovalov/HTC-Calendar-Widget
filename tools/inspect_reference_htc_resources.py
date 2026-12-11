@@ -76,6 +76,78 @@ PACKAGES = (
         "git_blob": "aa04c8ef5a1136765de6a6477b62e9b9e6d37dd2",
         "size": 2014217,
     },
+    {
+        "name": "FusionStockWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/FusionStockWidget.apk",
+        "git_blob": "9b260a0f8c61c3e9f2226369413f5be164b7609e",
+        "size": 726509,
+    },
+    {
+        "name": "HtcClock3DWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcClock3DWidget.apk",
+        "git_blob": "8efa9e6a46700f36b66f9ca17b695c0b6500032e",
+        "size": 6381487,
+    },
+    {
+        "name": "HtcWeather3DWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcWeather3DWidget.apk",
+        "git_blob": "e8327ed40855d27d4697b02883e025255790a1d6",
+        "size": 9296215,
+    },
+    {
+        "name": "HtcLocationsWidget3d.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcLocationsWidget3d.apk",
+        "git_blob": "a16ec3660a89c12c2209a871a87f9a46e757a182",
+        "size": 867988,
+    },
+    {
+        "name": "HtcPhotoWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcPhotoWidget.apk",
+        "git_blob": "cf6319718b815f5c37261ee64be45f8343e291ab",
+        "size": 4186331,
+    },
+    {
+        "name": "htccontactwidgets3D.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/htccontactwidgets3D.apk",
+        "git_blob": "2b105fa1dc186f0482ad7ca48c492b3b1f497a7b",
+        "size": 1480771,
+    },
+    {
+        "name": "htcmailwidgets3d.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/htcmailwidgets3d.apk",
+        "git_blob": "7a1fd4fa15b6f5e4de785d97d94f9f0b78544334",
+        "size": 1199569,
+    },
+    {
+        "name": "htcwatchwidget3d.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/htcwatchwidget3d.apk",
+        "git_blob": "b7c72a822c228349e6af5c89351ed4fed74b58f6",
+        "size": 449602,
+    },
+    {
+        "name": "htcbookmarkwidget3d.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/htcbookmarkwidget3d.apk",
+        "git_blob": "041815e649b6df73a8a85eb5ba8e42dbca3c5528",
+        "size": 679786,
+    },
+    {
+        "name": "HtcCalculatorWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcCalculatorWidget.apk",
+        "git_blob": "88a85b91fe8aa898698ef7f0fd69fd892bceabcf",
+        "size": 1081102,
+    },
+    {
+        "name": "HtcRichNotesWidget3D.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/HtcRichNotesWidget3D.apk",
+        "git_blob": "6c8280b6a88f8149ce96e4afe3f9ce3e57422fdf",
+        "size": 481592,
+    },
+    {
+        "name": "com.htc.Sync3DWidget.apk",
+        "url": f"https://raw.githubusercontent.com/MiCode/patchrom_sensation/{REFERENCE_COMMIT}/stockrom/system/app/com.htc.Sync3DWidget.apk",
+        "git_blob": "a82a38978afa81528ed6ea573fad667ab796e820",
+        "size": 52017,
+    },
 )
 
 
@@ -153,7 +225,7 @@ def main() -> int:
         "# HTC Sense framework/Rosie resource cross-check",
         "",
         f"Reference ROM source: MiCode/patchrom_sensation commit {REFERENCE_COMMIT}.",
-        "All seven reference packages are pinned by Git blob SHA-1 and exact byte length before inspection.",
+        "All reference packages are pinned by Git blob SHA-1 and exact byte length before inspection.",
         "Candidates are copied to a build-only evidence directory. They are not packaged into the port automatically because exact ROM provenance and visual compatibility with the supplied Calendar APK must be verified.",
         "",
         "## Package verification",
