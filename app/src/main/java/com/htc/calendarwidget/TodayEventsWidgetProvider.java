@@ -305,7 +305,6 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         RectF panel = new RectF(2, 2, w - 2, h - 2);
 
-        // Match the reference calendar's cool smoked-glass body: wallpaper remains visible.
         paint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{0x78181D24, 0x5A14181E, 0x6311171D, 0x7814181E},
                 new float[]{0f, 0.22f, 0.68f, 1f}, Shader.TileMode.CLAMP));
@@ -316,36 +315,19 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         Path clip = new Path();
         clip.addRoundRect(panel, 22, 22, Path.Direction.CW);
         canvas.clipPath(clip);
-        // Soft frosted reflection fading into transparent smoked glass.
         paint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{0x28FFFFFF, 0x14FFFFFF, 0x05FFFFFF, 0x00000000},
                 new float[]{0f, 0.20f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(2, 2, w - 2, h - 2, paint);
         paint.setShader(null);
-        // No decorative horizontal grooves: keep the glass surface smooth.
-        paint.setStyle(Paint.Style.FILL);
         canvas.restore();
 
-        // Use the exact original HTC calendar artwork extracted from preview_calendar.png.
-        // The source includes its own metal loops, tilted page, red header, shadows and glass tile.
+        // Exact HTC icon crop from the original preview_calendar.png.
         Bitmap htcIcon = BitmapFactory.decodeResource(context.getResources(), R.drawable.htc_calendar_tile);
         if (htcIcon != null) {
-            RectF iconBounds = new RectF(8, 2, 116, 108);
-            canvas.drawBitmap(htcIcon, null, iconBounds, paint);
+            canvas.drawBitmap(htcIcon, null, new RectF(8, 2, 116, 108), paint);
             htcIcon.recycle();
         }
-
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.5f);
-        paint.setColor(0x77FFFFFF);
-        canvas.drawRoundRect(tile, 18, 18, paint);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, 14, 0, 97,
-                new int[]{0xFF000000, 0xFF000000, 0xFF000000}, null, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(new RectF(20, 13, 122, 97), 13, 13, paint);
-        paint.setShader(null);
-
-        drawTearOffCalendar(canvas, paint);
 
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1.2f);
