@@ -28,6 +28,10 @@ jobs:
           gradle-version: '8.11.1'
       - name: Extract original HTC artwork, previews and scenes from source APK
         run: python3 tools/extract_original_htc_assets.py original/htccalendarwidgets3d.apk
+      - name: Decode original HTC R10 companion string resources
+        run: |
+          python3 tools/parse_m10_r10_resources.py app/src/main/assets/original-scenes
+          python3 -m unittest tests/test_parse_m10_r10_resources.py
       - name: Extract referenced original HTC scene textures from source APK
         run: python3 tools/extract_m10_texture_references.py original/htccalendarwidgets3d.apk
       - name: Cross-check scene textures against pinned HTC Sense ROM packages
