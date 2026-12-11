@@ -141,11 +141,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                     cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
                 }
 
-                // Original EventDays state selects the green today marker or grey other-day marker.
-                if (day.hasEvents) {
-                    cell.setImageViewResource(R.id.day_indicator, day.today
-                            ? R.drawable.htc_calendar_green_indicator
-                            : R.drawable.htc_calendar_grey_indicator);
+                int indicator = eventIndicatorForDay(day.today, day.hasEvents);
+                if (indicator != 0) {
+                    cell.setImageViewResource(R.id.day_indicator, indicator);
                     cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
                 } else {
                     cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
@@ -168,6 +166,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             views.addView(R.id.calendar_grid, row);
         }
         manager.updateAppWidget(widgetId, views);
+    }
+
+    static int eventIndicatorForDay(boolean today, boolean hasEvents) {
+        if (!hasEvents) return 0;
+        return today ? R.drawable.htc_calendar_green_indicator
+                : R.drawable.htc_calendar_grey_indicator;
     }
 
     private int getWeekStartDay(Context context) {
