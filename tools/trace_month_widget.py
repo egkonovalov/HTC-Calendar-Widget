@@ -8,7 +8,15 @@ from androguard.core.dex import DEX
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "original/htccalendarwidgets3d.apk")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/ORIGINAL_MONTH_WIDGET_TRACE.md")
 targets = ("MonthViewWidget", "MonthListItem", "EventLoader")
-lines = ["# Original HTC month-widget DEX trace", "", "Generated from the supplied APK with Androguard 4.1.3. Instructions are disassembly evidence, not source code.", ""]
+month_methods = (
+    "createmonth", "getselected", "initlayout", "preloadscene", "refreshgriditem",
+    "setcollection", "setgriditem", "updatecell", "updatemonth", "drawcalendarheader",
+    "getscene", "updategrid", "updatecell", "setmonth",
+)
+lines = [
+    "# Original HTC month-widget DEX trace", "",
+    "Generated from the supplied APK with Androguard 4.1.3. Instructions are disassembly evidence, not source code.", "",
+]
 count = 0
 with zipfile.ZipFile(apk) as z:
     dex_names = sorted(n for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
@@ -22,15 +30,32 @@ with zipfile.ZipFile(apk) as z:
                 code = method.get_code()
                 if code is None:
                     continue
+                mname = method.get_name().lower()
+                dump = (
+                    "EventLoader$LoadEventDaysRequest" in cname
+                    or "EventLoader$LoadEventsRequest" in cname
+                    or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
+                    or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
+                )
                 insns = list(code.get_bc().get_instructions())
-                key = any(k in method.get_name().lower() for k in ("month", "cell", "grid", "header", "eventday", "selected", "julian", "collection"))
-                lines += [f"## {cname} -> {method.get_name()}{method.get_descriptor()}", "", f"- DEX: `{dex_name}`", f"- Registers: {code.get_registers_size()}", f"- Instruction count: {len(insns)}"]
-                if key:
-                    lines += ["", "```text"]
+                lines += [
+                    f"## {cname} -> {method.get_name()}{method.get_descriptor()}", "",
+                    f"- DEX: `{dex_name}`",
+                    f"- Registers: {code.get_registers_size()}",
+                    f"- Instruction count: {len(insns)}",
+                ]
+                if dump:
+                    lines += ["", "```text```".replace("```text```", "```text")]
                     lines += [f"{ins.get_name():24} {ins.get_output()}" for ins in insns]
                     lines += ["```", ""]
                 else:
-                    refs = sorted({ins.get_output().strip() for ins in insns if any(x in ins.get_output() for x in ("com/htc/", "android/provider/Calendar", "DayOfMonthCursor", "CalendarContract", "ContentResolver"))})
+                    refs = sorted({
+                        ins.get_output().strip() for ins in insns
+                        if any(x in ins.get_output() for x in (
+                            "com/htc/", "android/provider/Calendar", "DayOfMonthCursor",
+                            "CalendarContract", "ContentResolver",
+                        ))
+                    })
                     if refs:
                         lines += ["", "Relevant references:"]
                         lines += [f"- `{r}`" for r in refs]
