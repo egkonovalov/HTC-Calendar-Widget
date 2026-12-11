@@ -30,6 +30,43 @@ def run(args: list[str], path: str) -> str:
     except FileNotFoundError:
         return "[tool unavailable: " + args[0] + "]"
 
+def elf_sections(data: bytes):
+    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+        raise RuntimeError("expected ELF32 little-endian reference library")
+    shoff = struct.unpack_from("<I", data, 32)[0]
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 46)
+    headers = [struct.unpack_from("<IIIIIIIIII", data, shoff + i * shentsize)
+               for i in range(shnum)]
+    names_header = headers[shstrndx]
+    names = data[names_header[4]:names_header[4] + names_header[5]]
+    sections = []
+    for header in headers:
+        name_offset, sh_type, flags, address, offset, size = header[:6]
+        end = names.find(b"\\0", name_offset)
+        name = names[name_offset:end].decode("ascii", "replace")
+        sections.append((name, address, offset, size))
+    return sections
+
+def read_vaddr(data: bytes, sections, address: int, count: int) -> bytes:
+    for name, base, offset, size in sections:
+        if base <= address and address + count <= base + size:
+            file_offset = offset + address - base
+            return data[file_offset:file_offset + count]
+    raise RuntimeError(f"virtual address 0x{address:x} is outside ELF sections")
+
+def extract_guid_string(data: bytes, sections, symbol_line: str):
+    entry = symbol_line.split()
+    start = int(entry[1], 16) & ~1
+    # Thumb GetTypeIdStatic routines load the Guid object pointer from
+    # start+0x30 and the GUID string pointer from start+0x34. The latter
+    # is PC-relative to the ADD r1, pc instruction at start+0x1a.
+    literal = struct.unpack("<I", read_vaddr(data, sections, start + 0x34, 4))[0]
+    pc = (start + 0x1a + 4) & ~3
+    string_address = (literal + pc) & 0xffffffff
+    raw = read_vaddr(data, sections, string_address, 64)
+    value = raw.split(b"\\0", 1)[0].decode("ascii", "replace")
+    return value
+
 def main() -> int:
     with urllib.request.urlopen(URL, timeout=60) as response:
         data = response.read()
@@ -45,7 +82,9 @@ def main() -> int:
         dynamic = run(["readelf", "-d"], str(lib))
         strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
                                   text=True, stdout=subprocess.PIPE, check=False).stdout
+        sections = elf_sections(data)
         disassembly = []
+        type_guid_lines = []
         for symbol in TARGETS:
             entry = next((line.split() for line in symbols.splitlines()
                           if line.rstrip().endswith(symbol)), None)
@@ -54,6 +93,9 @@ def main() -> int:
                 continue
             address = int(entry[1], 16) & ~1
             size = int(entry[2], 10)
+            if "GetTypeIdStatic" in symbol:
+                guid = extract_guid_string(data, sections, " ".join(entry))
+                type_guid_lines.append(f"{symbol}: {guid}")
             result = subprocess.run(
                 ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
                  f"--start-address=0x{address:x}",
