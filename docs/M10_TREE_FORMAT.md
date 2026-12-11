@@ -125,6 +125,9 @@ The transform decoder now reads these values from all seven scenes. In the origi
 
 These are reconstructed cell-effective positions, not a complete world-transform calculation for every M10 node. Other ancestor transforms, rotations, and animation tracks still need to be composed and validated against the native runtime.
 
+
+Additional property names were recovered from the native Text, Timeline, Model, Sound, DirectionalBlurEffect and GaussianBlurEffect registration routines. The decoder now recognizes text layout/style fields such as Size, HorzAlignment, VertAlignment, FontID, LineHeight, ShadowColor, ShadowDistance and MaxLineCount, plus timeline fields such as TimelineInFrame, TimelineDuration, PlaybackSpeed, PlaybackMode, FramesPerSecond, Markers and DepthSort. Values are decoded only when the serialized payload size matches the expected type; otherwise their raw bytes are retained.
+
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
