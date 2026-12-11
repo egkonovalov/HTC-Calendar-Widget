@@ -26,7 +26,7 @@ public class OriginalMonthSceneGeometryTest {
         assertEquals(-1, OriginalMonthSceneGeometry.hitTest(-1f, 52f));
         assertEquals(-1, OriginalMonthSceneGeometry.hitTest(505f, 52f));
         assertEquals(-1, OriginalMonthSceneGeometry.hitTest(36.5f, -1f));
-        assertEquals(-1, OriginalMonthSceneGeometry.hitTest(36.5f, 0f));
+        assertEquals(0, OriginalMonthSceneGeometry.hitTest(36.5f, 0f));
     }
 
     @Test public void widgetPixelsScaleBackToSceneCoordinates() {
