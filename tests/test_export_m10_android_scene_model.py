@@ -33,7 +33,7 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual(model["unresolved_image_stubs"],["dynamicimage_calendar_today"])
     def test_rejects_missing_grid_cell(self):
         scenes=self.make_scenes()
-        scenes[0]["controls"]=scenes[0]["controls"][:-1]
+        scenes[0]["controls"]=[c for c in scenes[0]["controls"] if c.get("control_name") != "Calendar_Item_42"]
         with self.assertRaises(ValueError):
             export_model(scenes)
 
