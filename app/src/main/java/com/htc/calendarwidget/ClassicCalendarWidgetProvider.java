@@ -32,7 +32,8 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     private void update(Context c,AppWidgetManager m,int id){
         Calendar now=Calendar.getInstance(), shown=(Calendar)now.clone(); shown.set(Calendar.DAY_OF_MONTH,1); shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("classic_offset_"+id,0));
         Set<Integer> eventDays=loadEventDays(c,shown);
-        Bitmap b=draw(shown,now,eventDays); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
+        Bitmap tearImage=android.graphics.BitmapFactory.decodeResource(c.getResources(),R.drawable.htc_original_tearoff);
+        Bitmap b=draw(shown,now,eventDays,tearImage); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
         v.setImageViewBitmap(R.id.classic_calendar_image,b);
         Intent p=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         Intent n=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
@@ -42,7 +43,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.classic_body_click,PendingIntent.getActivity(c,id+300,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         m.updateAppWidget(id,v); // Keep bitmap alive for RemoteViews host rendering.
     }
-    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
+    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays,Bitmap tearImage){
         Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
@@ -63,7 +64,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
         // Tear-off calendar icon.
-        drawTear(c,p,today);
+        drawTear(c,p,tearImage);
         // Weekday strip.
         p.setShader(new LinearGradient(0,123,0,154,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
@@ -164,17 +165,15 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setStrokeCap(Paint.Cap.BUTT);
         c.restore();
     }
-    private void drawTear(Canvas c,Paint p,Calendar today){
-        c.save(); c.rotate(8,60,50);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(0xFF111315); c.drawOval(34,2,44,42,p); c.drawOval(80,2,90,42,p);
-        p.setStyle(Paint.Style.FILL); p.setShadowLayer(5,3,5,0xAA000000); p.setColor(0xFF050607); c.drawRoundRect(10,26,112,116,5,5,p); p.clearShadowLayer();
-        p.setShader(new LinearGradient(0,26,0,116,new int[]{0xFFFFFFFF,0xFFF3F3F3,0xFFD7D7D7},null,Shader.TileMode.CLAMP)); c.drawRoundRect(8,22,108,110,4,4,p); p.setShader(null);
-        Path red=new Path(); red.moveTo(8,22); red.lineTo(110,25); red.lineTo(101,59); red.lineTo(0,53); red.close();
-        p.setShader(new LinearGradient(0,22,0,60,new int[]{0xFFE92A2F,0xFFC91820,0xFF981018},null,Shader.TileMode.CLAMP)); c.drawPath(red,p); p.setShader(null);
-        p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(15); p.setTextAlign(Paint.Align.CENTER);
-        String[] m={"ЯНВ","ФЕВ","МАР","АПР","МАЙ","ИЮН","ИЮЛ","АВГ","СЕН","ОКТ","НОЯ","ДЕК"}; c.drawText(m[today.get(Calendar.MONTH)],54,48,p);
-        p.setColor(Color.BLACK); p.setTextSize(43); c.drawText(Integer.toString(today.get(Calendar.DAY_OF_MONTH)),58,100,p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(0xFFE8E8E8); c.drawArc(35,1,43,39,180,180,false,p); c.drawArc(81,1,89,39,180,180,false,p); p.setStyle(Paint.Style.FILL);
+    private void drawTear(Canvas c,Paint p,Bitmap originalTearOff){
+        if(originalTearOff==null)return;
+        c.save();
+        c.rotate(8,62,66);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(null);
+        p.setShadowLayer(4,2,4,0x99000000);
+        c.drawBitmap(originalTearOff,null,new RectF(6,10,118,122),p);
+        p.clearShadowLayer();
         c.restore();
     }
 }
