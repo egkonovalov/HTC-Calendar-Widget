@@ -1,11 +1,13 @@
 # Original HTC Calendar APK — source intake
 
-- Original file: `htccalendarwidgets3d.apk`
+- Original file: `original/htccalendarwidgets3d.apk`
+- Repository branch: `feature/true-htc-original-port`
 - Package: `com.htc.htccalendarwidgets`
 - Version: `3.0.2118332464.140764`
 - Size: `1,521,627` bytes
 - SHA-256: `788cccd95c11cef530cf895e8ef147f11391761f4baca2d400d2f51ffe66311c`
 - Android manifest minSdk/targetSdk: 10 / 10
+- Git blob SHA: `dcc88a67eadec3dbc66f8022a16a6d9ba89903b0`
 
 ## Original widget providers
 
@@ -33,4 +35,6 @@ The original APK depends on HTC-only runtime classes and permissions/features, i
 
 ## Intake status
 
-The source APK has been inspected in the working environment. Its SHA-256 is recorded above for verification. This repository currently contains the Android port scaffold and this analysis record; the binary APK and proprietary M10 scene payloads still need to be added as binary repository assets before GitHub Actions can build a faithful resource-backed port.
+**The original binary is present in this repository** at `original/htccalendarwidgets3d.apk`; it is not necessary to upload it again. Its recorded size, package version, SHA-256 and Git blob SHA identify the exact source. The GitHub Actions workflow extracts its original PNG artwork, preview references, and M10/R10 scene files byte-for-byte.
+
+The remaining blocker is not source intake: the HTC Rosie/Fusion runtime is absent from the APK and the proprietary M10 scene payload has not been decoded. The current Android project is therefore a compatibility prototype, not a faithful original-scene port. Do not label its APK as a completed port until the scene reconstruction and Android runtime validation gates in `PORT_STATUS.md` pass.
