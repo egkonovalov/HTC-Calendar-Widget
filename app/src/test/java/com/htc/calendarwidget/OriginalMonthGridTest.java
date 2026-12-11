@@ -15,7 +15,7 @@ public class OriginalMonthGridTest {
         assertEquals(42, cells.size());
         assertEquals(LocalDate.of(2026, 5, 31), cells.get(0).date);
         assertEquals(LocalDate.of(2026, 7, 11), cells.get(41).date);
-        assertEquals(6, cells.get(41).row);
+        assertEquals(5, cells.get(41).row);
     }
 
     @Test public void mondayStartPlacesMondayInFirstColumn() {
