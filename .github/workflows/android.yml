@@ -261,3 +261,5 @@ jobs:
           name: HTC-Calendar-runtime-smoke-api-${{ matrix.api-level }}
           path: runtime-api-${{ matrix.api-level }}.log
           if-no-files-found: warn
+
+# Re-run Android 9-16 validation after the tear-off bitmap source-rect fix.
