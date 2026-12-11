@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static inventory of HTC Sense mode10 core and Fusion native libraries."""
+"""Static inventory and selected disassembly of HTC Sense mode10 native libraries."""
 from __future__ import annotations
 import hashlib
 import re
@@ -21,6 +21,17 @@ LIBRARIES = [
     },
 ]
 KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitmap|image|load|save|decode|encode|serializer|deserializer|font|inflate|deflate|zlib|fxscene|fxobject", re.I)
+TARGETS = [
+    "_ZN6fusion6mode1012Deserializer4LoadEPKhj",
+    "_ZN6fusion6mode1012Deserializer8PushNodeEj",
+    "_ZN6fusion6mode1012Deserializer11AdvanceNodeERPNS0_10mode10NodeE",
+    "_ZN6fusion6mode104Node4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode104Node12InternalLoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1013TransformNode12InternalLoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1010Serializer7PushTagEjj",
+    "_ZN6fusion6mode1010Serializer14WriteAttributeEjPKhm",
+]
 
 def run(args: list[str], path: str) -> str:
     try:
@@ -45,6 +56,14 @@ def inspect(item: dict) -> list[str]:
         dynamic = run(["readelf", "-d"], str(lib))
         strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
                                  text=True, stdout=subprocess.PIPE, check=False).stdout
+        disassembly = []
+        if item["name"] == "libmode10.so":
+            for symbol in TARGETS:
+                result = subprocess.run(
+                    ["arm-linux-gnueabi-objdump", "-d", "-C", "--disassemble=" + symbol, str(lib)],
+                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
+                )
+                disassembly.append("### " + symbol + "\n" + result.stdout.strip())
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
@@ -65,6 +84,9 @@ def inspect(item: dict) -> list[str]:
         "### Global, weak and undefined symbols",
         "\n".join(symbol_lines[:1200]),
         "",
+        "### Selected M10 parser/serializer disassembly",
+        "\n\n".join(disassembly),
+        "",
         "### Strings matching M10/Fusion terms",
         "\n".join(key_strings[:1600]),
         "",
@@ -74,7 +96,7 @@ def main() -> int:
     sections = [
         "# HTC Sense mode10 native libraries: static inventory",
         "",
-        "This is a read-only static inspection of reference-ROM libraries. They are not copied into the app, redistributed, or treated as an Android 9–16 runtime.",
+        "This is read-only static inspection of reference-ROM libraries. They are not copied into the app, redistributed, or treated as an Android 9–16 runtime.",
         "",
     ]
     for item in LIBRARIES:
