@@ -138,6 +138,14 @@ jobs:
         run: gradle testDebugUnitTest
       - name: Build unsigned release APK
         run: gradle assembleRelease
+      - name: Build signed debug APK for Android runtime smoke tests
+        run: gradle assembleDebug
+      - name: Upload debug APK for Android runtime smoke tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-debug-runtime-smoke-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Verify APK exists
         run: test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Record APK checksum
@@ -160,3 +168,42 @@ jobs:
           name: HTC-Calendar-original-DEX-analysis
           path: docs/ORIGINAL_DEX_ANALYSIS.md
           if-no-files-found: error
+
+  runtime-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [28, 30, 33, 34, 35, 36]
+    steps:
+      - name: Download signed debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: HTC-Calendar-debug-runtime-smoke-apk
+          path: app/build/outputs/apk/debug
+      - name: Install and launch on Android API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
+            adb shell am start -W -n com.htc.calendarwidget/.EventPermissionActivity
+            adb shell dumpsys package com.htc.calendarwidget | grep -q 'com.htc.calendarwidget.CalendarWidgetProvider'
+            adb logcat -d -s AndroidRuntime:E > runtime-api-${{ matrix.api-level }}.log
+            if grep -q 'FATAL EXCEPTION' runtime-api-${{ matrix.api-level }}.log; then
+              cat runtime-api-${{ matrix.api-level }}.log
+              exit 1
+            fi
+      - name: Upload Android API ${{ matrix.api-level }} smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-runtime-smoke-api-${{ matrix.api-level }}
+          path: runtime-api-${{ matrix.api-level }}.log
+          if-no-files-found: warn
