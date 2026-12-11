@@ -34,7 +34,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     private void update(Context c,AppWidgetManager m,int id){
         Calendar now=Calendar.getInstance(), shown=(Calendar)now.clone(); shown.set(Calendar.DAY_OF_MONTH,1); shown.add(Calendar.MONTH,c.getSharedPreferences("calendar",0).getInt("classic_offset_"+id,0));
         Set<Integer> eventDays=loadEventDays(c,shown);
-        Bitmap b=draw(shown,now,eventDays); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
+        Bitmap b=draw(shown,now,eventDays,c); RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_classic_calendar);
         v.setImageViewBitmap(R.id.classic_calendar_image,b);
         Intent p=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(PREV).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         Intent n=new Intent(c,ClassicCalendarWidgetProvider.class).setAction(NEXT).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
@@ -45,8 +45,8 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         for(int k=0;k<42;k++){Calendar target=(Calendar)first.clone();target.add(Calendar.DAY_OF_MONTH,k);Intent open=new Intent(c,EventPermissionActivity.class).putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS,target.getTimeInMillis());open.setData(Uri.parse("htccalendar://classic/"+id+"/"+k+"/"+target.getTimeInMillis()));v.setOnClickPendingIntent(cells[k],PendingIntent.getActivity(c,id*100+k+10000,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
         m.updateAppWidget(id,v); // Keep bitmap alive for RemoteViews host rendering.
     }
-    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
-        Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays,Context context){
+        Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG); Bitmap htcToday=BitmapFactory.decodeResource(context.getResources(),R.drawable.htc_calendar_today); Bitmap htcEvent=BitmapFactory.decodeResource(context.getResources(),R.drawable.htc_calendar_event);
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
@@ -104,15 +104,15 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
             boolean in=d.get(Calendar.MONTH)==month.get(Calendar.MONTH)&&d.get(Calendar.YEAR)==month.get(Calendar.YEAR);
             boolean isToday=d.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
             boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));
-            if(isToday) drawBlueCircle(c,x,y-10,p);
-            if(hasEvent) drawEventCorner(c,4+col*(cc+1)-3,top+r*rowH+3,p);
+            if(isToday){if(htcToday!=null)c.drawBitmap(htcToday,null,new RectF(x-34.5f,top+r*rowH+3,x+34.5f,top+(r+1)*rowH-3),p);else drawBlueCircle(c,x,y-10,p);}
+            if(hasEvent){float eventRight=4+col*(cc+1);if(htcEvent!=null)c.drawBitmap(htcEvent,null,new RectF(eventRight-20,top+r*rowH+2,eventRight,top+r*rowH+22),p);else drawEventCorner(c,eventRight-3,top+r*rowH+3,p);}
             p.setColor(in?0xFF202020:0xFFAAAAAA); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
             c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y,p);
         }
         // Dark bottom trim.
         p.setShader(new LinearGradient(0,H-21,0,H-2,new int[]{0xFF111315,0xFF424548,0xFF191B1D},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,H-22,W-4,H-3,7,7,p); p.setShader(null);
         c.save(); Path trimClip=new Path(); trimClip.addRoundRect(new RectF(4,H-22,W-4,H-3),7,7,Path.Direction.CW); c.clipPath(trimClip); p.setStrokeWidth(1f); for(int x=-100;x<W+100;x+=4){p.setColor(0x28494C4F);c.drawLine(x,H-3,x+28,H-22,p);p.setColor(0x3A777A7D);c.drawLine(x+2,H-3,x+30,H-22,p);} c.restore();
-        p.setColor(0xFF08090A); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF08090A); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setStyle(Paint.Style.FILL); if(htcToday!=null)htcToday.recycle(); if(htcEvent!=null)htcEvent.recycle();
         return b;
     }
     private Set<Integer> loadEventDays(Context c,Calendar month){
