@@ -1,8 +1,14 @@
-name: Build HTC Calendar Widget APK # build canonical reference APK
+name: Build HTC Calendar Widget APK
 on:
   push:
-    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners ]
+    branches:
+      - main
+      - feature/glass-calendar-background
+      - experiment/monday-first-calendar
+      - reference/gray-event-corners
+      - feature/htc-calendar-android-9-16-port
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,5 +26,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-Calendar-Widget
+          name: HTC-Calendar-Widget-Android-9-16
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
