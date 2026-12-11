@@ -17,19 +17,15 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 
 ## Latest verified CI run
 
-- GitHub Actions run: [#353](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48783756641)
-- Commit: `851d6d75c0078b57a864f81f8198636e05fe8e64`
-- Result: all 19 job steps completed successfully, including original asset/scene extraction, DEX analysis and trace, JVM tests, unsigned APK build, checksum, and artifact uploads.
-- Unsigned APK artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48783756641/artifacts/16521878421)
-- The artifact is still a prototype, not the faithful HTC port. CI verifies packaging and JVM tests, not runtime on physical Android 9–16 devices.
-- Recent functional changes in this prototype:
-  - 42 independent date-cell hit targets over the six-by-seven month grid.
-  - Date taps launch the system calendar at the selected date.
-  - Event-day lookup now covers the complete 42-day visible grid, including adjacent-month dates, rather than only the current month.
-  - The app launcher exposes the calendar permission onboarding activity.
-  - Navigation hit zones were reduced to avoid covering the first row of dates.
-- The expanded DEX trace now includes the original `CalendarConstants.parseUri(...)` and `GridItemClickListener.onMessageReceived(...)` implementations. The original day-list URI is `content://com.android.calendar/day-events-list/{millis}/`; the original click path also has a mode/size-dependent branch that updates the selected date within the widget instead of launching that URI.
-- These findings improve the modern replacement's behavior but do not decode the proprietary M10 scene hierarchy or restore the Rosie/Fusion host runtime.
+- GitHub Actions run: [#365](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48785836837)
+- Commit: `7b131e811defe3144a203fd5e322030414dc814d`
+- Result: all CI steps succeeded, including byte comparison of 14 M10/R10 files against a public Sense ROM dump, JVM regression tests, unsigned APK build, checksum, and artifact uploads.
+- Unsigned APK artifact: `HTC-Calendar-Android-9-16-prototype-not-final` (still a prototype, not a faithful port).
+- Scene comparison artifact: `HTC-Calendar-reference-M10-comparison`. Four of 14 external scene/sidecar files match byte-for-byte; the other ten differ. `Calendar_4x4_ListItem.m10` is an exact 853,920-byte match, but its R10 sidecar differs. The public reference APK is version 3.8.2213362932.352617, while the user's original is 3.0.2118332464.140764.
+- Month-grid date taps now use the exact original URI form: `content://com.android.calendar/day-events-list/{selectedMillis}/`. A JVM regression test protects this URI builder.
+- Event-day lookup covers all 42 visible dates and treats both event startDay and endDay as inclusive, matching the original loader's range fill behavior.
+- CI validates packaging and JVM tests only; it does not verify runtime on physical Android 9–16 devices.
+- The byte comparison and external ROM object-name cross-check are documented in [M10 decoder research](M10_DECODER_RESEARCH.md). They do not decode M10 geometry, transforms, embedded textures, or restore the Rosie/Fusion runtime.
 
 ## Acceptance gates for a faithful port
 
