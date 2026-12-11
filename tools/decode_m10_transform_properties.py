@@ -57,7 +57,7 @@ BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension", "Ellipsis", "Mult
 VEC3 = {"Position", "Scale", "PivotPosition", "PivotScale", "Direction"}
 VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport", "ShadowColor", "WireframeColor", "Ambient", "Diffuse", "Specular", "Color"}
 VEC2 = {"Size", "ShadowDirection"}
-INT_PROPERTIES = {"HorzAlignment", "VertAlignment", "FontID", "FadingDirection", "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode", "PlaybackMode", "PlaybackState", "DepthSortLevel", "SoundClipID", "Mode", "Type"}
+INT_PROPERTIES = {"HorzAlignment", "VertAlignment", "FontID", "FadingDirection", "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode", "PlaybackMode", "PlaybackState", "DepthSortLevel", "SoundClipID", "Mode", "Type", "StringID"}
 
 def decode_value(name: str | None, raw: bytes):
     if name in ("Name", "String"):
