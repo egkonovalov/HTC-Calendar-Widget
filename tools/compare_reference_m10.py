@@ -49,7 +49,7 @@ def main() -> int:
     summary = f"Compared {len(FILES)} scene/sidecar files; exact matches={len(FILES)-len(mismatches)}, different={len(mismatches)}."
     print(summary)
     report.extend(["", summary, ""])
-    Path("docs/REFERENCE_M10_COMPARISON.md").write_text("\\n".join(report), encoding="utf-8")
+    Path("docs/REFERENCE_M10_COMPARISON.md").write_text("\n".join(report), encoding="utf-8")
     return 0
 
 if __name__ == "__main__":
