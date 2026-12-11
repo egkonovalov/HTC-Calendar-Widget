@@ -12,6 +12,8 @@ android {
         versionName '3.0-android9-16-r2'
     }
 
+    testOptions { unitTests.returnDefaultValues = true }
+
     // Include both legacy JAR (v1) and modern APK (v2) signatures.
     // Some OEM package installers reject APKs that carry only a v2 signature.
     signingConfigs {
