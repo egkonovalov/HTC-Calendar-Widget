@@ -56,13 +56,15 @@ def parse_records(data: bytes, start: int, end: int, depth: int = 0,
             "payload_hex": data[payload_start:payload_start + payload_size].hex(),
         }
         if flags == 1 and payload_size >= NODE_HEADER_SIZE:
+            trial_budget = [0]
             try:
                 children = parse_records(data, payload_start,
                                          payload_start + payload_size,
-                                         depth + 1, budget)
+                                         depth + 1, trial_budget)
             except M10Error:
                 children = None
             if children:
+                budget[0] += trial_budget[0]
                 node["children"] = children
         records.append(node)
         pos = next_pos
