@@ -20,8 +20,23 @@ LIBRARIES = [
         "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libmode10fx.so",
         "git_blob": "563a44628c34106f09cbc96f0716204ec2db46c3",
     },
+    {
+        "name": "liblz.so",
+        "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/liblz.so",
+        "git_blob": "a055064bfba080df85ce8e5f9c08363de9ee0957",
+    },
+    {
+        "name": "libutils.so",
+        "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libutils.so",
+        "git_blob": "fd86ff413a7779d3b903e331ea13aaac76b87015",
+    },
+    {
+        "name": "libcutils.so",
+        "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libcutils.so",
+        "git_blob": "d4274074fc0e7f3baf8655a3b70bc57d1a6e2b50",
+    },
 ]
-KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitmap|image|load|save|decode|encode|serializer|deserializer|font|inflate|deflate|zlib|fxscene|fxobject", re.I)
+KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitmap|image|load|save|decode|encode|serializer|deserializer|font|inflate|deflate|zlib|compress|compressor|lzo|lz4|snappy|fxscene|fxobject", re.I)
 TARGETS = [
     "_ZN6fusion12ClassFactory6CreateEj",
     "_ZN6fusion12ClassFactory7AddTypeEPNS_14ClassContainerE",
