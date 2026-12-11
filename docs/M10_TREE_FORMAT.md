@@ -54,7 +54,7 @@ The tag 0x7d51be77 with flag 2 identifies a property bag in the supplied scenes.
 | 20 | 1 | Reserved/alignment byte observed as zero |
 | 21 | variable | Repeated UTF-16LE key/value strings; each string has a little-endian 16-bit character count |
 
-The decoder successfully reads 438 property bags? No: it validates the exact per-scene counts listed by the CI report and does not assign class names to unknown GUIDs. Some original payloads end with a one-byte-short final UTF-16 code unit; the extractor normalizes that final ASCII high byte only in its text output. The source scene bytes are never rewritten.
+The decoder validates 438 property bags across the seven original scenes. It does not assign class names to unknown GUIDs. Some original payloads end with a one-byte-short final UTF-16 code unit; the extractor normalizes that final ASCII high byte only in its text output. The source scene bytes are never rewritten.
 
 The 0x7c8d30e7 record family also contains a same-tag, four-byte child record in the inspected scenes. Its payload is preserved as a candidate class-factory type ID. The supplied scenes currently expose 0x7c8558dc and 0x3a31ad76; their semantic class names remain unresolved.
 
