@@ -60,6 +60,8 @@ jobs:
           name: HTC-Calendar-mode10fx-native-runtime-report
           path: docs/MODE10FX_NATIVE_RUNTIME_REPORT.md
           if-no-files-found: error
+      - name: Install ARM disassembler
+        run: sudo apt-get update && sudo apt-get install -y binutils-arm-linux-gnueabi
       - name: Inspect HTC Sense mode10 core and Fusion libraries
         run: python3 tools/inspect_mode10_native_runtime.py
       - name: Upload mode10 core and Fusion static inventory
