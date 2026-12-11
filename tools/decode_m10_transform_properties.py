@@ -200,10 +200,10 @@ def inspect_scene(path: Path):
     image_references = []
     for match in IMAGE_STRING_RE.finditer(data):
         try:
-            image_name = match.group().decode("utf-16le").rstrip("\\x00").strip()
+            image_name = match.group().decode("utf-16le").rstrip("\x00").strip()
         except UnicodeDecodeError:
             continue
-        if not image_name.lower().endswith(IMAGE_EXTENSIONS) or "/" in image_name or "\\\\" in image_name:
+        if not image_name.lower().endswith(IMAGE_EXTENSIONS) or "/" in image_name or "\\" in image_name:
             continue
         containing = [node for node in all_nodes
                       if node["payload_start"] <= match.start() < node["payload_end"]]
