@@ -15,6 +15,16 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 - CI currently verifies Java unit tests and that an unsigned APK can be produced. It does not test installation or runtime behavior on Android 9–16 devices.
 - CI does not decode or render the M10 scenes.
 
+## Latest verified CI run
+
+- GitHub Actions run: [#331](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779025822)
+- Commit: `d35e78744ed05abb9975dd09e8a07b421e1991fe`
+- Result: all 14 build, analysis, test, verification, and upload steps completed successfully.
+- Unsigned prototype artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779025822/artifacts/16519119562)
+- SHA-256 of the uploaded artifact archive: `462e022260c18377b64d8c335107416d7276ad8aaf8f8aaca0d90eea29faf11b`
+- SHA-256 recorded for the APK itself: `92ccf170b9f8ce3011c2e3347f51fe8afca528193f986b44065e867afa098f8c`
+- The artifact name explicitly says `prototype-not-final`; this is not the faithful HTC port and has not been device-runtime tested.
+
 ## Acceptance gates for a faithful port
 
 A release may be called a faithful HTC port only after all of these are true:
