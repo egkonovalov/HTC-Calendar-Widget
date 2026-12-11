@@ -32,7 +32,7 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual((grid["columns"],grid["rows"],grid["cell_count"]),(7,6,42))
         self.assertEqual(grid["horizontal_spacing"],73)
         self.assertEqual(grid["vertical_spacing"],104)
-        self.assertEqual(len(grid["template_controls"]),2)
+        self.assertEqual(len(grid["template_controls"]),3)
         self.assertEqual(model["dynamic_image_stubs"],["dynamicimage_calendar_today"])
     def test_exports_all_scene_image_references_and_timeline_markers(self):
         scenes=self.make_scenes()
