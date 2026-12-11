@@ -23,3 +23,5 @@ jobs:
         with:
           name: HTC-Calendar-Widget-Classic
           path: app/build/outputs/apk/debug/app-debug.apk
+
+# Trigger isolated HTC artwork test build.
