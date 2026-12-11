@@ -22,7 +22,16 @@ PROPERTY_NAMES = [
     "FarClip", "Viewport", "Ambient", "Diffuse", "Specular", "SpotCutoff",
     "SpotExponent", "Direction", "ConstantAttenuation", "LinearAttenuation",
     "QuadraticAttenuation", "Mode", "Type", "Keyframes", "MaskVertices",
-    "MaskNormals", "MaskPlanes",
+    "MaskNormals", "MaskPlanes", "Magnitude", "BlurAmount", "Vertices",
+    "TextureCoords", "WireframeColor", "MaterialName", "Volume", "SoundClipID",
+    "Size", "HorzAlignment", "VertAlignment", "FontID", "LineHeight",
+    "Ellipsis", "FadingDirection", "FadingEdgeStrength", "Multiline",
+    "Shadow", "ShadowDirection", "ShadowDistance", "ShadowColor",
+    "ShadowOpacity", "StyleID", "LabelHeightMode", "MaxLineCount",
+    "LineHeightMode", "EnableBackGround", "TimelineInFrame",
+    "TimelineDuration", "PlaybackSpeed", "PlaybackMode", "FramesPerSecond",
+    "PlaybackState", "Dimensions", "Markers", "DepthTest", "DepthSort",
+    "DepthSortLevel", "Frozen",
 ]
 PROPERTY_ID_NAMES = {}
 
@@ -41,9 +50,11 @@ FLOAT_SCALARS = {
     "ConstantAttenuation", "LinearAttenuation", "QuadraticAttenuation",
 }
 INT_SCALARS = {"Layer", "LayerParent"}
-BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension"}
+BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension", "Ellipsis", "Multiline", "Shadow", "EnableBackGround", "DepthTest", "DepthSort", "Frozen", "Ortho"}
 VEC3 = {"Position", "Scale", "PivotPosition", "PivotScale", "Direction"}
-VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport"}
+VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport", "ShadowColor", "WireframeColor", "Ambient", "Diffuse", "Specular"}
+VEC2 = {"Size", "ShadowDirection"}
+INT_PROPERTIES = {"HorzAlignment", "VertAlignment", "FontID", "FadingDirection", "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode", "PlaybackMode", "PlaybackState", "DepthSortLevel", "SoundClipID", "Mode", "Type"}
 
 def decode_value(name: str | None, raw: bytes):
     if name == "Name":
@@ -53,11 +64,17 @@ def decode_value(name: str | None, raw: bytes):
             return {"raw_hex": raw.hex()}
     if name in BOOL_SCALARS and len(raw) == 1:
         return bool(raw[0])
+    if name in BOOL_SCALARS and len(raw) == 4:
+        return bool(struct.unpack("<I", raw)[0])
     if name in INT_SCALARS and len(raw) == 4:
+        return struct.unpack("<i", raw)[0]
+    if name in INT_PROPERTIES and len(raw) == 4:
         return struct.unpack("<i", raw)[0]
     if name in FLOAT_SCALARS and len(raw) == 4:
         value = struct.unpack("<f", raw)[0]
         return value if math.isfinite(value) else str(value)
+    if name in VEC2 and len(raw) == 8:
+        return list(struct.unpack("<2f", raw))
     if name in VEC3 and len(raw) == 12:
         return list(struct.unpack("<3f", raw))
     if name in VEC4 and len(raw) == 16:
