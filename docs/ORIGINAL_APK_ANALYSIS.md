@@ -38,7 +38,7 @@ The original `preview_calendar_4x4.png` confirms seven weekday columns and six v
 
 ## Reproducible extraction
 
-The repository now contains `tools/extract_original_htc_assets.py`. Run it from the repository root with the original APK path to copy the six original PNGs byte-for-byte into Android drawable resources and copy the four calendar plus agenda scene binaries and their sidecar resources into `docs/original-scenes/extracted/`. It intentionally preserves M10 binaries without pretending to decode them.
+The repository now contains `tools/extract_original_htc_assets.py`. Run it from the repository root with the original APK path to copy the six original PNGs byte-for-byte into Android drawable resources and copy the month, compact, agenda list, agenda header, and agenda row scene binaries plus their sidecar resources into `docs/original-scenes/extracted/`. It intentionally preserves M10 binaries without pretending to decode them.
 
 ## Additional scene-resource inspection (verified from this APK)
 
