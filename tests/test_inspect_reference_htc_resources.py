@@ -41,7 +41,9 @@ class ReferenceResourceTests(unittest.TestCase):
             archive.writestr("res/drawable/common_header.png", b"exact")
             archive.writestr("res/drawable/calendar_month_bg.xml", b"not-png")
         rows = module.related_asset_entries(output.getvalue())
-        self.assertEqual(rows, [("res/drawable/calendar_month_bg.png", 9)])
+        self.assertEqual(rows[0][0:2], ("res/drawable/calendar_month_bg.png", 9))
+        self.assertEqual(rows[0][2], module.hashlib.sha256(b"candidate").hexdigest())
+        self.assertEqual(rows[0][3], b"candidate")
 
     def test_does_not_match_partial_or_unrelated_names(self):
         output = io.BytesIO()
