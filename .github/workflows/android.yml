@@ -38,6 +38,14 @@ jobs:
           if-no-files-found: error
       - name: Inspect original HTC M10 scene structure
         run: python3 tools/inspect_m10_scenes.py original/htccalendarwidgets3d.apk
+      - name: Extract embedded M10 text and control inventory
+        run: python3 tools/extract_m10_string_inventory.py
+      - name: Upload M10 string inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-M10-string-inventory
+          path: docs/M10_STRING_INVENTORY.md
+          if-no-files-found: error
       - name: Compare original scenes with public Sense ROM dump
         run: python3 tools/compare_reference_m10.py
       - name: Inspect Sense mode10fx native runtime
