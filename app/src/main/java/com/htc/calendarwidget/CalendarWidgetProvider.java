@@ -26,7 +26,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   // Each date cell is an independent hit target, matching the original HTC grid behavior.
   for(int index=0;index<cells.size();index++){
    LocalDate date=cells.get(index).date;long millis=date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-   Intent openDay=new Intent(Intent.ACTION_VIEW,Uri.parse(CalendarDayUris.calendarTime(millis)));\n   if(openDay.resolveActivity(c.getPackageManager())==null)openDay.setData(Uri.parse(CalendarDayUris.dayEventsList(millis)));\n   openDay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   Intent openDay=new Intent(Intent.ACTION_VIEW,Uri.parse(CalendarDayUris.calendarTime(millis)));
+   if(openDay.resolveActivity(c.getPackageManager())==null)openDay.setData(Uri.parse(CalendarDayUris.dayEventsList(millis)));
+   openDay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
    PendingIntent dayIntent=PendingIntent.getActivity(c,id*100+index,openDay,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
    int viewId=c.getResources().getIdentifier("day_"+index,"id",c.getPackageName());
    if(viewId!=0)v.setOnClickPendingIntent(viewId,dayIntent);
