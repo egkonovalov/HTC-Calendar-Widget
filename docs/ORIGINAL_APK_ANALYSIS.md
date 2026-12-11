@@ -70,3 +70,21 @@ The repository now contains `tools/extract_original_htc_assets.py`. Run it from 
 2. Port the original state transitions and date/event logic to public Android APIs.
 3. Wire the original extracted images into the standard widget renderer without redrawing their appearance.
 4. Build and validate on API 28 and API 36. Device validation remains necessary.
+
+
+## Decoded month-scene geometry and runtime state (2026-12-11)
+
+The M10 property decoder now validates and extracts all 438 property bags in the seven supplied qHD scenes. All property IDs encountered in those scenes map to the known HTC property names; the transform report has no unmapped property IDs.
+
+For the original 4×4 month widget:
+
+- `Calendar_4x4_ListView.m10` defines the month header, calendar tear-off labels, header button/hitbox, seven weekday labels, month list and list-view hitbox.
+- `Calendar_4x4_ListItem.m10` contains 42 independent date-cell timelines and 380 named controls in total.
+- Date cells are spaced 73 units horizontally and 104 units vertically. The recovered cell hierarchy includes a normal date label, an alternate small date label used with lunar mode, a lunar label, a per-day button/hitbox, a today image and an event indicator image.
+- The normal date text uses the `Droid Sans24A` scene font identifier. The alternate date label uses `Droid Sans22A`; the lunar label uses `Droid Sans16A`.
+- The original DEX confirms that lunar mode changes each cell timeline to frame 10 and displays the alternate date and lunar text; non-lunar mode returns the timeline to frame 0 and displays the normal date label.
+- The original DEX separately controls the today image and event indicator. Today and event-day states are not the same: event markers use separate busy-today and busy-other-day drawables.
+
+The modern month layout has now been adjusted toward the decoded qHD geometry: a 34dp header, 16dp weekday strip, 12sp month/day typography, and 10dp event markers. The extracted original PNG assets remain unchanged. This is a measured layout reconstruction using decoded geometry, not execution of the original proprietary Fusion scene engine.
+
+Remaining work: decode the embedded image/texture resources and animation timelines, reproduce the original state transitions in the modern widget host, and validate the resulting widgets on Android 9–16 devices or emulators.
