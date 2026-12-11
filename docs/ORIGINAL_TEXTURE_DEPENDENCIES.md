@@ -26,6 +26,18 @@ The referenced resources are:
 
 The supplied APK does contain six other original raster resources (calendar icon, day focus/press/today plates, and green/grey event indicators). Those are extracted byte-for-byte by the existing asset pipeline and are not interchangeable with the 15 missing scene references.
 
+## Which scenes are blocked by each missing image family
+
+The latest scene-level inventory records the following exact references:
+
+- `Calendar_4x4_ListItem.m10`: `calendar_btn_focus.png` and `calendar_btn_press.png` occur 42 times each, and `common_divider_double.9.png` occurs 12 times. These are the critical repeated date-cell assets for the 4×4 month grid.
+- `Calendar_4x4_ListView.m10`: the calendar badge, tear-off header, common header/footer, header button states and panel gradient are referenced once each.
+- `Agenda_ListView.m10` and `Agenda_Header_ListItem.m10`: share the header, calendar badge and panel resources.
+- `Calendar_4x1.m10`: references `calendar_4x1_icon.png`, `common_panel.9.png` and `common_widget_btn_4x1_rest.png`. The latter candidate is used by the compact 4×1 scene, not by the 4×4 date grid.
+- `Agenda_ListView.m10`: references `scrollbar_handle_vertical.9.png` three times.
+
+This mapping matters: none of the four exact-basename candidates found in the public ROM scan supplies the two repeated `calendar_btn_focus/press` textures needed by the 4×4 date grid. The compact-widget button candidate must not be mistaken for the missing month-day button states.
+
 ## External HTC framework/Rosie/widget resource cross-check
 
 A pinned HTC Sensation reference ROM was scanned across 19 packages that can plausibly supply Fusion, framework, launcher, calendar or HTC widget artwork. Every package was downloaded from MiCode/patchrom_sensation commit `9ab16c8fad4a599ca4cd158b41cf1689762117a3` and verified against its Git blob SHA-1 and exact byte length before the ZIP entries were inspected. The packages include `com.htc.resources.apk`, `framework-res.apk`, `fusion.apk`, `Rosie.apk`, `SystemUI.apk`, the reference `htccalendarwidgets3d.apk`, `Calendar.apk`, and 12 other HTC 3D/widget APKs.
