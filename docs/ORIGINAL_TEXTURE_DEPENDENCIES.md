@@ -79,6 +79,16 @@ The other 11 referenced basenames remain unresolved after the 19-package scan:
 
 The full package verification and candidate inventory are generated in CI as `HTC-Calendar-reference-framework-resource-candidates`. None of the four candidates has been copied into `app/src/main/res` or `app/src/main/assets`: the public reference Calendar APK is version 3.8.2213362932.352617, while the supplied original is version 3.0.2118332464.140764, so byte identity with the user's Sense build is not established.
 
+## Rejected near-name substitutions
+
+Manual inspection of the older HTCStarShip resource set rules out several tempting filename substitutions:
+
+- `common_widget_btn_focus.png` and `common_widget_btn_press.png` are blue pill-shaped controls, not the dark calendar-day state plates used by the original month grid.
+- `common_panel_fullscreen_base.9.png` is a thin black 9-patch bar, and `common_panel_container_mask.9.png` is a white rounded mask; neither is a verified replacement for `common_panel.9.png`.
+- `common_divider_items.9.png` is not byte-identical to the referenced `common_divider_double.9.png` and is not substituted.
+
+These near-name files remain useful evidence for the resource naming family, but they are not copied into the app.
+
 ## Porting consequence
 
 These filenames are referenced by the original Fusion scene descriptions but are not embedded in the supplied Calendar APK. They are external HTC framework/Rosie resources or resources expected from the original Sense installation. The original APK alone therefore does not provide enough raster material to reproduce every scene pixel-for-pixel.
