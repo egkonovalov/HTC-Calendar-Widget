@@ -49,7 +49,7 @@ TARGETS = [
     "_ZN6fusion6mode1012PropertyList8RegisterEjPNS0_8PropertyE",
     "_ZN6fusion6mode1012PropertyList11GetPropertyEj",
     "_ZN6fusion6mode107Texture4LoadERNS0_12DeserializerE",
-    "_ZN6fusion6mode1012LoadLibrariesERNS0_12DeserializerEb",
+    "_ZN6fusion6mode1013LoadLibrariesERNS0_12DeserializerEb",
     "_ZN6fusion6mode1012LoadTimelineERNS0_12DeserializerEb",
     "_ZN6fusion6mode1012LoadTimelineERKNS_13StringEncodedINS_13UTF16EncodingEEEPN7android12AssetManagerEb",
     "_ZN6fusion6mode1013SaveLibrariesERKNS_13StringEncodedINS_13UTF16EncodingEEE",
@@ -143,6 +143,22 @@ def elf_sections(data: bytes):
                        address, offset, size))
     return result
 
+def extract_texture_format_tables(data: bytes, sections):
+    """Read the two 23-entry lookup tables referenced by the pinned libmode10.so."""
+    # The verified Thumb instructions at 0x70aba and 0x70ad2 use PC-relative
+    # table bases. These addresses are valid only for the SHA-pinned library.
+    bits_literal = struct.unpack("<I", read_vaddr(data, sections, 0x70ac0, 4))[0]
+    bytes_literal = struct.unpack("<I", read_vaddr(data, sections, 0x70ad8, 4))[0]
+    bits_base = (bits_literal + ((0x70aba + 4) & ~3)) & 0xffffffff
+    bytes_base = (bytes_literal + ((0x70ad2 + 4) & ~3)) & 0xffffffff
+    bits = struct.unpack("<23I", read_vaddr(data, sections, bits_base, 23 * 4))
+    byte_counts = struct.unpack("<23I", read_vaddr(data, sections, bytes_base, 23 * 4))
+    return [
+        f"| {index} | {bits[index]} | {byte_counts[index]} |"
+        for index in range(23)
+    ]
+
+
 def extract_registered_names(disassembly: str, data: bytes, sections):
     names = []
     ldr_pattern = re.compile(r"^\s*([0-9a-f]+):.*ldr\s+r0,\s*\[pc,\s*#\d+\]\s*@\s*\(([0-9a-f]+)", re.M)
@@ -181,8 +197,10 @@ def inspect(item: dict) -> list[str]:
         disassembly = []
         registered_names = []
         helper = ""
+        texture_format_table = []
         if item["name"] == "libmode10.so":
             sections = elf_sections(data)
+            texture_format_table = extract_texture_format_tables(data, sections)
             for symbol in TARGETS:
                 entry = next((line.split() for line in symbols.splitlines() if line.rstrip().endswith(symbol)), None)
                 if not entry or len(entry) < 8:
@@ -247,6 +265,11 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Registered M10 property names",
         "\n".join(f"{symbol}: {name}" for symbol, name in registered_names),
+        "",
+        "### Texture format lookup tables (enum indices; native enum names not yet recovered)",
+        "| Enum index | Bits per pixel | Bytes per pixel |",
+        "|---:|---:|---:|",
+        *texture_format_table,
         "",
         "### BuiltInFontFallbackPlan property-ID helper",
         helper.strip(),
