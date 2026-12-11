@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 import subprocess
+import struct
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -24,6 +25,7 @@ KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitma
 TARGETS = [
     "_ZN6fusion12ClassFactory6CreateEj",
     "_ZN6fusion12ClassFactory7AddTypeEPNS_14ClassContainerE",
+    "_ZN6fusion6mode104Node18RegisterPropertiesEv",
     "_ZN6fusion6mode1013TransformNode18RegisterPropertiesEv",
     "_ZN6fusion6mode106Camera18RegisterPropertiesEv",
     "_ZN6fusion6mode105Light18RegisterPropertiesEv",
@@ -58,6 +60,57 @@ def run(args: list[str], path: str) -> str:
     except FileNotFoundError:
         return "[tool unavailable: " + args[0] + "]"
 
+def disassemble(lib: Path, address: int, size: int) -> str:
+    command = ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
+               f"--start-address=0x{address:x}", f"--stop-address=0x{address + size:x}", str(lib)]
+    result = subprocess.run(command, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, check=False)
+    return result.stdout
+
+def read_vaddr(data: bytes, sections, address: int, count: int) -> bytes:
+    for name, base, offset, size in sections:
+        if base <= address and address + count <= base + size:
+            file_offset = offset + address - base
+            return data[file_offset:file_offset + count]
+    raise RuntimeError(f"virtual address 0x{address:x} is outside ELF sections")
+
+def elf_sections(data: bytes):
+    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+        raise RuntimeError("expected ELF32 little-endian library")
+    shoff = struct.unpack_from("<I", data, 32)[0]
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 46)
+    headers = [struct.unpack_from("<IIIIIIIIII", data, shoff + i * shentsize)
+               for i in range(shnum)]
+    names_header = headers[shstrndx]
+    names = data[names_header[4]:names_header[4] + names_header[5]]
+    result = []
+    for header in headers:
+        name_offset, _, _, address, offset, size = header[:6]
+        end = names.find(b"\\0", name_offset)
+        result.append((names[name_offset:end].decode("ascii", "replace"),
+                       address, offset, size))
+    return result
+
+def extract_registered_names(disassembly: str, data: bytes, sections):
+    names = []
+    ldr_pattern = re.compile(r"^\\s*([0-9a-f]+):.*ldr\\s+r0,\\s*\\[pc,\\s*#\\d+\\]\\s*@\\s*\\(([0-9a-f]+)", re.M)
+    for match in ldr_pattern.finditer(disassembly):
+        tail = disassembly[match.end():match.end() + 500]
+        length_match = re.search(r"^\\s*[0-9a-f]+:.*movs\\s+r1,\\s*#(\\d+)", tail, re.M)
+        add_match = re.search(r"^\\s*([0-9a-f]+):.*add\\s+r0,\\s*pc", tail, re.M)
+        if not length_match or not add_match:
+            continue
+        length = int(length_match.group(1))
+        literal_address = int(match.group(2), 16)
+        literal = struct.unpack("<I", read_vaddr(data, sections, literal_address, 4))[0]
+        add_address = int(add_match.group(1), 16)
+        string_address = (literal + add_address + 4) & 0xffffffff
+        raw = read_vaddr(data, sections, string_address, length)
+        value = raw.decode("ascii", "replace").rstrip("\\0")
+        if value and all(32 <= ord(ch) <= 126 for ch in value):
+            names.append(value)
+    return names
+
 def inspect(item: dict) -> list[str]:
     with urllib.request.urlopen(item["url"], timeout=90) as response:
         data = response.read()
@@ -74,7 +127,9 @@ def inspect(item: dict) -> list[str]:
         strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
                                  text=True, stdout=subprocess.PIPE, check=False).stdout
         disassembly = []
+        registered_names = []
         if item["name"] == "libmode10.so":
+            sections = elf_sections(data)
             for symbol in TARGETS:
                 entry = next((line.split() for line in symbols.splitlines() if line.rstrip().endswith(symbol)), None)
                 if not entry or len(entry) < 8:
