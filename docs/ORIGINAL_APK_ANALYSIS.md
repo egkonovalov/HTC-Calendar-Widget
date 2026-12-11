@@ -19,7 +19,7 @@ Version: `3.0.2118332464.140764`
 
 ## Original visual resources
 
-Extracted from the source APK, unchanged:
+Verified and extracted from the source APK, unchanged (the six PNGs are currently in the analysis workspace; their commit into Android resources is a later port step):
 - `icon.png` (72×72) — HTC calendar/tear-off icon.
 - `calendar_day_focus.png` (69×102).
 - `calendar_day_press.png` (69×102).
