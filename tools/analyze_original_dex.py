@@ -2,7 +2,7 @@
 """Extract class/method/dependency inventory from the original HTC Calendar DEX."""
 from pathlib import Path
 import sys
-from androguard.core.dex import DEX
+from androguard.core.dex import DEX\nfrom androguard.core.apk import APK
 
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "original/htccalendarwidgets3d.apk")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/ORIGINAL_DEX_ANALYSIS.md")
