@@ -48,6 +48,9 @@ FLOAT_SCALARS = {
     "InFrame", "Duration", "Opacity", "HorizontalFOV", "VerticalFOV",
     "NearClip", "FarClip", "SpotCutoff", "SpotExponent",
     "ConstantAttenuation", "LinearAttenuation", "QuadraticAttenuation",
+    "LineHeight", "FadingEdgeStrength", "ShadowDistance", "ShadowOpacity",
+    "Volume", "Magnitude", "BlurAmount", "TimelineInFrame", "TimelineDuration",
+    "PlaybackSpeed", "FramesPerSecond",
 }
 INT_SCALARS = {"Layer", "LayerParent"}
 BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension", "Ellipsis", "Multiline", "Shadow", "EnableBackGround", "DepthTest", "DepthSort", "Frozen", "Ortho"}
@@ -75,6 +78,8 @@ def decode_value(name: str | None, raw: bytes):
         return value if math.isfinite(value) else str(value)
     if name in VEC2 and len(raw) == 8:
         return list(struct.unpack("<2f", raw))
+    if name == "Dimensions" and len(raw) in (8, 12):
+        return list(struct.unpack("<" + ("2f" if len(raw) == 8 else "3f"), raw))
     if name in VEC3 and len(raw) == 12:
         return list(struct.unpack("<3f", raw))
     if name in VEC4 and len(raw) == 16:
