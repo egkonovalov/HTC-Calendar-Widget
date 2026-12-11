@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="1">JAN</string>
+  <string name="2">24</string>
+  <string name="3">Jan 2011</string>
+  <string name="4">SAT</string>
+  <string name="5">FRI</string>
+  <string name="6">THU</string>
+  <string name="7">WED</string>
+  <string name="8">TUE</string>
+  <string name="9">MON</string>
+  <string name="10">SUN</string>
+</resources>
