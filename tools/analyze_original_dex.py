@@ -1,15 +1,37 @@
 #!/usr/bin/env python3
-"""Extract class/method/dependency inventory from the original HTC Calendar DEX."""
+"""Extract class/method/dependency and manifest inventory from the original HTC Calendar APK."""
 from pathlib import Path
 import sys
-from androguard.core.dex import DEX\nfrom androguard.core.apk import APK
+import zipfile
+from androguard.core.dex import DEX
+from androguard.core.apk import APK
 
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "original/htccalendarwidgets3d.apk")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/ORIGINAL_DEX_ANALYSIS.md")
-import zipfile
+apk_obj = APK(str(apk))
+
+manifest = [
+    "## Manifest inventory",
+    "",
+    f"- Package: `{apk_obj.get_package()}`",
+    f"- Min SDK: `{apk_obj.get_min_sdk_version()}`",
+    f"- Target SDK: `{apk_obj.get_target_sdk_version()}`",
+    "",
+]
+for label, values in [
+    ("Permissions", apk_obj.get_permissions()),
+    ("Activities", apk_obj.get_activities()),
+    ("Receivers", apk_obj.get_receivers()),
+    ("Services", apk_obj.get_services()),
+    ("Providers", apk_obj.get_providers()),
+]:
+    manifest.append(f"### {label}")
+    manifest.extend(f"- `{value}`" for value in values)
+    manifest.append("")
+
+rows = []
 with zipfile.ZipFile(apk) as z:
     dex_names = sorted(n for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
-    rows = []
     for dex_name in dex_names:
         dex = DEX(z.read(dex_name))
         for cls in dex.get_classes():
@@ -25,13 +47,15 @@ with zipfile.ZipFile(apk) as z:
                             refs.add(output.strip())
                 methods.append((method.get_name(), method.get_descriptor(), sorted(refs)))
             rows.append((dex_name, cname, methods))
+
 lines = [
- "# Original HTC Calendar DEX inventory",
- "",
- "Generated from the supplied original APK with Androguard. This is a static inventory, not proof of runtime compatibility.",
- "",
- "## Classes and method references",
- ""
+    "# Original HTC Calendar DEX inventory",
+    "",
+    "Generated from the supplied original APK with Androguard. This is a static inventory, not proof of runtime compatibility.",
+    "",
+    *manifest,
+    "## Classes and method references",
+    "",
 ]
 for dex_name, cname, methods in rows:
     lines.append(f"### `{cname}` ({dex_name})")
