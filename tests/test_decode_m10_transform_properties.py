@@ -2,7 +2,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tools.decode_m10_transform_properties import inspect_scene, property_id, decode_value
+from tools.decode_m10_transform_properties import inspect_scene, property_id, decode_value, decode_markers
 
 class M10TransformDecodeTests(unittest.TestCase):
     def test_djb2_property_ids(self):
@@ -17,6 +17,24 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(decode_value("StringID", struct.pack("<i", 24)), 24)
         self.assertEqual(decode_value("Color", struct.pack("<4f", 0.5, 0.5, 0.5, 1.0)),
                          [0.5, 0.5, 0.5, 1.0])
+
+    def test_timeline_marker_records(self):
+        raw = bytearray(struct.pack("<I", 2))
+        raw.extend(struct.pack("<III", 0, 6, 3))
+        raw.extend("day".encode("utf-16le"))
+        raw.extend(struct.pack("<III", 9, 6, 9))
+        raw.extend("day_lunar".encode("utf-16le"))
+        self.assertEqual(decode_markers(bytes(raw)), [
+            {"frame": 0, "type": 6, "name": "day"},
+            {"frame": 9, "type": 6, "name": "day_lunar"},
+        ])
+        button = bytearray(struct.pack("<I", 2))
+        button.extend(struct.pack("<III", 10, 2, 10))
+        button.extend("up_to_down".encode("utf-16le"))
+        button.extend(struct.pack("<III", 20, 2, 10))
+        button.extend("down_to_up".encode("utf-16le"))
+        self.assertEqual([x["name"] for x in decode_markers(bytes(button))],
+                         ["up_to_down", "down_to_up"])
 
     def test_original_grid_cell_geometry(self):
         path = Path("app/src/main/assets/original-scenes/qhd/port/Calendar_4x4_ListItem.m10")
