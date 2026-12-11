@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Decode original HTC M10 node transforms using verified DJB2 property IDs."""
+from __future__ import annotations
+import argparse
+import json
+import math
+import struct
+from pathlib import Path
+
+from tools.extract_m10_control_hierarchy import (
+    PROPERTY_TAG, records, flatten, decode_property_bag
+)
+
+PROPERTY_NAMES = [
+    "Name", "Enabled", "InFrame", "Duration", "Layer", "LayerParent",
+    "Position", "Rotation", "Scale", "Opacity", "Visible", "Pivot",
+    "PivotPosition", "PivotRotation", "PivotScale", "TwoDimension",
+    "Highlight", "Ortho", "HorizontalFOV", "VerticalFOV", "NearClip",
+    "FarClip", "Viewport", "Ambient", "Diffuse", "Specular", "SpotCutoff",
+    "SpotExponent", "Direction", "ConstantAttenuation", "LinearAttenuation",
+    "QuadraticAttenuation", "Mode", "Type", "Keyframes", "MaskVertices",
+    "MaskNormals", "MaskPlanes",
+]
+PROPERTY_ID_NAMES = {}
+
+def property_id(name: str) -> int:
+    value = 5381
+    for byte in name.encode("ascii"):
+        value = ((value << 5) + value + byte) & 0xffffffff
+    return value & 0x7fffffff
+
+for name in PROPERTY_NAMES:
+    PROPERTY_ID_NAMES[property_id(name)] = name
+
+FLOAT_SCALARS = {
+    "InFrame", "Duration", "Opacity", "HorizontalFOV", "VerticalFOV",
+    "NearClip", "FarClip", "SpotCutoff", "SpotExponent",
+    "ConstantAttenuation", "LinearAttenuation", "QuadraticAttenuation",
+}
+INT_SCALARS = {"Layer", "LayerParent"}
+BOOL_SCALARS = {"Enabled", "Visible", "Pivot", "TwoDimension"}
+VEC3 = {"Position", "Scale", "PivotPosition", "PivotScale", "Direction"}
+VEC4 = {"Rotation", "PivotRotation", "Highlight", "Viewport"}
+
+def decode_value(name: str | None, raw: bytes):
+    if name == "Name":
+        try:
+            return raw.decode("utf-16le").rstrip("\x00")
+        except UnicodeDecodeError:
+            return {"raw_hex": raw.hex()}
+    if name in BOOL_SCALARS and len(raw) == 1:
+        return bool(raw[0])
+    if name in INT_SCALARS and len(raw) == 4:
+        return struct.unpack("<i", raw)[0]
+    if name in FLOAT_SCALARS and len(raw) == 4:
+        value = struct.unpack("<f", raw)[0]
+        return value if math.isfinite(value) else str(value)
+    if name in VEC3 and len(raw) == 12:
+        return list(struct.unpack("<3f", raw))
+    if name in VEC4 and len(raw) == 16:
+        return list(struct.unpack("<4f", raw))
+    if name == "Mode" and len(raw) == 4:
+        return struct.unpack("<I", raw)[0]
+    if name == "Type" and len(raw) == 4:
+        return struct.unpack("<I", raw)[0]
+    if len(raw) >= 2 and len(raw) % 2 == 0:
+        try:
+            value = raw.decode("utf-16le").rstrip("\x00")
+            if value and all(32 <= ord(ch) <= 126 or ch in "\t\n\r" for ch in value):
+                return value
+        except UnicodeDecodeError:
+            pass
+    return {"raw_hex": raw.hex(), "size": len(raw)}
+
+def read_property_entries(data: bytes, parent: dict):
+    values = {}
+    unknown = []
+    for node in parent["children"]:
+        if node["tag"] != 0x22c58b2a or node["flags"] != 1:
+            continue
+        children = node["children"]
+        id_node = next((x for x in children
+                        if x["tag"] == 0x7c898026 and x["flags"] == 2 and x["size"] == 4), None)
+        value_node = next((x for x in children
+                           if x["tag"] == 0x0e4a4722 and x["flags"] == 2), None)
+        if id_node is None or value_node is None:
+            continue
+        pid = struct.unpack_from("<I", data, id_node["payload_start"])[0]
+        raw = data[value_node["payload_start"]:value_node["payload_end"]]
+        name = PROPERTY_ID_NAMES.get(pid)
+        decoded = decode_value(name, raw)
+        entry = {"property_id": "0x%08x" % pid,
+                 "name": name or "unknown",
+                 "value": decoded,
+                 "raw_size": len(raw)}
+        if name is None:
+            unknown.append(entry)
+        else:
+            values[name] = decoded
+    return values, unknown
+
+def inspect_scene(path: Path):
+    data = path.read_bytes()
+    if len(data) < 16 or data[:4] != b"!01m":
+        raise ValueError(f"{path}: invalid M10 header")
+    version, root_word, root_tag = struct.unpack_from("<III", data, 4)
+    if version != 2 or (root_word >> 4) != len(data) - 16:
+        raise ValueError(f"{path}: invalid M10 version or root boundary")
+    tree = records(data, 16, len(data))
+    controls = []
+    unknown_ids = {}
+    for parent in flatten(tree):
+        bags = [node for node in parent["children"]
+                if node["tag"] == PROPERTY_TAG and node["flags"] == 2]
+        if not bags:
+            continue
+        for bag_node in bags:
+            bag = decode_property_bag(
+                data[bag_node["payload_start"]:bag_node["payload_end"]])
+            if bag is None:
+                continue
+            known, unknown = read_property_entries(data, parent)
+            for item in unknown:
+                unknown_ids[item["property_id"]] = unknown_ids.get(item["property_id"], 0) + 1
+            controls.append({
+                "control_name": bag["properties"].get("Control Name", ""),
+                "native_class": bag["native_class"],
+                "guid": bag["guid"],
+                "node_offset": "0x%x" % parent["offset"],
+                "node_tag": "0x%08x" % parent["tag"],
+                "scene_properties": bag["properties"],
+                "transform_properties": known,
+                "unknown_properties": unknown,
+            })
+    return {
+        "file": path.name,
+        "file_size": len(data),
+        "root_tag": "0x%08x" % root_tag,
+        "controls": controls,
+        "control_count": len(controls),
+        "unknown_property_ids": unknown_ids,
+    }
+
+def markdown(results):
+    lines = [
+        "# Original HTC M10 transform and property decode", "",
+        "Numeric property IDs are mapped using the verified HTC DJB2 hash: start at 5381, multiply by 33 and add each ASCII byte, then mask to 31 bits. The known names come from native Node, TransformNode, Camera, Light and Mask RegisterProperties routines. Float/vector values are decoded only when the property name and payload size agree; all other values retain raw bytes.", ""
+    ]
+    for result in results:
+        lines += [
+            f'## {result["file"]}', "",
+            f'- Bytes: {result["file_size"]}',
+            f'- Root tag: {result["root_tag"]}',
+            f'- Controls with property bags: {result["control_count"]}',
+            "",
+            "| Control | Native class | Position | Scale | Rotation | Opacity | Visible |",
+            "|---|---|---|---|---|---:|---|",
+        ]
+        for control in result["controls"]:
+            props = control["transform_properties"]
+            if not any(key in props for key in ("Position", "Scale", "Rotation")):
+                continue
+            lines.append(
+                f'| {control["control_name"]} | {control["native_class"]} | '
+                f'{props.get("Position", "")} | {props.get("Scale", "")} | '
+                f'{props.get("Rotation", "")} | {props.get("Opacity", "")} | '
+                f'{props.get("Visible", "")} |'
+            )
+        if result["unknown_property_ids"]:
+            lines += ["", "### Unmapped property IDs", "",
+                      "| ID | Occurrences |", "|---|---:|"]
+            for pid, count in sorted(result["unknown_property_ids"].items(),
+                                     key=lambda item: -item[1]):
+                lines.append(f"| {pid} | {count} |")
+        lines.append("")
+    return "\n".join(lines)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--json", type=Path)
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    paths = sorted(args.path.rglob("*.m10")) if args.path.is_dir() else [args.path]
+    if not paths:
+        raise SystemExit("no .m10 files found")
+    results = [inspect_scene(path) for path in paths]
+    report = markdown(results)
+    print(report)
+    if args.json:
+        args.json.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    if args.report:
+        args.report.write_text(report, encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
