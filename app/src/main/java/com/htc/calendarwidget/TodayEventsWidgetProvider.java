@@ -406,7 +406,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         paint.setColor(Color.BLACK);
         paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         paint.setTextSize(43);
-        canvas.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)), 57, 103, paint);
+        canvas.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)), 54, 98, paint);
         canvas.restore();
     }
 
