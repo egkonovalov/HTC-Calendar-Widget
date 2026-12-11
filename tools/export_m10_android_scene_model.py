@@ -92,7 +92,7 @@ def main():
     model = export_model(scenes)
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.json.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    args.json.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     grid = model["month_grid"]
     lines = [
         "# Original HTC month scene model", "",
@@ -113,7 +113,7 @@ def main():
     lines += ["", "## Header controls", "", "| Control | Class | Position | Size | Text | Font | Image stub |", "|---|---|---|---|---|---|---|"]
     for c in model["header_controls"]:
         lines.append(f'| {c["name"]} | {c["class"]} | {c["position"]} | {c["size"]} | {c["string"] or ""} | {c["font"] or ""} | {c["image_stub"] or ""} |')
-    args.report.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("Exported original HTC month scene: 42 cells, %d template controls, %d header controls" % (len(grid["template_controls"]), len(model["header_controls"])))
 
 if __name__ == "__main__":
