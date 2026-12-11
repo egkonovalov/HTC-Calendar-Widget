@@ -57,8 +57,10 @@ lines = [
     "## Classes and method references",
     "",
 ]
-for dex_name, cname, methods in rows:
+for dex_name, cname, superclass, interfaces, methods in rows:
     lines.append(f"### `{cname}` ({dex_name})")
+    lines.append(f"- Superclass: `{superclass}`")
+    lines.append(f"- Interfaces: `{interfaces}`")
     if not methods:
         lines.append("- No methods")
     for name, desc, refs in methods:
