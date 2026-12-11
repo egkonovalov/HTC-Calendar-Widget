@@ -11,6 +11,16 @@ from pathlib import Path
 URL = "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libmode10fx.so"
 EXPECTED_GIT_BLOB = "563a44628c34106f09cbc96f0716204ec2db46c3"
 KEYWORDS = re.compile(r"m10|mode10|scene|texture|control|resource|bitmap|image|load|save|decode|encode|font|xml|inflate|deflate|zlib|fxscene|fxobject", re.I)
+TARGETS = [
+    "_ZN6fusion2fx8controls8FxButton15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls14FxDynamicImage15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls10FxListItem15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls10FxListView15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls11FxTextLabel15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls20FxCellSceneContainer15GetTypeIdStaticEv",
+    "_ZN6fusion2fx9FxControl6OnLoadERKNS_3MapINS_13StringEncodedINS_13UTF16EncodingEEES6_EE",
+    "_ZN6fusion2fx18ControlInformation4LoadERNS_12MemoryStreamEPNS_6mode104NodeE",
+]
 
 def run(args: list[str], path: str) -> str:
     try:
