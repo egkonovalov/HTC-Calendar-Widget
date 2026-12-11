@@ -17,14 +17,19 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 
 ## Latest verified CI run
 
-- GitHub Actions run: [#335](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834)
-- Commit: `a6f36d5c3ac26eacb5bfb48c2fdffdf273b160af`
-- Result: all 18 job steps completed successfully, including original asset/scene extraction, preview artifact upload, DEX analysis, JVM tests, unsigned APK build, and artifact upload.
-- Original visual reference previews: [HTC-Calendar-original-visual-reference-previews](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834/artifacts/16518629398)
-- Unsigned prototype APK artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48779444834)
-- Preview archive SHA-256: `e115eda4e43c5bc1f5375a4d118a5f03c1dbe269dcae1170e4a8536b92025b24`
-- The prototype APK remains explicitly labelled `prototype-not-final`; it is not the faithful HTC port and has not been device-runtime tested.
-- The preview observations and a comparison against the prototype's canvas geometry are recorded in [ORIGINAL_PREVIEW_REFERENCE.md](ORIGINAL_PREVIEW_REFERENCE.md).
+- GitHub Actions run: [#353](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48783756641)
+- Commit: `851d6d75c0078b57a864f81f8198636e05fe8e64`
+- Result: all 19 job steps completed successfully, including original asset/scene extraction, DEX analysis and trace, JVM tests, unsigned APK build, checksum, and artifact uploads.
+- Unsigned APK artifact: [HTC-Calendar-Android-9-16-prototype-not-final](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48783756641/artifacts/16521878421)
+- The artifact is still a prototype, not the faithful HTC port. CI verifies packaging and JVM tests, not runtime on physical Android 9–16 devices.
+- Recent functional changes in this prototype:
+  - 42 independent date-cell hit targets over the six-by-seven month grid.
+  - Date taps launch the system calendar at the selected date.
+  - Event-day lookup now covers the complete 42-day visible grid, including adjacent-month dates, rather than only the current month.
+  - The app launcher exposes the calendar permission onboarding activity.
+  - Navigation hit zones were reduced to avoid covering the first row of dates.
+- The expanded DEX trace now includes the original `CalendarConstants.parseUri(...)` and `GridItemClickListener.onMessageReceived(...)` implementations. The original day-list URI is `content://com.android.calendar/day-events-list/{millis}/`; the original click path also has a mode/size-dependent branch that updates the selected date within the widget instead of launching that URI.
+- These findings improve the modern replacement's behavior but do not decode the proprietary M10 scene hierarchy or restore the Rosie/Fusion host runtime.
 
 ## Acceptance gates for a faithful port
 
