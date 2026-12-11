@@ -9,7 +9,7 @@ import java.util.HashSet;
 import org.junit.Test;
 
 public class OriginalMonthGridTest {
-    @Test public void originalHtcDateTapUsesDayEventsListUri() {
+    @Test public void modernCalendarDateTapUsesCalendarContractTimeUri() {\n        assertEquals("content://com.android.calendar/time/1781136000000",\n                CalendarDayUris.calendarTime(1781136000000L));\n    }\n\n    @Test public void originalHtcDateTapUsesDayEventsListUri() {
         assertEquals("content://com.android.calendar/day-events-list/1781136000000/",
                 CalendarDayUris.dayEventsList(1781136000000L));
     }
