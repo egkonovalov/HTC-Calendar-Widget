@@ -15,7 +15,7 @@ Verified DEX references include:
 - HTC widget controls: `HtcListView`, `HtcAdapterView`, `SimpleHtcListItemSeparable`
 - HTC calendar utilities: `HtcCalendar`, `FacebookUtils`, `HtcSkinUtil`, `UrlDrawable`
 
-The original `MonthViewWidget`, `AgendaWidget`, and `AgendaListWidget` constructors call `Widget$Base.<init>()`. These are not standard Android APIs and are not bundled as ordinary app classes in the APK.
+The original `MonthViewWidget`, `AgendaWidget`, and `AgendaListWidget` constructors call `Widget$Base.<init>()`. These are not standard Android APIs and are not bundled as ordinary app classes in the APK. The original manifest also has no standard `AppWidgetProvider` or content provider declaration: Androguard reports only the calendar-management activity and `WidgetReceiver` receiver. This is a Rosie-hosted widget package, not a standalone Android App Widget package that a generic launcher can host unchanged.
 
 ## Android API incompatibilities confirmed in the original bytecode
 
