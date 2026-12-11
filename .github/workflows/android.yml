@@ -32,6 +32,10 @@ jobs:
         run: |
           python3 tools/parse_m10_r10_resources.py app/src/main/assets/original-scenes
           python3 -m unittest tests/test_parse_m10_r10_resources.py
+      - name: Correlate original M10 text controls with R10 resources
+        run: |
+          python3 tools/correlate_m10_r10_text.py app/src/main/assets/original-scenes
+          python3 -m unittest tests/test_correlate_m10_r10_text.py
       - name: Extract referenced original HTC scene textures from source APK
         run: python3 tools/extract_m10_texture_references.py original/htccalendarwidgets3d.apk
       - name: Cross-check scene textures against pinned HTC Sense ROM packages
