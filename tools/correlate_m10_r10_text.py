@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Correlate decoded M10 text-control StringID properties with companion R10 values."""
 from __future__ import annotations
-import argparse, json
+import argparse, json, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.decode_m10_transform_properties import inspect_scene
 from tools.parse_m10_r10_resources import parse_r10
 
