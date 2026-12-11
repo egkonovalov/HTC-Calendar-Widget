@@ -1,0 +1,127 @@
+package com.htc.calendarwidget;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+
+import java.util.List;
+
+/**
+ * Portable raster renderer for the original HTC 4x4 month scene.
+ *
+ * The 505x624 logical grid and 42 cell centres come from the extracted M10
+ * scene model. Artwork embedded in the source APK is loaded byte-for-byte;
+ * only the unavailable Sense framework panel/divider textures are recreated
+ * as simple gradients and hairlines.
+ */
+public final class OriginalMonthSceneRenderer {
+    public static final int WIDTH = 505;
+    public static final int HEIGHT = 624;
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+    public Bitmap render(Context context, List<OriginalMonthGrid.DayCell> cells) {
+        if (cells == null || cells.size() != OriginalMonthGrid.CELL_COUNT) {
+            throw new IllegalArgumentException("The original HTC scene requires 42 date cells");
+        }
+
+        Bitmap bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        drawCellSurface(canvas);
+        drawDateLayers(context, canvas, cells);
+        drawSceneDividers(canvas);
+        return bitmap;
+    }
+
+    private void drawCellSurface(Canvas canvas) {
+        paint.setShader(new LinearGradient(0, 0, 0, HEIGHT,
+                new int[]{0xFF303030, 0xFF1A1A1A, 0xFF050505},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, WIDTH, HEIGHT, paint);
+        paint.setShader(null);
+    }
+
+    private void drawDateLayers(Context context, Canvas canvas,
+                                List<OriginalMonthGrid.DayCell> cells) {
+        Bitmap todayPlate = decode(context, R.drawable.htc_calendar_today);
+        Bitmap eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
+        Bitmap eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
+
+        paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(24f);
+        paint.setShadowLayer(1.5f, 0f, 1f, 0xAA000000);
+
+        for (OriginalMonthGrid.DayCell day : cells) {
+            float cx = OriginalMonthSceneGeometry.centerX(day.column);
+            float cy = OriginalMonthSceneGeometry.centerY(day.row);
+
+            if (day.today && todayPlate != null) {
+                drawCentered(canvas, todayPlate, cx, cy, 69f, 102f);
+            }
+
+            paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
+            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 8f, paint);
+
+            if (day.hasEvents) {
+                Bitmap marker = day.today ? eventGreen : eventGrey;
+                if (marker != null) {
+                    RectF target = new RectF(cx + 20f, cy - 50f, cx + 36f, cy - 34f);
+                    canvas.drawBitmap(marker, null, target, paint);
+                }
+            }
+        }
+        paint.clearShadowLayer();
+    }
+
+    private void drawSceneDividers(Canvas canvas) {
+        paint.setShader(null);
+        paint.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
+        paint.setStrokeWidth(1f);
+        paint.setColor(0x665F5F5F);
+
+        for (int col = 0; col <= OriginalMonthSceneGeometry.COLUMNS; col++) {
+            float x = col * OriginalMonthSceneGeometry.COLUMN_PITCH;
+            if (col == OriginalMonthSceneGeometry.COLUMNS) x = WIDTH - 0.5f;
+            canvas.drawLine(x, 0, x, HEIGHT, paint);
+        }
+        for (int row = 0; row <= OriginalMonthSceneGeometry.ROWS; row++) {
+            float y = row * OriginalMonthSceneGeometry.ROW_PITCH;
+            if (row == OriginalMonthSceneGeometry.ROWS) y = HEIGHT - 0.5f;
+            canvas.drawLine(0, y, WIDTH, y, paint);
+        }
+        paint.setColor(0xFF090909);
+        paint.setStrokeWidth(1f);
+        for (int col = 1; col < OriginalMonthSceneGeometry.COLUMNS; col++) {
+            float x = col * OriginalMonthSceneGeometry.COLUMN_PITCH;
+            canvas.drawLine(x + 1f, 0, x + 1f, HEIGHT, paint);
+        }
+        for (int row = 1; row < OriginalMonthSceneGeometry.ROWS; row++) {
+            float y = row * OriginalMonthSceneGeometry.ROW_PITCH;
+            canvas.drawLine(0, y + 1f, WIDTH, y + 1f, paint);
+        }
+    }
+
+    private static Bitmap decode(Context context, int resource) {
+        try {
+            return BitmapFactory.decodeResource(context.getResources(), resource);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static void drawCentered(Canvas canvas, Bitmap bitmap,
+                                     float cx, float cy, float width, float height) {
+        RectF target = new RectF(cx - width / 2f, cy - height / 2f,
+                cx + width / 2f, cy + height / 2f);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(bitmap, null, target, p);
+    }
+}
