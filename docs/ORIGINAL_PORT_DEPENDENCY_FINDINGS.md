@@ -88,3 +88,17 @@ A modern Android implementation should therefore separate these responsibilities
 4. A scene-equivalent layout assembled from verified original M10 geometry/assets, rather than guessed coordinates.
 
 The DEX inventory establishes these roles and method boundaries, but does not expose the full original scene object names, coordinates, animation keyframes or texture decoder. Those remain open reverse-engineering tasks.
+
+
+## Month data and event-day loading details
+
+A closer pass over the generated DEX reference inventory establishes the original asynchronous data path:
+
+- `EventLoader` owns a `LinkedBlockingQueue`, a dedicated `LoaderThread`, a `ContentResolver`, a UI `Handler`, and a monotonically increasing sequence number. It accepts separate background requests for event-day flags and full event lists.
+- `LoadEventDaysRequest` carries `startDay`, `numDays`, a caller-provided boolean array, and a UI callback. Its worker queries the removed `Calendar$EventDays` API, reads cursor columns, fills the day-flag array, closes the cursor, then posts the callback through the UI handler.
+- The month widget stores both `eventDay` and `mEventDays` boolean arrays, plus separate event data structures such as `mEvents`, `mAllDayCounts`, `mBusyBits`, and `mRawBusyBits`. The day marker is therefore not simply a count of already-rendered agenda rows.
+- The calendar-management adapter also uses the legacy `Calendar$Calendars.CONTENT_URI` path and batch provider updates when saving selected calendars. A faithful port must migrate calendar selection persistence as well as the month grid query; changing only the event-day query would leave the calendar-management screen incomplete.
+
+### Modern replacement boundaries
+
+The safest replacement is a repository layer backed by supported `CalendarContract` URIs and explicit permission handling, with two distinct asynchronous operations: (1) query events in a visible month range and reduce them to a boolean day-marker array, and (2) query event details for agenda views. Calendar visibility/selection must be persisted against the modern calendar provider's supported columns and reloaded before rendering. Worker completion must be discarded when its request sequence is stale, then delivered on the main thread. These are migration requirements inferred from the original request fields and queue/handler references; exact query projections, sort order, and cancellation behavior still require instruction-level disassembly.
