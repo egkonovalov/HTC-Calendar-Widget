@@ -40,6 +40,14 @@ jobs:
         run: python3 tools/inspect_m10_scenes.py original/htccalendarwidgets3d.apk
       - name: Compare original scenes with public Sense ROM dump
         run: python3 tools/compare_reference_m10.py
+      - name: Inspect Sense mode10fx native runtime
+        run: python3 tools/inspect_mode10fx_runtime.py
+      - name: Upload mode10fx static inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-mode10fx-native-runtime-report
+          path: docs/MODE10FX_NATIVE_RUNTIME_REPORT.md
+          if-no-files-found: error
       - name: Upload HTC scene comparison report
         uses: actions/upload-artifact@v4
         with:
