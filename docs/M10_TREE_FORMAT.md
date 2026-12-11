@@ -92,6 +92,39 @@ The native property-registration routines in libmode10.so expose these names:
 
 These names were extracted from the original native RegisterProperties routines. The corresponding numeric property IDs and serialized value encodings still need to be mapped before scene transforms can be reconstructed.
 
+
+## Numeric scene-property records and transforms
+
+The native PropertyList loader reads each property ID and resolves it through PropertyList::GetProperty. In the supplied scenes, a property entry is represented by a 0x22c58b2a structural record containing:
+- a 0x7c898026 flag-2 child with the 32-bit property ID;
+- a 0x0e4a4722 flag-2 child with the serialized value bytes.
+
+The property IDs match the HTC DJB2 string hash: initialize to 5381, then for each ASCII byte compute (hash * 33 + byte) modulo 2^32, and finally mask with 0x7fffffff. The mapping was checked against the native RegisterProperties names and the numeric IDs found in the original scenes.
+
+| Property | ID |
+|---|---|
+| Name | 0x7c898026 |
+| Enabled | 0x4adc5170 |
+| InFrame | 0x7ce54727 |
+| Duration | 0x7c9663eb |
+| Layer | 0x0d958762 |
+| LayerParent | 0x58e2438c |
+| Position | 0x44b4de9a |
+| Rotation | 0x1efcecf5 |
+| Scale | 0x0e14e66d |
+| Opacity | 0x514d83de |
+| Visible | 0x5d19f533 |
+| Pivot | 0x0de240f7 |
+| PivotPosition | 0x1934dc8c |
+| PivotRotation | 0x737ceae7 |
+| PivotScale | 0x1b8a599f |
+| TwoDimension | 0x39653585 |
+| Highlight | 0x0f41447d |
+
+The transform decoder now reads these values from all seven scenes. In the original 4x4 month list-item scene, it recovers all 42 date-cell controls, their local positions, scale, rotation, opacity, and visibility. Example local positions include Calendar_Item_01 at (36.5, 52, 0), Calendar_Item_02 at (109.5, 52, 0), and Calendar_Item_08 at (36.5, 156, 0). Child text, indicator, button, and hitbox controls also carry their own local transforms.
+
+These are local node coordinates. Parent transforms still need to be composed before treating them as final screen coordinates.
+
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
@@ -105,4 +138,4 @@ These names were extracted from the original native RegisterProperties routines.
 
 This is a partial semantic decoder, not yet an M10 editor or renderer. The main Fusion control GUIDs are mapped, but most numeric property tags, internal class-factory IDs, transforms, geometry, animation curves, and proprietary texture/image payloads remain unresolved. The reference-ROM native libraries are used only for static reverse engineering and are not bundled into the modern Android APK.
 
-The next required steps are to map the remaining class/property IDs, decode scene transforms and texture payloads, and connect the recovered hierarchy to the Android widget rendering and interaction layer.
+The next required steps are to map remaining property IDs and value encodings, compose the recovered local transforms, decode texture payloads and animation timelines, and connect the scene hierarchy to the Android widget rendering and interaction layer.
