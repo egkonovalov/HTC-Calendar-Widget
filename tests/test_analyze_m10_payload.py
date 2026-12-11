@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import importlib.util
 import struct
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,9 +42,10 @@ class PayloadAnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sample = Path(tmp) / "bad.m10"
             sample.write_bytes(b"NOPE" + struct.pack("<II", 2, 0) + b"")
-            ok, message = MODULE.inspect(sample)
-            self.assertFalse(ok)
-            self.assertIn("unexpected magic", message)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                MODULE.inspect(sample)
+            self.assertIn("header=unrecognized", output.getvalue())
 
 
 if __name__ == "__main__":
