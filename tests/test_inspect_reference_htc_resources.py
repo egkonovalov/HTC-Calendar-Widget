@@ -34,6 +34,15 @@ class ReferenceResourceTests(unittest.TestCase):
         self.assertEqual(found["common_panel_gradient.png"]["path"],
                          "res/drawable-land-hdpi/common_panel_gradient.png")
 
+    def test_lists_related_names_without_promoting_them_to_exact_matches(self):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as archive:
+            archive.writestr("res/drawable/calendar_month_bg.png", b"candidate")
+            archive.writestr("res/drawable/common_header.png", b"exact")
+            archive.writestr("res/drawable/calendar_month_bg.xml", b"not-png")
+        rows = module.related_asset_entries(output.getvalue())
+        self.assertEqual(rows, [("res/drawable/calendar_month_bg.png", 9)])
+
     def test_does_not_match_partial_or_unrelated_names(self):
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w") as archive:
