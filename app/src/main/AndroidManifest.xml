@@ -3,7 +3,7 @@
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="HTC Calendar Widget"
+        android:label="HTC Calendar Widget — HTC icon test"
         android:icon="@android:drawable/ic_menu_my_calendar">
         <activity android:name=".EventPermissionActivity" android:exported="false"/>
         <!-- Классический календарь первым в списке провайдеров. -->
