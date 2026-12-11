@@ -88,6 +88,13 @@ def run(args: list[str], path: str) -> str:
     except FileNotFoundError:
         return "[tool unavailable: " + args[0] + "]"
 
+def disassemble_auto(lib: Path, address: int, size: int) -> str:
+    command = ["arm-linux-gnueabi-objdump", "-d", "-C",
+               f"--start-address=0x{address:x}", f"--stop-address=0x{address + size:x}", str(lib)]
+    result = subprocess.run(command, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, check=False)
+    return result.stdout
+
 def disassemble(lib: Path, address: int, size: int) -> str:
     command = ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
                f"--start-address=0x{address:x}", f"--stop-address=0x{address + size:x}", str(lib)]
@@ -172,6 +179,21 @@ def inspect(item: dict) -> list[str]:
                     registered_names.extend((symbol, name)
                                              for name in extract_registered_names(result, data, sections))
             helper = disassemble(lib, 0x416e0, 0x80)
+        if item["name"] == "liblz.so":
+            for symbol in [
+                "_ZN14DataCompressor10DecompressEPKhjRPhRj",
+                "_ZN14DataCompressor8CompressEPKhjRPhRjNS_8StrategyE",
+                "fastlz_decompress",
+                "fastlz_compress_level",
+            ]:
+                entry = next((line.split() for line in symbols.splitlines() if line.rstrip().endswith(symbol)), None)
+                if not entry or len(entry) < 8:
+                    disassembly.append("### " + symbol + "\n[exported symbol not found]")
+                    continue
+                address = int(entry[1], 16) & ~1
+                size = int(entry[2], 10)
+                result = disassemble_auto(lib, address, size)
+                disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.strip())
             already_inspected = set(TARGETS)
             for line in symbols.splitlines():
                 if "RegisterPropertiesEv" not in line or "GLOBAL" not in line:
