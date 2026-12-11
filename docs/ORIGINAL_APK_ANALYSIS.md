@@ -88,3 +88,18 @@ For the original 4×4 month widget:
 The modern month layout has now been adjusted toward the decoded qHD geometry: a 34dp header, 16dp weekday strip, 12sp month/day typography, and 10dp event markers. The extracted original PNG assets remain unchanged. This is a measured layout reconstruction using decoded geometry, not execution of the original proprietary Fusion scene engine.
 
 Remaining work: decode the embedded image/texture resources and animation timelines, reproduce the original state transitions in the modern widget host, and validate the resulting widgets on Android 9–16 devices or emulators.
+
+
+## Original M10 timeline markers (2026-12-11)
+
+The transform decoder now parses the length-prefixed UTF-16 marker records in the M10 `Markers` property. This exposes named animation/state transitions and their frame positions, while leaving keyframe curves and interpolation data untouched.
+
+Confirmed marker examples across the seven scenes:
+
+- The month date-label timeline has `day` at frame 0 and `day_lunar` at frame 9. This matches the original DEX behavior: normal date text at frame 0; alternate date/lunar text when the timeline is moved to frame 10.
+- The per-cell date button has `up_to_down` and `down_to_up` markers at frames 10 and 20.
+- The month today/event image timelines use the states `unloaded_intro`, `unloaded_to_loading`, `loading_loop`, `loading_to_loaded`, `loading_to_failed`, and `failed_to_loading` at frames 0–50.
+- The month list-view header has `intro_to_up`, `up_to_down` and `down_to_up` markers; its page timeline distinguishes `empty_page` from `main_page`.
+- List-item animation markers include `intro_animation`, `outro_animation`, `idle_state`, `refresh_in`, `refresh_out`, `highlight_in` and `highlight_out`.
+
+These are confirmed marker labels and frame indices from the original M10 property payloads. They do not reveal the complete keyframe curves, easing/interpolation, texture sequences, or how Fusion drives those timelines at runtime.
