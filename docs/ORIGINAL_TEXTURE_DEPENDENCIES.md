@@ -46,6 +46,8 @@ The M10 scene inventory instead names `calendar_btn_focus.png` and `calendar_btn
 
 The public reference ROM also contains `calendar_day_focus.png` and `calendar_day_press.png` under those alternate names. Their byte hashes are included in the related-image evidence artifact for direct comparison with the source APK.
 
+The source APK also contains `res/drawable-hdpi/icon.png` (72×72), extracted as `htc_calendar_icon.png` and already used by the compatibility widget for the tear-off badge. It is a plausible visual alias for the M10 names `calendar_calendar_icon.png` and/or `calendar_4x1_icon.png`, but those name mappings have not been proven from the original Fusion resource table.
+
 ## External HTC framework/Rosie/widget resource cross-check
 
 A pinned HTC Sensation reference ROM was scanned across 19 packages that can plausibly supply Fusion, framework, launcher, calendar or HTC widget artwork. Every package was downloaded from MiCode/patchrom_sensation commit `9ab16c8fad4a599ca4cd158b41cf1689762117a3` and verified against its Git blob SHA-1 and exact byte length before the ZIP entries were inspected. The packages include `com.htc.resources.apk`, `framework-res.apk`, `fusion.apk`, `Rosie.apk`, `SystemUI.apk`, the reference `htccalendarwidgets3d.apk`, `Calendar.apk`, and 12 other HTC 3D/widget APKs.
