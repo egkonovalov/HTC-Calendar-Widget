@@ -121,9 +121,9 @@ The property IDs match the HTC DJB2 string hash: initialize to 5381, then for ea
 | TwoDimension | 0x39653585 |
 | Highlight | 0x0f41447d |
 
-The transform decoder now reads these values from all seven scenes. In the original 4x4 month list-item scene, it recovers all 42 date-cell controls, their local positions, scale, rotation, opacity, and visibility. Example local positions include Calendar_Item_01 at (36.5, 52, 0), Calendar_Item_02 at (109.5, 52, 0), and Calendar_Item_08 at (36.5, 156, 0). Child text, indicator, button, and hitbox controls also carry their own local transforms.
+The transform decoder now reads these values from all seven scenes. In the original 4x4 month list-item scene, it recovers all 42 date-cell controls, their local positions, scale, rotation, opacity, and visibility. Example local positions include Calendar_Item_01 at (36.5, 52, 0), Calendar_Item_02 at (109.5, 52, 0), and Calendar_Item_08 at (36.5, 156, 0). Child text, indicator, button, and hitbox controls also carry their own local transforms. The transform report additionally normalizes children of each Calendar_Item_XX against the first cell's template anchor. For example, the second cell's main day label resolves to (109.5, 58.5, 0), its hitbox to (73, 0, 0), and its event indicator to approximately (131.947, 13.056, 0). This repeated-template normalization matches the original seven-column cell layout in the extracted preview.
 
-These are local node coordinates. Parent transforms still need to be composed before treating them as final screen coordinates.
+These are reconstructed cell-effective positions, not a complete world-transform calculation for every M10 node. Other ancestor transforms, rotations, and animation tracks still need to be composed and validated against the native runtime.
 
 ## What the current decoder establishes
 
