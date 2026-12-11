@@ -39,15 +39,19 @@ def main() -> int:
       'R10 sidecars are UTF-8 XML resource tables, not image payload containers. Resource IDs and values are retained exactly; strings are not assumed to be localized runtime translations.', '',
       '| Sidecar | SHA-256 | String resources |', '|---|---|---:|']
     for result in results:
-        lines.append(f'| {result[\"file\"]} | {result[\"sha256\"]} | {result[\"resource_count\"]} |')
+        filename = result["file"]
+        digest = result["sha256"]
+        count = result["resource_count"]
+        lines.append(f'| {filename} | {digest} | {count} |')
         if result['strings']:
-            lines += ['', f'## {result[\"file\"]}', '', '| Resource ID | Value |', '|---:|---|']
+            lines += ['', f'## {filename}', '', '| Resource ID | Value |', '|---:|---|']
             for key, value in result['strings'].items():
                 escaped = value.replace('|', '\\|')
                 lines.append(f'| {key} | {escaped} |')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print(f'R10 sidecars parsed={len(results)} string_resources={sum(x[\"resource_count\"] for x in results)}')
+    total_strings = sum(item["resource_count"] for item in results)
+    print(f'R10 sidecars parsed={len(results)} string_resources={total_strings}')
     return 0
 
 if __name__ == '__main__': raise SystemExit(main())
