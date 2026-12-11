@@ -50,8 +50,13 @@ class M10TransformDecodeTests(unittest.TestCase):
             self.skipTest("original scenes are extracted by CI before tests")
         scenes = sorted(root.rglob("*.m10"))
         self.assertEqual(len(scenes), 7)
-        total = sum(inspect_scene(path)["control_count"] for path in scenes)
+        decoded = [inspect_scene(path) for path in scenes]
+        total = sum(item["control_count"] for item in decoded)
         self.assertEqual(total, 438)
+        self.assertEqual(
+            {key for item in decoded for key in item["unknown_property_ids"]},
+            set(),
+        )
 
 if __name__ == "__main__":
     unittest.main()
