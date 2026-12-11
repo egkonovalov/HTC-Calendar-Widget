@@ -9,6 +9,19 @@ from pathlib import Path
 
 PROPERTY_TAG = 0x7d51be77
 FACTORY_NODE_TAG = 0x7c8d30e7
+NATIVE_TYPE_NAMES = {
+    "9bced7f9-c2a9-45ea-a279-26e419262303": "FxTextLabel",
+    "1e7e16dc-e2f9-4187-a95c-cb51866c53d4": "FxButton",
+    "8d3cc306-b12e-40eb-a3e7-5c9c72d37bbf": "FxDynamicImage",
+    "f96b71bb-c565-49e7-acad-ed32b6bad46c": "FxSizeBasedListItem",
+    "d6efa15d-b529-4539-b8e9-a01b2e4ab6c2": "FxSizeBasedListView",
+    "986ec30e-afba-4d18-9b62-5dea9aab18b9": "FxTimeBasedListView",
+    "e9a41938-aa62-46aa-ae31-8126c76d3279": "FxTimeBasedListItem",
+    "2ea04a69-b2bf-4fe9-bf25-7c5244bcf664": "FxProgressBar",
+    "04e4b2cc-3584-4a7a-8dca-e596542aec62": "FxHitbox",
+    "8717b6db-0598-42e7-89c8-83eb97e3603d": "FxTimelineControl",
+    "add8a1cd-7fc5-4e90-a40f-708e3dffdaa2": "ListItemAnimations",
+}
 
 class DecodeError(ValueError):
     pass
@@ -99,8 +112,10 @@ def decode_property_bag(payload: bytes):
     pairs = list(zip(values[::2], values[1::2]))
     if len({key for key, _ in pairs}) != len(pairs):
         return None
-    return {"guid": format_guid(payload[:16]), "pair_count": pair_count,
-            "properties": dict(pairs), "property_keys": [key for key, _ in pairs]}
+    guid = format_guid(payload[:16])
+    return {"guid": guid, "native_class": NATIVE_TYPE_NAMES.get(guid.lower(), "unmapped"),
+            "pair_count": pair_count, "properties": dict(pairs),
+            "property_keys": [key for key, _ in pairs]}
 
 def inspect(path: Path):
     data = path.read_bytes()
@@ -141,6 +156,7 @@ def inspect(path: Path):
         group = [item for item in property_bags if item["guid"] == guid]
         sample = group[0]["properties"]
         groups[guid] = {
+            "native_class": group[0]["native_class"],
             "occurrences": len(group),
             "control_names": [x["properties"].get("Control Name", "") for x in group],
             "property_keys": list(sample.keys()),
@@ -172,20 +188,20 @@ def markdown(results):
             f'- Unique control names: {len(result["unique_control_names"])}',
             f'- Factory type IDs: {", ".join(sorted({x["type_id"] for x in result["factory_type_ids"]})) or "none"}',
             "",
-            "| Property type GUID | Instances | Property keys |",
-            "|---|---:|---|",
+            "| Native class | Property type GUID | Instances | Property keys |",
+            "|---|---|---:|---|",
         ]
         for guid, group in result["property_type_groups"].items():
-            lines.append(f'| {guid} | {group["occurrences"]} | {", ".join(group["property_keys"])} |')
+            lines.append(f'| {group["native_class"]} | {guid} | {group["occurrences"]} | {", ".join(group["property_keys"])} |')
         lines += ["", "### Named control instances", "",
-                  "| Control name | Type GUID | Record ancestry |",
-                  "|---|---|---|"]
+                  "| Control name | Native class | Type GUID | Record ancestry |",
+                  "|---|---|---|---|"]
         for item in result["controls"]:
             name = item["properties"].get("Control Name", "")
             path = " → ".join(
                 f'{n["tag"]} (flag {n["flags"]}, {n["size"]} B)'
                 for n in item["node_ancestry"])
-            lines.append(f'| {name} | {item["guid"]} | {path} |')
+            lines.append(f'| {name} | {item["native_class"]} | {item["guid"]} | {path} |')
         lines.append("")
     return "\n".join(lines)
 
