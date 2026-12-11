@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract byte-identical HTC calendar art and Fusion scene files from source APK.
+"""Extract byte-identical HTC calendar art, previews and Fusion scenes from source APK.
 
 M10 payloads are retained inside the APK and under docs for analysis. This
 script deliberately does not decode or rewrite the proprietary scene format.
@@ -17,6 +17,13 @@ APK_ASSETS = {
     "res/drawable-hdpi/calendar_today.png": "app/src/main/res/drawable-nodpi/htc_calendar_today.png",
     "res/drawable-hdpi/calendar_green_indicator.png": "app/src/main/res/drawable-nodpi/htc_calendar_green_indicator.png",
     "res/drawable-hdpi/calendar_grey_indicator.png": "app/src/main/res/drawable-nodpi/htc_calendar_grey_indicator.png",
+}
+# Original HTC preview captures are kept as forensic visual references only;
+# they are not substituted for decoded scene data or packaged into the app.
+PREVIEWS = {
+    "res/drawable-port-hdpi/preview_calendar.png": "docs/original-previews/preview_calendar.png",
+    "res/drawable-port-hdpi/preview_calendar_4x4.png": "docs/original-previews/preview_calendar_4x4.png",
+    "res/drawable-port-hdpi/preview_calendar_agenda.png": "docs/original-previews/preview_calendar_agenda.png",
 }
 SCENES = (
     "assets/scenes/qhd/Agenda_Header_ListItem.m10",
@@ -50,11 +57,13 @@ def main() -> int:
         return 2
     with zipfile.ZipFile(apk) as archive:
         names = set(archive.namelist())
-        missing = [name for name in (*APK_ASSETS, *SCENES) if name not in names]
+        missing = [name for name in (*APK_ASSETS, *PREVIEWS, *SCENES) if name not in names]
         if missing:
             print("Source APK is missing expected entries:", *missing, sep="\n", file=sys.stderr)
             return 1
         for source, destination in APK_ASSETS.items():
+            write_bytes(Path(destination), archive.read(source), source)
+        for source, destination in PREVIEWS.items():
             write_bytes(Path(destination), archive.read(source), source)
         for source in SCENES:
             data = archive.read(source)
@@ -63,8 +72,8 @@ def main() -> int:
             relative = Path(source).relative_to("assets/scenes")
             write_bytes(Path("app/src/main/assets/original-scenes") / relative, data, source)
             write_bytes(Path("docs/original-scenes/extracted") / relative, data, source)
-    print("Original HTC raster resources and M10/R10 scene files extracted byte-for-byte.")
-    print("M10 files are packaged for future runtime/parser work; they remain proprietary binary scenes.")
+    print("Original HTC raster resources, preview references and M10/R10 scene files extracted byte-for-byte.")
+    print("Preview images are references, not decoded scene assets; M10 files remain proprietary binary scenes.")
     return 0
 
 if __name__ == "__main__":
