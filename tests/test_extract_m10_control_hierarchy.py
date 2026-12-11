@@ -28,7 +28,7 @@ class M10PropertyBagTests(unittest.TestCase):
         self.assertEqual(decoded["guid"], "e9a41938-aa62-46aa-ae31-8126c76d3279")
         self.assertEqual(decoded["properties"]["Control Name"], "Calendar_Item_01")
         self.assertEqual(decoded["pair_count"], 2)
-        self.assertEqual(decoded["native_class"], "unmapped")
+        self.assertEqual(decoded["native_class"], "FxTimeBasedListItem")
 
     def test_final_single_byte_utf16_truncation(self):
         guid = bytes(range(16))
