@@ -15,6 +15,9 @@ class SceneModelTests(unittest.TestCase):
                 cells.append(control("Calendar_Item_%02d"%i,"FxTimelineControl",
                                      props={"Position":[36.5+73*col,52+104*row,0]}))
         cells += [
+            control("textlabel.calendar_day", "FxTimelineControl", cell="Calendar_Item_01",
+                    position=[36.5,52,0], props={"Position":[36.5,52,0],
+                    "Markers":[{"frame":0,"type":6,"name":"day"}]}),
             control("textlabel.calendar_day_b",cell="Calendar_Item_01",
                     position=[36.5,58.5,0],props={"String":"26","StringID":1,"Size":[100,22],"FontID":"Droid Sans24A","InFrame":0,"Duration":7}),
             control("dynamicimage.calendar_today","FxDynamicImage",cell="Calendar_Item_01",
@@ -30,7 +33,24 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual(grid["horizontal_spacing"],73)
         self.assertEqual(grid["vertical_spacing"],104)
         self.assertEqual(len(grid["template_controls"]),2)
-        self.assertEqual(model["unresolved_image_stubs"],["dynamicimage_calendar_today"])
+        self.assertEqual(model["dynamic_image_stubs"],["dynamicimage_calendar_today"])
+    def test_exports_all_scene_image_references_and_timeline_markers(self):
+        scenes=self.make_scenes()
+        scenes[0]["image_references"]=[{
+            "name":"calendar_btn_focus.png","offset":"0x100",
+            "control_name":"button.calendar_day","native_class":"FxButton",
+            "cell_owner_name":"Calendar_Item_01"}]
+        scenes[1]["image_references"]=[{
+            "name":"common_header.png","offset":"0x200",
+            "control_name":"timeline.tiltanim","native_class":"FxTimelineControl",
+            "cell_owner_name":None}]
+        model=export_model(scenes)
+        self.assertEqual(model["referenced_image_names"],
+                         ["calendar_btn_focus.png","common_header.png"])
+        self.assertEqual([x["image_reference_count"] for x in model["scene_inventory"]],[1,1])
+        self.assertEqual(model["animation_markers"]["Calendar_4x4_ListItem.m10:textlabel.calendar_day"],
+                         [{"frame":0,"type":6,"name":"day"}])
+
     def test_rejects_missing_grid_cell(self):
         scenes=self.make_scenes()
         scenes[0]["controls"]=[c for c in scenes[0]["controls"] if c.get("control_name") != "Calendar_Item_42"]
