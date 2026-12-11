@@ -172,6 +172,7 @@ jobs:
   runtime-smoke:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
