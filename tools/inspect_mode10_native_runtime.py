@@ -52,6 +52,17 @@ TARGETS = [
     "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
     "_ZN6fusion6mode1010Serializer7PushTagEjj",
     "_ZN6fusion6mode1010Serializer14WriteAttributeEjPKhm",
+    "_ZN6fusion6mode107Texture4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode107Texture13CreateTextureEiiiPKvibb",
+    "_ZN6fusion6mode107Texture15DecompressPixelEv",
+    "_ZN6fusion6mode107Texture16GetBitsPerPixelENS0_13TextureFormat4EnumE",
+    "_ZN6fusion6mode107Texture16GetBytesPerPixelENS0_13TextureFormat4EnumE",
+    "_ZN6fusion6mode107Texture10InitializeEiiNS0_13TextureFormat4EnumEPKvibb",
+    "_ZN6fusion6mode107Texture8CompressEv",
+    "_ZN6fusion6mode106Sprite12InternalLoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1015NinePatchSprite12InternalLoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1010BitmapFont4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1011FontTTFDataC1Ev",
 ]
 
 def run(args: list[str], path: str) -> str:
