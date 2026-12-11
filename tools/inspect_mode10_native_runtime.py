@@ -59,11 +59,17 @@ def inspect(item: dict) -> list[str]:
         disassembly = []
         if item["name"] == "libmode10.so":
             for symbol in TARGETS:
-                result = subprocess.run(
-                    ["arm-linux-gnueabi-objdump", "-d", "-C", "--disassemble=" + symbol, str(lib)],
-                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
-                )
-                disassembly.append("### " + symbol + "\n" + result.stdout.strip())
+                entry = next((line.split() for line in symbols.splitlines() if line.rstrip().endswith(symbol)), None)
+                if not entry or len(entry) < 8:
+                    disassembly.append("### " + symbol + "\n[exported symbol not found]")
+                    continue
+                address = int(entry[1], 16) & ~1
+                size = int(entry[2], 10)
+                command = ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
+                           f"--start-address=0x{address:x}", f"--stop-address=0x{address + size:x}", str(lib)]
+                result = subprocess.run(command, text=True, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, check=False)
+                disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.stdout.strip())
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
