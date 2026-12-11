@@ -32,7 +32,7 @@ def correlate(controls: list[dict], resources: dict[str, str]) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('scene_root', type=Path)
-    ap.add_argument('--json', type=Path, default=Path('app/src/main/assets/original-text-bindings.json'))
+    ap.add_argument('--json', type=Path, default=Path('build/reports/original-text-bindings.json'))
     ap.add_argument('--report', type=Path, default=Path('docs/M10_R10_TEXT_BINDINGS.md'))
     args = ap.parse_args()
     rows = []
