@@ -22,6 +22,15 @@ LIBRARIES = [
 ]
 KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitmap|image|load|save|decode|encode|serializer|deserializer|font|inflate|deflate|zlib|fxscene|fxobject", re.I)
 TARGETS = [
+    "_ZN6fusion12ClassFactory6CreateEj",
+    "_ZN6fusion12ClassFactory7AddTypeEPNS_14ClassContainerE",
+    "_ZN6fusion6mode1013TransformNode18RegisterPropertiesEv",
+    "_ZN6fusion6mode106Camera18RegisterPropertiesEv",
+    "_ZN6fusion6mode105Light18RegisterPropertiesEv",
+    "_ZN6fusion6mode104Mask18RegisterPropertiesEv",
+    "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode1012Deserializer12GetNodeCountEj",
+    "_ZN6fusion6mode1012Deserializer13AdvanceToNodeEjRPNS0_10mode10NodeE",
     "_ZN6fusion6mode1012Deserializer4LoadEPKhj",
     "_ZN6fusion6mode1012Deserializer8PushNodeEj",
     "_ZN6fusion6mode1012Deserializer11AdvanceNodeERPNS0_10mode10NodeE",
