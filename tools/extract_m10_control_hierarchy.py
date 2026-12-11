@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Extract original HTC M10 control names with their validated structural ancestry."""
+"""Decode HTC M10 property bags and map original control hierarchy."""
 from __future__ import annotations
 import argparse
+import collections
 import json
 import struct
 from pathlib import Path
+
+PROPERTY_TAG = 0x7d51be77
 
 class DecodeError(ValueError):
     pass
@@ -24,9 +27,9 @@ def records(data: bytes, start: int, end: int, parent=None, out=None):
         if next_pos <= pos or next_pos > end:
             raise DecodeError(f"record at 0x{pos:x} exceeds parent")
         node = {"offset": pos, "payload_start": payload_start,
-                "payload_end": payload_end, "next_offset": next_pos,
-                "size": size, "flags": flags, "tag": tag,
-                "parent": parent, "children": []}
+                "payload_end": payload_end, "size": size,
+                "flags": flags, "tag": tag, "parent": parent,
+                "children": []}
         out.append(node)
         if flags == 1 and size >= 8:
             child_nodes = []
@@ -41,37 +44,10 @@ def records(data: bytes, start: int, end: int, parent=None, out=None):
         raise DecodeError("record sequence does not consume exact parent boundary")
     return out
 
-def embedded_strings(data: bytes):
-    found = []
-    for offset in range(len(data) - 2):
-        length = struct.unpack_from("<H", data, offset)[0]
-        if not 1 <= length <= 300:
-            continue
-        end = offset + 2 + length * 2
-        if end > len(data):
-            continue
-        try:
-            value = data[offset + 2:end].decode("utf-16le")
-        except UnicodeDecodeError:
-            continue
-        if value and all(32 <= ord(ch) <= 126 or ch in "\t\n\r" for ch in value):
-            found.append((offset, value, end))
-    chosen, last_end = [], -1
-    for item in found:
-        if item[0] >= last_end:
-            chosen.append(item)
-            last_end = item[2]
-    return chosen
-
 def flatten(nodes):
     for node in nodes:
         yield node
         yield from flatten(node["children"])
-
-def nearest_node(nodes, start, end):
-    containing = [node for node in flatten(nodes)
-                  if node["offset"] <= start and end <= node["payload_end"]]
-    return min(containing, key=lambda n: n["payload_end"] - n["offset"]) if containing else None
 
 def ancestry(node):
     result = []
@@ -80,7 +56,50 @@ def ancestry(node):
                        "flags": node["flags"], "size": node["size"],
                        "offset": "0x%x" % node["offset"]})
         node = node["parent"]
-    return result
+    return list(reversed(result))
+
+def format_guid(raw: bytes) -> str:
+    value = raw[::-1].hex()
+    return "%s-%s-%s-%s-%s" % (
+        value[:8], value[8:12], value[12:16], value[16:20], value[20:32])
+
+def decode_property_bag(payload: bytes):
+    if len(payload) < 21:
+        return None
+    pair_count = int.from_bytes(payload[16:20], "big")
+    if not 1 <= pair_count <= 64:
+        return None
+    pos = 21
+    values = []
+    for index in range(pair_count * 2):
+        if pos + 2 > len(payload):
+            return None
+        char_count = struct.unpack_from("<H", payload, pos)[0]
+        pos += 2
+        if not 1 <= char_count <= 2048:
+            return None
+        byte_count = char_count * 2
+        raw = payload[pos:pos + byte_count]
+        # A small number of original HTC records omit the final UTF-16 high
+        # zero byte at the payload boundary; preserve the length and normalize
+        # only this final ASCII code unit for text extraction.
+        if len(raw) == byte_count - 1 and index == pair_count * 2 - 1:
+            raw += b"\x00"
+        if len(raw) != byte_count:
+            return None
+        try:
+            value = raw.decode("utf-16le").rstrip("\x00")
+        except UnicodeDecodeError:
+            return None
+        if not value or not all(32 <= ord(ch) <= 126 or ch in "\t\n\r" for ch in value):
+            return None
+        values.append(value)
+        pos += byte_count
+    pairs = list(zip(values[::2], values[1::2]))
+    if len({key for key, _ in pairs}) != len(pairs):
+        return None
+    return {"guid": format_guid(payload[:16]), "pair_count": pair_count,
+            "properties": dict(pairs), "property_keys": [key for key, _ in pairs]}
 
 def inspect(path: Path):
     data = path.read_bytes()
@@ -90,41 +109,68 @@ def inspect(path: Path):
     if version != 2 or (root_word >> 4) != len(data) - 16:
         raise DecodeError(f"{path}: unsupported version or invalid root length")
     tree = records(data, 16, len(data))
-    strings = embedded_strings(data)
-    controls = []
-    for index, (offset, key, key_end) in enumerate(strings[:-1]):
-        if key not in ("Control Name", "ControlTypeId"):
+    property_bags = []
+    for node in flatten(tree):
+        if node["tag"] != PROPERTY_TAG or node["flags"] != 2:
             continue
-        next_offset, value, value_end = strings[index + 1]
-        if next_offset != key_end:
-            continue
-        node = nearest_node(tree, offset, value_end)
-        controls.append({"key": key, "value": value, "offset": offset,
-                         "node_ancestry": ancestry(node)})
-    names = [x["value"] for x in controls if x["key"] == "Control Name"]
-    return {"file": path.name, "file_size": len(data),
-            "root_tag": "0x%08x" % root_tag, "controls": controls,
-            "control_names": names, "unique_control_names": sorted(set(names)),
-            "control_count": len(names)}
+        decoded = decode_property_bag(
+            data[node["payload_start"]:node["payload_end"]])
+        if decoded is None:
+            raise DecodeError(f'{path}: unrecognized property bag at 0x{node["offset"]:x}')
+        decoded["offset"] = "0x%x" % node["offset"]
+        decoded["node_ancestry"] = ancestry(node)
+        property_bags.append(decoded)
+    controls = [item for item in property_bags
+                if "Control Name" in item["properties"]]
+    names = [item["properties"]["Control Name"] for item in controls]
+    groups = {}
+    for guid in sorted({item["guid"] for item in property_bags}):
+        group = [item for item in property_bags if item["guid"] == guid]
+        sample = group[0]["properties"]
+        groups[guid] = {
+            "occurrences": len(group),
+            "control_names": [x["properties"].get("Control Name", "") for x in group],
+            "property_keys": list(sample.keys()),
+            "sample_properties": sample,
+        }
+    return {
+        "file": path.name, "file_size": len(data),
+        "root_tag": "0x%08x" % root_tag,
+        "property_bag_count": len(property_bags),
+        "control_count": len(controls),
+        "unique_control_names": sorted(set(names)),
+        "controls": controls, "property_type_groups": groups,
+    }
 
 def markdown(results):
     lines = [
-        "# HTC original M10 control hierarchy", "",
-        "Control names and ControlTypeId values are extracted from the original scene payloads. Each listed ancestry is a validated M10 record path; numeric tags are not assigned guessed semantic class names.", ""
+        "# HTC original M10 control hierarchy and property bags", "",
+        "The parser validates each M10 record boundary and decodes the property-bag records tagged 0x7d51be77. Each property bag contains a 16-byte type GUID, a big-endian pair count, and UTF-16LE key/value strings with little-endian character counts. One-byte final UTF-16 truncations in the supplied originals are normalized only for text display; raw scene binaries remain unchanged.", "",
+        "Type GUIDs are preserved exactly as stored in the payload (byte order normalized to standard GUID text). They are not assigned guessed HTC class names.", ""
     ]
     for result in results:
-        lines += [f'## {result["file"]}', "",
-                  f'- Bytes: {result["file_size"]}',
-                  f'- Root tag: {result["root_tag"]}',
-                  f'- Control Name entries: {result["control_count"]}',
-                  f'- Unique control names: {len(result["unique_control_names"])}',
-                  "", "| Control key | Value | Record ancestry (outer → inner) |",
+        lines += [
+            f'## {result["file"]}', "",
+            f'- Bytes: {result["file_size"]}',
+            f'- Root tag: {result["root_tag"]}',
+            f'- Decoded property bags: {result["property_bag_count"]}',
+            f'- Named controls: {result["control_count"]}',
+            f'- Unique control names: {len(result["unique_control_names"])}',
+            "",
+            "| Property type GUID | Instances | Property keys |",
+            "|---|---:|---|",
+        ]
+        for guid, group in result["property_type_groups"].items():
+            lines.append(f'| {guid} | {group["occurrences"]} | {", ".join(group["property_keys"])} |')
+        lines += ["", "### Named control instances", "",
+                  "| Control name | Type GUID | Record ancestry |",
                   "|---|---|---|"]
         for item in result["controls"]:
+            name = item["properties"].get("Control Name", "")
             path = " → ".join(
                 f'{n["tag"]} (flag {n["flags"]}, {n["size"]} B)'
                 for n in reversed(item["node_ancestry"]))
-            lines.append(f'| {item["key"]} | {item["value"]} | {path} |')
+            lines.append(f'| {name} | {item["guid"]} | {path} |')
         lines.append("")
     return "\n".join(lines)
 
