@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.decode_m10_transform_properties import inspect_scene
-from tools.parse_m10_r10_resources import parse_r10
+from decode_m10_transform_properties import inspect_scene
+from parse_m10_r10_resources import parse_r10
 
 def correlate(controls: list[dict], resources: dict[str, str]) -> list[dict]:
     rows = []
