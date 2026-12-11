@@ -7,7 +7,7 @@ from androguard.core.dex import DEX
 
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "original/htccalendarwidgets3d.apk")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/ORIGINAL_MONTH_WIDGET_TRACE.md")
-targets = ("MonthViewWidget", "MonthListItem", "EventLoader", "/Event;")
+targets = ("MonthViewWidget", "MonthListItem", "EventLoader", "/Event;", "CalendarConstants")
 month_methods = (
     "createmonth", "getselected", "initlayout", "preloadscene", "refreshgriditem",
     "setcollection", "setgriditem", "updatecell", "updatemonth", "drawcalendarheader",
@@ -41,7 +41,7 @@ with zipfile.ZipFile(apk) as z:
                     or event_query
                     or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
-                    or ("GridItemClickListener" in cname and mname in ("run", "<init>"))
+                    or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))\n                    or ("CalendarConstants" in cname and mname == "parseuri")
                 )
                 insns = list(code.get_bc().get_instructions())
                 lines += [
