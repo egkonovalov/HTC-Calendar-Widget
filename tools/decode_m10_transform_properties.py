@@ -217,6 +217,7 @@ def inspect_scene(path: Path):
         image_references.append({
             "name": image_name,
             "offset": "0x%x" % match.start(),
+            "owner_node_offset": owner["node_offset"] if owner else None,
             "control_name": owner["control_name"] if owner else None,
             "native_class": owner["native_class"] if owner else None,
             "cell_owner_name": owner["cell_owner_name"] if owner else None,
@@ -253,9 +254,9 @@ def inspect_scene(path: Path):
             control["cell_effective_position"] = [
                 owner_position[i] + local[i] - anchor[i] for i in range(3)
             ]
-    controls_by_name = {control["control_name"]: control for control in controls}
     for reference in image_references:
-        owner = controls_by_name.get(reference["control_name"])
+        offset = reference["owner_node_offset"]
+        owner = by_node_offset.get(int(offset, 16)) if offset else None
         reference["cell_owner_name"] = owner["cell_owner_name"] if owner else None
     return {
         "file": path.name,
