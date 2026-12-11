@@ -1,7 +1,8 @@
+import struct
 import unittest
 from pathlib import Path
 
-from tools.decode_m10_transform_properties import inspect_scene, property_id
+from tools.decode_m10_transform_properties import inspect_scene, property_id, decode_value
 
 class M10TransformDecodeTests(unittest.TestCase):
     def test_djb2_property_ids(self):
@@ -9,6 +10,13 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(property_id("Position"), 0x44b4de9a)
         self.assertEqual(property_id("Rotation"), 0x1efcecf5)
         self.assertEqual(property_id("Visible"), 0x5d19f533)
+        self.assertEqual(property_id("String"), 0x51ee9bdc)
+        self.assertEqual(property_id("StringID"), 0x08050c89)
+        self.assertEqual(property_id("Color"), 0x0cfa2224)
+        self.assertEqual(decode_value("String", b""), "")
+        self.assertEqual(decode_value("StringID", struct.pack("<i", 24)), 24)
+        self.assertEqual(decode_value("Color", struct.pack("<4f", 0.5, 0.5, 0.5, 1.0)),
+                         [0.5, 0.5, 0.5, 1.0])
 
     def test_original_grid_cell_geometry(self):
         path = Path("app/src/main/assets/original-scenes/qhd/port/Calendar_4x4_ListItem.m10")
