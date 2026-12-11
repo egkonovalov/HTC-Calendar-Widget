@@ -68,7 +68,7 @@ def extract_guid_string(data: bytes, sections, symbol_line: str):
     # start+0x30 and the GUID string pointer from start+0x34. The latter
     # is PC-relative to the ADD r1, pc instruction at start+0x1a.
     literal = struct.unpack("<I", read_vaddr(data, sections, start + 0x34, 4))[0]
-    pc = (start + 0x1a + 4) & ~3
+    pc = start + 0x1a + 4
     string_address = (literal + pc) & 0xffffffff
     raw = read_vaddr(data, sections, string_address, 64)
     value = raw.split(b"\\0", 1)[0].decode("ascii", "replace")
