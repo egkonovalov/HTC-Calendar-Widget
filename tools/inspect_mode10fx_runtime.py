@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Static-only inventory of the Sense-era mode10fx native runtime."""
+from __future__ import annotations
+import hashlib
+import re
+import subprocess
+import tempfile
+import urllib.request
+from pathlib import Path
+
+URL = "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libmode10fx.so"
+EXPECTED_GIT_BLOB = "563a44628c34106f09cbc96f0716204ec2db46c3"
+KEYWORDS = re.compile(r"m10|mode10|scene|texture|control|resource|bitmap|image|load|save|decode|encode|font|xml|inflate|deflate|zlib|fxscene|fxobject", re.I)
+
+def run(args: list[str], path: str) -> str:
+    try:
+        p = subprocess.run(args + [path], text=True, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, check=False)
+        return p.stdout
+    except FileNotFoundError:
+        return "[tool unavailable: " + args[0] + "]"
+
+def main() -> int:
+    with urllib.request.urlopen(URL, timeout=60) as r:
+        data = r.read()
+    git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+    sha256 = hashlib.sha256(data).hexdigest()
+    if git_blob != EXPECTED_GIT_BLOB:
+        raise RuntimeError(f"Git blob SHA mismatch: {git_blob}")
+    with tempfile.TemporaryDirectory(prefix="mode10fx-") as td:
+        lib = Path(td) / "libmode10fx.so"
+        lib.write_bytes(data)
+        header = run(["readelf", "-h"], str(lib))
+        symbols = run(["readelf", "-Ws"], str(lib))
+        dynamic = run(["readelf", "-d"], str(lib))
+        strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
+                                  text=True, stdout=subprocess.PIPE, check=False).stdout
+    sym_lines = [line for line in symbols.splitlines()
+                 if "GLOBAL" in line or "WEAK" in line or "JNI_OnLoad" in line]
+    key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
+    report = [
+        "# mode10fx native runtime: static inventory",
+        "",
+        "Reference: MiCode/patchrom_sensation, commit 9ab16c8fad4a599ca4cd158b41cf1689762117a3, path stockrom/system/lib/libmode10fx.so.",
+        f"Git blob SHA-1: {git_blob}",
+        f"SHA-256: {sha256}",
+        f"Size: {len(data)} bytes",
+        "",
+        "This report is static metadata only. The native library is downloaded into a temporary CI directory, not committed or packaged into the Android app.",
+        "",
+        "## ELF header",
+        header.strip(),
+        "",
+        "## Dynamic dependencies",
+        dynamic.strip(),
+        "",
+        "## Exported/global symbols",
+        "\n".join(sym_lines[:500]),
+        "",
+        "## Strings matching M10/Fusion parser terms",
+        "\n".join(key_strings[:1000]),
+        "",
+    ]
+    Path("docs/MODE10FX_NATIVE_RUNTIME_REPORT.md").write_text("\n".join(report), encoding="utf-8")
+    print(f"mode10fx verified: {len(data)} bytes, sha256={sha256}; exported/global symbols={len(sym_lines)}, keyword strings={len(key_strings)}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
