@@ -153,8 +153,12 @@ def extract_texture_format_tables(data: bytes, sections):
     bytes_base = (bytes_literal + ((0x70ad2 + 4) & ~3)) & 0xffffffff
     bits = struct.unpack("<23I", read_vaddr(data, sections, bits_base, 23 * 4))
     byte_counts = struct.unpack("<23I", read_vaddr(data, sections, bytes_base, 23 * 4))
+    compressed_literal = struct.unpack("<I", read_vaddr(data, sections, 0x70c5c, 4))[0]
+    compressed_base = (compressed_literal + ((0x70c50 + 4) & ~3)) & 0xffffffff
+    compressed_flags = read_vaddr(data, sections, compressed_base, 14)
     return [
-        f"| {index} | {bits[index]} | {byte_counts[index]} |"
+        f"| {index} | {bits[index]} | {byte_counts[index]} | "
+        f"{('yes' if compressed_flags[index - 8] else 'no') if 8 <= index <= 21 else 'n/a'} |"
         for index in range(23)
     ]
 
@@ -267,7 +271,7 @@ def inspect(item: dict) -> list[str]:
         "\n".join(f"{symbol}: {name}" for symbol, name in registered_names),
         "",
         "### Texture format lookup tables (enum indices; native enum names not yet recovered)",
-        "| Enum index | Bits per pixel | Bytes per pixel |",
+        "| Enum index | Bits per pixel | Bytes per pixel | Compressed pixel data |",
         "|---:|---:|---:|",
         *texture_format_table,
         "",
