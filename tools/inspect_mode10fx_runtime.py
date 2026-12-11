@@ -31,7 +31,7 @@ def run(args: list[str], path: str) -> str:
         return "[tool unavailable: " + args[0] + "]"
 
 def elf_sections(data: bytes):
-    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+    if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
         raise RuntimeError("expected ELF32 little-endian reference library")
     shoff = struct.unpack_from("<I", data, 32)[0]
     shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 46)
@@ -42,7 +42,7 @@ def elf_sections(data: bytes):
     sections = []
     for header in headers:
         name_offset, sh_type, flags, address, offset, size = header[:6]
-        end = names.find(b"\\0", name_offset)
+        end = names.find(b"\0", name_offset)
         name = names[name_offset:end].decode("ascii", "replace")
         sections.append((name, address, offset, size))
     return sections
@@ -124,6 +124,9 @@ def main() -> int:
         "",
         "## Exported/global symbols",
         "\n".join(sym_lines[:500]),
+        "",
+        "## GUIDs returned by original Fusion controls",
+        "\n".join(type_guid_lines),
         "",
         "## Control type-ID and property-loading routines",
         "\n\n".join(disassembly),
