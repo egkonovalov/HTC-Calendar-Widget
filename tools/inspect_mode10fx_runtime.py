@@ -71,8 +71,10 @@ def extract_guid_string(data: bytes, sections, symbol_line: str):
     pc = start + 0x1a + 4
     string_address = (literal + pc) & 0xffffffff
     raw = read_vaddr(data, sections, string_address, 64)
-    value = raw.split(b"\\0", 1)[0].decode("ascii", "replace")
-    return value
+    match = re.search(rb"\\{([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\\}", raw)
+    if not match:
+        raise RuntimeError(f"no GUID literal near 0x{string_address:x}")
+    return match.group(1).decode("ascii").upper()
 
 def main() -> int:
     with urllib.request.urlopen(URL, timeout=60) as response:
@@ -92,6 +94,14 @@ def main() -> int:
         sections = elf_sections(data)
         disassembly = []
         type_guid_lines = []
+        symbol_entries = [line.split() for line in symbols.splitlines()
+                          if "GetTypeIdStaticEv" in line and "GLOBAL" in line]
+        for entry in symbol_entries:
+            try:
+                guid = extract_guid_string(data, sections, " ".join(entry))
+                type_guid_lines.append(f"{entry[-1]}: {guid}")
+            except (RuntimeError, ValueError, struct.error) as error:
+                type_guid_lines.append(f"{entry[-1]}: [unresolved: {error}]")
         for symbol in TARGETS:
             entry = next((line.split() for line in symbols.splitlines()
                           if line.rstrip().endswith(symbol)), None)
@@ -100,9 +110,6 @@ def main() -> int:
                 continue
             address = int(entry[1], 16) & ~1
             size = int(entry[2], 10)
-            if "GetTypeIdStatic" in symbol:
-                guid = extract_guid_string(data, sections, " ".join(entry))
-                type_guid_lines.append(f"{symbol}: {guid}")
             result = subprocess.run(
                 ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
                  f"--start-address=0x{address:x}",
