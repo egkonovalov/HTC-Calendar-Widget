@@ -134,19 +134,20 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 cell.setTextColor(R.id.day_text, day.inCurrentMonth ? 0xFFF4F4F4 : 0xFF9CA1A6);
 
                 if (day.today) {
+                    // Original HTC scene uses a dark focus plate plus the green corner marker for today.
                     cell.setImageViewResource(R.id.day_highlight, R.drawable.htc_calendar_today);
                     cell.setViewVisibility(R.id.day_highlight, android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                }
-                if (day.hasEvents && !day.today) {
-                    int marker = day.inCurrentMonth
-                            ? R.drawable.htc_calendar_green_indicator
-                            : R.drawable.htc_calendar_grey_indicator;
-                    cell.setImageViewResource(R.id.day_indicator, marker);
+                    cell.setImageViewResource(R.id.day_indicator, R.drawable.htc_calendar_green_indicator);
                     cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
                 } else {
-                    cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                    cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
+                    // The original scene uses grey corner markers for event days; green is reserved for today.
+                    if (day.hasEvents) {
+                        cell.setImageViewResource(R.id.day_indicator, R.drawable.htc_calendar_grey_indicator);
+                        cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
+                    } else {
+                        cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                    }
                 }
 
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
