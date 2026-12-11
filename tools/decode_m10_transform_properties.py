@@ -147,7 +147,7 @@ def inspect_scene(path: Path):
 def markdown(results):
     lines = [
         "# Original HTC M10 transform and property decode", "",
-        "Numeric property IDs are mapped using the verified HTC DJB2 hash: start at 5381, multiply by 33 and add each ASCII byte, then mask to 31 bits. The known names come from native Node, TransformNode, Camera, Light and Mask RegisterProperties routines. Float/vector values are decoded only when the property name and payload size agree; all other values retain raw bytes.", ""
+        "Numeric property IDs are mapped using the verified HTC DJB2 hash: start at 5381, multiply by 33 and add each ASCII byte, then mask to 31 bits. The known names come from native Node, TransformNode, Camera, Light and Mask RegisterProperties routines. Float/vector values are decoded only when the property name and payload size agree; all other values retain raw bytes. Positions are local node coordinates; this report does not compose ancestor transforms into world coordinates.", ""
     ]
     for result in results:
         lines += [
