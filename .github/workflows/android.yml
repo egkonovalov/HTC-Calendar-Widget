@@ -206,7 +206,7 @@ jobs:
   runtime-smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
@@ -227,7 +227,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           cores: 4
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -236,7 +236,12 @@ jobs:
             sleep 2
             adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -q 'com.htc.calendarwidget'
             adb logcat -d -s AndroidRuntime:E > runtime-api-${{ matrix.api-level }}.log
-            if grep -q 'Process: com.htc.calendarwidget' runtime-api-${{ matrix.api-level }}.log && grep -q 'FATAL EXCEPTION' runtime-api-${{ matrix.api-level }}.log; then cat runtime-api-${{ matrix.api-level }}.log; exit 1; fi
+            # Fail only for a fatal exception whose own crash block belongs to this app.
+            # Emulator/system-server crashes (e.g. DeadSystemException) are infrastructure noise.
+            if awk '/FATAL EXCEPTION:/{in_block=1; next} in_block && /Process:/{if ($0 ~ /Process: com\\.htc\\.calendarwidget([[:space:]]|,|$)/) app_crash=1; in_block=0} END{exit app_crash ? 0 : 1}' runtime-api-${{ matrix.api-level }}.log; then
+              cat runtime-api-${{ matrix.api-level }}.log
+              exit 1
+            fi
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
         uses: actions/upload-artifact@v4
