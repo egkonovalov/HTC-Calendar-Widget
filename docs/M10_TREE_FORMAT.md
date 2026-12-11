@@ -79,6 +79,19 @@ The property-bag GUIDs were matched against the GUIDs returned by the exported A
 
 The automated CI report now emits these native class names alongside each original control and its M10 ancestry. The original 4x4 month list-item scene contains 42 date-cell groups and their original text-label, image, button, hitbox, and timeline controls.
 
+
+## Native scene-node property names
+
+The native property-registration routines in libmode10.so expose these names:
+
+- Node: Name, Enabled, InFrame, Duration, Layer, LayerParent.
+- TransformNode: Position, Rotation, Scale, Opacity, Visible, Pivot, PivotPosition, PivotRotation, PivotScale, TwoDimension, Highlight.
+- Camera: Ortho, HorizontalFOV, VerticalFOV, NearClip, FarClip, Viewport.
+- Light: Ambient, Diffuse, Specular, SpotCutoff, SpotExponent, Direction, ConstantAttenuation, LinearAttenuation, QuadraticAttenuation.
+- Mask: Opacity, Mode, Type, Keyframes, MaskVertices, MaskNormals, MaskPlanes.
+
+These names were extracted from the original native RegisterProperties routines. The corresponding numeric property IDs and serialized value encodings still need to be mapped before scene transforms can be reconstructed.
+
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
