@@ -1,5 +1,5 @@
 package com.htc.calendarwidget;
-import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.LocalDate; import java.time.ZoneId; import java.text.DateFormatSymbols; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Locale; import java.util.Set;
+import android.app.PendingIntent; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.time.LocalDate; import java.time.ZoneId; import java.text.DateFormatSymbols; import java.text.SimpleDateFormat; import java.util.Calendar; import java.util.HashSet; import java.util.List; import java.util.Locale; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
  private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT";
@@ -40,8 +40,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.15f);c.drawRoundRect(4.7f,28.7f,508.3f,127.5f,16,16,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,101,0,128,new int[]{0x88343D46,0x88303942,0x88202730},null,Shader.TileMode.CLAMP));c.drawRect(5,102,508,128,p);p.setShader(null);
   p.setColor(0x667F858A);p.setStrokeWidth(1.0f);c.drawLine(5,101,508,101,p);
-  String[] months={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
-  p.setColor(0xFFF4F5F6);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(28);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(months[now.get(Calendar.MONTH)]+" "+now.get(Calendar.YEAR)+" г.",112,80,p);p.clearShadowLayer();
+  String monthTitle=new SimpleDateFormat("MMMM yyyy",Locale.getDefault()).format(now.getTime());
+  p.setColor(0xFFF4F5F6);p.setTypeface(Typeface.create("sans-serif",0));p.setTextSize(28);p.setTextAlign(Paint.Align.LEFT);p.setShadowLayer(2,0,1,0xCC000000);c.drawText(monthTitle,112,80,p);p.clearShadowLayer();
   p.setShader(new LinearGradient(438,30,438,101,new int[]{0x99FFFFFF,0x44484D52,0x88777D83},null,Shader.TileMode.CLAMP));p.setStrokeWidth(1.2f);c.drawLine(438,30,438,101,p);p.setShader(null);
   p.setColor(0xFFE7E9EB);p.setStrokeWidth(5.5f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   Path back=new Path();back.moveTo(45,59);back.lineTo(28,76);back.lineTo(45,93);c.drawPath(back,p);
