@@ -97,7 +97,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         Locale locale = Locale.getDefault();
         views.setTextViewText(R.id.month_title,
                 new SimpleDateFormat("LLLL yyyy", locale).format(shown.getTime()));
-        views.setImageViewResource(R.id.calendar_tearoff, R.drawable.htc_calendar_icon);
+        OriginalMonthSceneRenderer sceneRenderer = new OriginalMonthSceneRenderer();
+        String iconMonth = new SimpleDateFormat("MMM", locale).format(shown.getTime())
+                .replace(".", "").toUpperCase(locale);
+        views.setImageViewBitmap(R.id.calendar_tearoff,
+                sceneRenderer.renderTearoffIcon(context, iconMonth, shown.get(Calendar.DAY_OF_MONTH)));
 
         String[] weekdays = DateFormatSymbols.getInstance(locale).getShortWeekdays();
         for (int column = 0; column < 7; column++) {
@@ -127,7 +131,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         // Draw the 42 date layers using the recovered original M10 scene geometry.
-        Bitmap scene = new OriginalMonthSceneRenderer().render(context, cells);
+        Bitmap scene = sceneRenderer.render(context, cells);
         views.setImageViewBitmap(R.id.month_scene_image, scene);
 
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {

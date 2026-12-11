@@ -44,6 +44,42 @@ public final class OriginalMonthSceneRenderer {
         return bitmap;
     }
 
+
+    /**
+     * Rebuild the dynamic tear-off page shown in the original HTC header.
+     * The APK's launcher icon is the matching 72x72 paper/ring base but has a
+     * sample day printed on it; cover only that sample date and paint the
+     * current month/day into the original scene's two separate text slots.
+     */
+    public Bitmap renderTearoffIcon(Context context, String monthLabel, int dayOfMonth) {
+        Bitmap source = decode(context, R.drawable.htc_calendar_icon);
+        if (source == null) return null;
+        Bitmap result = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
+                Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(result);
+        canvas.drawBitmap(source, 0f, 0f,
+                new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+
+        Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        iconPaint.setColor(Color.WHITE);
+        canvas.drawRoundRect(new RectF(12f, 33f, 60f, 64f), 2.5f, 2.5f, iconPaint);
+        iconPaint.setStyle(Paint.Style.STROKE);
+        iconPaint.setStrokeWidth(0.8f);
+        iconPaint.setColor(0xFF777777);
+        canvas.drawRoundRect(new RectF(12f, 33f, 60f, 64f), 2.5f, 2.5f, iconPaint);
+
+        iconPaint.setStyle(Paint.Style.FILL);
+        iconPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        iconPaint.setTextAlign(Paint.Align.CENTER);
+        iconPaint.setColor(Color.WHITE);
+        iconPaint.setTextSize(9f);
+        canvas.drawText(monthLabel == null ? "" : monthLabel, 36f, 27f, iconPaint);
+        iconPaint.setColor(Color.BLACK);
+        iconPaint.setTextSize(dayOfMonth >= 10 ? 27f : 30f);
+        canvas.drawText(Integer.toString(dayOfMonth), 36f, 58f, iconPaint);
+        return result;
+    }
+
     private void drawCellSurface(Canvas canvas) {
         paint.setShader(new LinearGradient(0, 0, 0, HEIGHT,
                 new int[]{0xFF303030, 0xFF1A1A1A, 0xFF050505},
