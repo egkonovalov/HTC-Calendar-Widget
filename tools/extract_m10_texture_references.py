@@ -8,18 +8,18 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-STRING_RE = re.compile(rb"(?:[\\x20-\\x7e]\\x00){3,}")
+STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
 
 def extract_image_references(data: bytes) -> list[tuple[int, str]]:
     refs = []
     for match in STRING_RE.finditer(data):
         try:
-            value = match.group().decode("utf-16le").rstrip("\\x00")
+            value = match.group().decode("utf-16le").rstrip("\x00")
         except UnicodeDecodeError:
             continue
         value = value.strip()
-        if value.lower().endswith(IMAGE_EXTENSIONS) and "/" not in value and "\\\\" not in value:
+        if value.lower().endswith(IMAGE_EXTENSIONS) and "/" not in value and "\\" not in value:
             refs.append((match.start(), value))
     return refs
 
@@ -49,7 +49,6 @@ def main() -> int:
             if not candidates:
                 missing.append(basename)
                 continue
-            # Prefer the original full path under res/ over unrelated duplicate basenames.
             candidates.sort(key=lambda x: (not x.startswith("res/"), len(x), x))
             chosen = candidates[0]
             payload = apk.read(chosen)
@@ -59,18 +58,18 @@ def main() -> int:
     lines = [
         "# Original HTC scene texture reference inventory", "",
         f"Scanned {len(scenes)} original M10 scenes and found {len(refs)} distinct image filenames.",
-        f"Extracted {len(extracted)} matching images byte-for-byte into `{args.output}`.",
+        f"Extracted {len(extracted)} matching images byte-for-byte into {args.output}.",
         "", "| Scene image name | APK source | Bytes | SHA-256 | Referenced by |", "|---|---|---:|---|---|"
     ]
     for name, (source, size, digest) in sorted(extracted.items()):
         locations = ", ".join(f"{scene}@0x{offset:x}" for scene, offset in refs[name][:5])
         if len(refs[name]) > 5:
             locations += f", … ({len(refs[name])} refs)"
-        lines.append(f"| `{name}` | `{source}` | {size} | `{digest}` | {locations} |")
+        lines.append(f"| {name} | {source} | {size} | {digest} | {locations} |")
     lines += ["", "## Unresolved scene image names", ""]
-    lines += [f"- `{name}` ({len(refs[name])} references)" for name in missing] or ["None."]
+    lines += [f"- {name} ({len(refs[name])} references)" for name in missing] or ["None."]
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"scene_image_names={len(refs)} extracted={len(extracted)} missing={len(missing)}")
     for name in missing:
         print(f"UNRESOLVED: {name}")
