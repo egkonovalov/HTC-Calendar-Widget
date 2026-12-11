@@ -52,6 +52,18 @@ class M10TransformDecodeTests(unittest.TestCase):
                          [36.5, 156.0, -0.0])
         self.assertEqual(cells["Calendar_Item_01"]["transform_properties"]["Scale"],
                          [1.0, 1.0, 1.0])
+        day_timeline = next(item for item in result["controls"]
+                            if item["control_name"] == "textlabel.calendar_day"
+                            and item["native_class"] == "FxTimelineControl")
+        self.assertEqual(day_timeline["transform_properties"]["Markers"], [
+            {"frame": 0, "type": 6, "name": "day"},
+            {"frame": 9, "type": 6, "name": "day_lunar"},
+        ])
+        day_button = next(item for item in result["controls"]
+                          if item["control_name"] == "button.calendar_day"
+                          and item["cell_owner_name"] == "Calendar_Item_01")
+        self.assertEqual([m["name"] for m in day_button["transform_properties"]["Markers"]],
+                         ["up_to_down", "down_to_up"])
         self.assertTrue(cells["Calendar_Item_01"]["transform_properties"]["Visible"])
         day_label = next(item for item in result["controls"]
                          if item["control_name"] == "textlabel.calendar_day_b"
