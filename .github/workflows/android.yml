@@ -234,7 +234,7 @@ jobs:
             adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
             adb shell am start -n com.htc.calendarwidget/.EventPermissionActivity
             sleep 2
-            adb shell dumpsys package com.htc.calendarwidget | grep -q 'com.htc.calendarwidget.CalendarWidgetProvider'
+            adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -q 'com.htc.calendarwidget'
             adb logcat -d -s AndroidRuntime:E > runtime-api-${{ matrix.api-level }}.log
             if grep -q 'FATAL EXCEPTION' runtime-api-${{ matrix.api-level }}.log; then
               cat runtime-api-${{ matrix.api-level }}.log
