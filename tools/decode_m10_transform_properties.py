@@ -158,6 +158,7 @@ def inspect_scene(path: Path):
                 "transform_properties": known,
                 "unknown_properties": unknown,
                 "parent_control_name": None,
+                "cell_owner_name": None,
                 "cell_effective_position": None,
             }
             controls.append(control)
@@ -168,8 +169,11 @@ def inspect_scene(path: Path):
         while ancestor is not None:
             owner = by_node_offset.get(ancestor["offset"])
             if owner is not None:
-                control["parent_control_name"] = owner["control_name"]
-                break
+                if control["parent_control_name"] is None:
+                    control["parent_control_name"] = owner["control_name"]
+                if owner["control_name"].startswith("Calendar_Item_"):
+                    control["cell_owner_name"] = owner["control_name"]
+                    break
             ancestor = ancestor["parent"]
 
     cells = [item for item in controls
@@ -181,7 +185,7 @@ def inspect_scene(path: Path):
     cells_by_name = {item["control_name"]: item for item in cells}
     if anchor is not None:
         for control in controls:
-            owner_name = control["parent_control_name"] or ""
+            owner_name = control["cell_owner_name"] or ""
             if not owner_name.startswith("Calendar_Item_"):
                 continue
             owner = cells_by_name.get(owner_name)
@@ -215,8 +219,8 @@ def markdown(results):
             f'- Controls with property bags: {result["control_count"]}',
             f'- Calendar cell template anchor: {result["cell_template_anchor"]}',
             "",
-            "| Control | Parent control | Native class | Local position | Cell-effective position | Scale | Rotation |",
-            "|---|---|---|---|---|---|---|",
+            "| Control | Parent control | Cell owner | Native class | Local position | Cell-effective position | Scale | Rotation |",
+            "|---|---|---|---|---|---|---|---|",
         ]
         for control in result["controls"]:
             props = control["transform_properties"]
@@ -224,7 +228,7 @@ def markdown(results):
                 continue
             lines.append(
                 f'| {control["control_name"]} | {control["parent_control_name"] or ""} | '
-                f'{control["native_class"]} | {props.get("Position", "")} | '
+                f'{control["cell_owner_name"] or ""} | {control["native_class"]} | {props.get("Position", "")} | '
                 f'{control["cell_effective_position"] or ""} | {props.get("Scale", "")} | '
                 f'{props.get("Rotation", "")} |'
             )
