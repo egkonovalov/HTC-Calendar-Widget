@@ -94,6 +94,18 @@ jobs:
         run: python3 tools/extract_m10_control_hierarchy.py app/src/main/assets/original-scenes --report docs/M10_CONTROL_HIERARCHY.md --json docs/M10_CONTROL_HIERARCHY.json
       - name: Decode original M10 transform properties and geometry
         run: python3 tools/decode_m10_transform_properties.py app/src/main/assets/original-scenes --report docs/M10_TRANSFORM_PROPERTIES.md --json docs/M10_TRANSFORM_PROPERTIES.json
+      - name: Export normalized original HTC month scene model
+        run: |
+          python3 tools/export_m10_android_scene_model.py docs/M10_TRANSFORM_PROPERTIES.json
+          python3 -m unittest tests/test_export_m10_android_scene_model.py
+      - name: Upload normalized original HTC month scene model
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-month-scene-model
+          path: |
+            build/reports/original-htc-month-scene-model.json
+            build/reports/original-htc-month-scene-model.md
+          if-no-files-found: error
       - name: Upload original M10 transform and geometry report
         uses: actions/upload-artifact@v4
         with:
