@@ -138,11 +138,12 @@ def inspect(item: dict) -> list[str]:
                     continue
                 address = int(entry[1], 16) & ~1
                 size = int(entry[2], 10)
-                command = ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
-                           f"--start-address=0x{address:x}", f"--stop-address=0x{address + size:x}", str(lib)]
-                result = subprocess.run(command, text=True, stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT, check=False)
-                disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.stdout.strip())
+                result = disassemble(lib, address, size)
+                disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.strip())
+                if "RegisterProperties" in symbol:
+                    registered_names.extend((symbol, name)
+                                             for name in extract_registered_names(result, data, sections))
+            helper = disassemble(lib, 0x416e0, 0x80)
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
@@ -162,6 +163,12 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Global, weak and undefined symbols",
         "\n".join(symbol_lines[:1200]),
+        "",
+        "### Registered M10 property names",
+        "\n".join(f"{symbol}: {name}" for symbol, name in registered_names),
+        "",
+        "### BuiltInFontFallbackPlan property-ID helper",
+        helper.strip(),
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
