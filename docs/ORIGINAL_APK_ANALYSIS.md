@@ -51,6 +51,12 @@ The repository now contains `tools/extract_original_htc_assets.py`. Run it from 
 - The six original raster assets were rechecked directly in the APK: `icon.png` 72×72 RGBA; `calendar_day_focus.png` and `calendar_day_press.png` 69×102 RGBA; `calendar_today.png` 69×102 indexed PNG; green and grey event indicators 20×20 indexed PNG. They remain original assets and have not been redrawn.
 - The inspected M10 files contain no directly recognizable PNG/JPEG/DDS/BMP signatures in a raw signature scan. This is not proof that the scenes contain no images; the payload may use HTC-specific texture encoding or compression. The M10 scene graph and texture payload are **not yet decoded**.
 
+## M10 decoder lead (historical toolchain)
+
+- The Virtuous Ten Studio (VTS) release 1.7.24.5563 explicitly lists **experimental M10 support for Sense 3.0, 3.5, 3.6 and 4.0**. This is a materially better lead for these Sense-era scenes than attempting to infer the complete binary format from the header alone.
+- The original release note is preserved at https://www.virtuousrom.com/2012/07/virtuous-ten-studio-17245563.html. Its download is a historical Windows executable; it has not been downloaded or executed in this project. Any use should be isolated and checked before running.
+- This does not establish that VTS 1.7.24.5563 can fully decode every texture in this particular APK. The scene decode remains an open task until the original .m10 files are successfully opened and exported, with output compared against the source previews.
+
 ## Porting implications
 
 - `android.util.DayOfMonthCursor` is a hidden framework API (`@hide`). A third-party app targeting Android 9–16 should not depend on it. `OriginalMonthGrid` reproduces the relevant 42-cell date-window model using public `java.time` APIs.
