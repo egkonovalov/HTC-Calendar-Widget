@@ -227,7 +227,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          disable-animations: true
+          disable-animations: false
           emulator-boot-timeout: 1200
           cores: 2
           script: |
@@ -239,10 +239,21 @@ jobs:
             adb logcat -d -s AndroidRuntime:E > runtime-api-${{ matrix.api-level }}.log
             # Fail only for a fatal exception whose own crash block belongs to this app.
             # Emulator/system-server crashes (e.g. DeadSystemException) are infrastructure noise.
-            if awk '/FATAL EXCEPTION:/{in_block=1; next} in_block && /Process:/{if ($0 ~ /Process: com\\.htc\\.calendarwidget([[:space:]]|,|$)/) app_crash=1; in_block=0} END{exit app_crash ? 0 : 1}' runtime-api-${{ matrix.api-level }}.log; then
-              cat runtime-api-${{ matrix.api-level }}.log
-              exit 1
-            fi
+            python3 - <<'PY'
+            import re
+            import sys
+            from pathlib import Path
+            log = Path("runtime-api-${{ matrix.api-level }}.log").read_text(errors="replace")
+            blocks = re.split(r"(?=FATAL EXCEPTION:)", log)
+            app_crash = any(
+                block.startswith("FATAL EXCEPTION:")
+                and any("Process: com.htc.calendarwidget" in line for line in block.splitlines()[:8])
+                for block in blocks
+            )
+            if app_crash:
+                print(log)
+                sys.exit(1)
+            PY
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
         uses: actions/upload-artifact@v4

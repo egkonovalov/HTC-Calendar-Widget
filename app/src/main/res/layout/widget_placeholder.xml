@@ -18,7 +18,7 @@
             android:clipToPadding="false"
             android:background="@drawable/htc_calendar_header">
             <TextView android:id="@+id/nav_prev" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="‹" android:textColor="#FFF0F0F0" android:textSize="16sp" android:fontFamily="sans-serif-light" android:clickable="true" android:focusable="true" />
-            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="72dp" android:layout_height="72dp" android:scaleType="fitCenter" android:contentDescription="HTC calendar" />
+            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="84dp" android:layout_height="84dp" android:scaleType="fitCenter" android:contentDescription="Original HTC tear-off calendar" />
             <TextView android:id="@+id/month_title" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical|start" android:paddingStart="4dp" android:textColor="#FFF5F5F5" android:textSize="18sp" android:fontFamily="sans-serif" android:singleLine="true" android:ellipsize="end" />
             <TextView android:id="@+id/nav_next" android:layout_width="24dp" android:layout_height="match_parent" android:gravity="center" android:text="›" android:textColor="#FFF0F0F0" android:textSize="18sp" android:fontFamily="sans-serif-light" android:clickable="true" android:focusable="true" />
         </LinearLayout>
