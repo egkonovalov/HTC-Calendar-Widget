@@ -62,4 +62,4 @@ This means a month-only port can avoid reimplementing the agenda widgets, but it
 
 ## Analysis tooling correction
 
-The DEX report generator now records each class's superclass and implemented interfaces. A tuple-unpacking mismatch in the report writer was found in the first run and corrected in commit `7cbff6cf76edb0b5c4222ded6ec814f7d8b79a33`. The corrected report still needs a successful CI rerun before its expanded inheritance output is treated as verified.
+The DEX report generator now records each class's superclass and implemented interfaces. A tuple-unpacking mismatch in the report writer was found in the first run and corrected in commit `7cbff6cf76edb0b5c4222ded6ec814f7d8b79a33`. The corrected report generator passed the DEX-analysis step in GitHub Actions run #331. The generated report was uploaded as the `HTC-Calendar-original-DEX-analysis` workflow artifact; it is not committed as a static repository file.
