@@ -219,8 +219,8 @@ def markdown(results):
             f'- Controls with property bags: {result["control_count"]}',
             f'- Calendar cell template anchor: {result["cell_template_anchor"]}',
             "",
-            "| Control | Parent control | Cell owner | Native class | Local position | Cell-effective position | Scale | Rotation |",
-            "|---|---|---|---|---|---|---|---|",
+            "| Control | Parent control | Cell owner | Native class | Local position | Cell-effective position | Scale | Rotation | Opacity | Visible |",
+            "|---|---|---|---|---|---|---|---|---:|---|",
         ]
         for control in result["controls"]:
             props = control["transform_properties"]
@@ -230,7 +230,7 @@ def markdown(results):
                 f'| {control["control_name"]} | {control["parent_control_name"] or ""} | '
                 f'{control["cell_owner_name"] or ""} | {control["native_class"]} | {props.get("Position", "")} | '
                 f'{control["cell_effective_position"] or ""} | {props.get("Scale", "")} | '
-                f'{props.get("Rotation", "")} |'
+                f'{props.get("Rotation", "")} | {props.get("Opacity", "")} | {props.get("Visible", "")} |'
             )
         text_controls = [control for control in result["controls"]
                          if any(key in control["transform_properties"]
