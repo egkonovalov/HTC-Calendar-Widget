@@ -29,6 +29,13 @@ Verified and extracted from the source APK, unchanged (the six PNGs are currentl
 
 The original `preview_calendar_4x4.png` confirms seven weekday columns and six visible date rows. `Calendar_4x4_ListView.r10` contains sample strings (month and weekday labels), not a complete scene description.
 
+## Agenda widgets recovered from the original DEX
+
+- `AgendaListWidget` is the 4×4 agenda list. Its `renewCursor()` builds a URI from `android.provider.Calendar$Instances.CONTENT_BY_DAY_URI` and a Julian-day value, then applies the selected-calendar filter (`calendar_id=...`). `extractEvent()` maps cursor columns into the original `AgendaEvent` model: event ID, calendar color, begin/end timestamps, start/end Julian days, all-day flag, title, and additional source/contact fields.
+- The modern equivalent is `CalendarContract.Instances.CONTENT_BY_DAY_URI`, which preserves the Julian-day query model and avoids rebuilding an ordinary date-range query unnecessarily.
+- `AgendaWidget` is the compact 4×1 agenda/countdown widget. The original code formats time ranges using the device `DateFormat`, calculates countdown information, and updates its display through the HTC Fusion scene controls.
+- Both agenda widgets still depend on HTC Rosie/Fusion scene controls; their data/query logic can be ported separately from their original visual scene.
+
 ## Porting implications
 
 - `android.util.DayOfMonthCursor` is a hidden framework API (`@hide`). A third-party app targeting Android 9–16 should not depend on it. `OriginalMonthGrid` reproduces the relevant 42-cell date-window model using public `java.time` APIs.
