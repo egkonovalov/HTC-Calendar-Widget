@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Static inventory of HTC Sense mode10 core and Fusion native libraries."""
+from __future__ import annotations
+import hashlib
+import re
+import subprocess
+import tempfile
+import urllib.request
+from pathlib import Path
+
+LIBRARIES = [
+    {
+        "name": "libmode10.so",
+        "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libmode10.so",
+        "git_blob": "a882d86d7b7d8369720b44632921965c785c0ff4",
+    },
+    {
+        "name": "libmode10fx.so",
+        "url": "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/lib/libmode10fx.so",
+        "git_blob": "563a44628c34106f09cbc96f0716204ec2db46c3",
+    },
+]
+KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitmap|image|load|save|decode|encode|serializer|deserializer|font|inflate|deflate|zlib|fxscene|fxobject", re.I)
+
+def run(args: list[str], path: str) -> str:
+    try:
+        p = subprocess.run(args + [path], text=True, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, check=False)
+        return p.stdout
+    except FileNotFoundError:
+        return "[tool unavailable: " + args[0] + "]"
+
+def inspect(item: dict) -> list[str]:
+    with urllib.request.urlopen(item["url"], timeout=90) as response:
+        data = response.read()
+    git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    if git_blob != item["git_blob"]:
+        raise RuntimeError(f'{item["name"]}: Git blob SHA mismatch: {git_blob}')
+    sha256 = hashlib.sha256(data).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="htc-mode10-") as td:
+        lib = Path(td) / item["name"]
+        lib.write_bytes(data)
+        header = run(["readelf", "-h"], str(lib))
+        symbols = run(["readelf", "-Ws"], str(lib))
+        dynamic = run(["readelf", "-d"], str(lib))
+        strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
+                                 text=True, stdout=subprocess.PIPE, check=False).stdout
+    symbol_lines = [line for line in symbols.splitlines()
+                    if "GLOBAL" in line or "WEAK" in line or "UND" in line]
+    key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
+    return [
+        f"## {item['name']}",
+        "",
+        f"Reference: {item['url']}",
+        f"Git blob SHA-1: {git_blob}",
+        f"SHA-256: {sha256}",
+        f"Size: {len(data)} bytes",
+        "",
+        "### ELF header",
+        header.strip(),
+        "",
+        "### Dynamic dependencies",
+        dynamic.strip(),
+        "",
+        "### Global, weak and undefined symbols",
+        "\\n".join(symbol_lines[:1200]),
+        "",
+        "### Strings matching M10/Fusion terms",
+        "\\n".join(key_strings[:1600]),
+        "",
+    ]
+
+def main() -> int:
+    sections = [
+        "# HTC Sense mode10 native libraries: static inventory",
+        "",
+        "This is a read-only static inspection of reference-ROM libraries. They are not copied into the app, redistributed, or treated as an Android 9–16 runtime.",
+        "",
+    ]
+    for item in LIBRARIES:
+        sections.extend(inspect(item))
+    Path("docs/MODE10_NATIVE_RUNTIME_REPORT.md").write_text("\\n".join(sections), encoding="utf-8")
+    print("Verified and inspected " + ", ".join(item["name"] for item in LIBRARIES))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
