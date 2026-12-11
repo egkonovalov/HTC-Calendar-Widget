@@ -22,6 +22,10 @@ APK_ASSETS = {
     "res/drawable-hdpi/calendar_grey_indicator.png": "app/src/main/res/drawable-nodpi/htc_calendar_grey_indicator.png",
 }
 SCENES = (
+    "assets/scenes/qhd/Agenda_Header_ListItem.m10",
+    "assets/scenes/qhd/Agenda_Header_ListItem.r10",
+    "assets/scenes/qhd/Agenda_ListItem.m10",
+    "assets/scenes/qhd/Agenda_ListItem.r10",
     "assets/scenes/qhd/port/Calendar_4x4_ListView.m10",
     "assets/scenes/qhd/port/Calendar_4x4_ListItem.m10",
     "assets/scenes/qhd/port/Calendar_Grid_ListItem.m10",
