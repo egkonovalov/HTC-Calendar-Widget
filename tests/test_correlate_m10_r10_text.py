@@ -11,4 +11,28 @@ class CorrelationTests(unittest.TestCase):
     def test_missing_sidecar_id_is_explicitly_unresolved(self):
         rows = correlate([{'transform_properties':{'StringID':9}}], {'1':'JAN'})
         self.assertIsNone(rows[0]['r10_value'])
+
+    def test_original_4x4_month_scene_has_complete_one_to_one_text_bindings(self):
+        from pathlib import Path
+        from tools.decode_m10_transform_properties import inspect_scene
+        from tools.parse_m10_r10_resources import parse_r10
+        root = Path('app/src/main/assets/original-scenes/qhd/port')
+        scene_path = root / 'Calendar_4x4_ListItem.m10'
+        sidecar_path = root / 'Calendar_4x4_ListItem.r10'
+        if not scene_path.is_file() or not sidecar_path.is_file():
+            self.skipTest('original HTC source APK assets are not present')
+        scene = inspect_scene(scene_path)
+        resources = parse_r10(sidecar_path)['strings']
+        rows = correlate(scene['controls'], resources)
+        date_rows = [row for row in rows if row['control'].startswith('textlabel.calendar_day_')]
+        self.assertEqual(len(date_rows), 126)
+        self.assertEqual(len(resources), 126)
+        self.assertEqual({row['resource_id'] for row in date_rows}, {str(i) for i in range(1, 127)})
+        self.assertTrue(all(row['r10_value'] == row['m10_default_string'] for row in date_rows))
+        from collections import Counter
+        self.assertEqual(Counter(row['control'] for row in date_rows), {
+            'textlabel.calendar_day_b': 42,
+            'textlabel.calendar_day_s': 42,
+            'textlabel.calendar_day_lunar': 42,
+        })
 if __name__ == '__main__': unittest.main()
