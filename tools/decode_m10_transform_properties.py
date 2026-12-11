@@ -260,6 +260,19 @@ def markdown(results):
                 f'{control["cell_effective_position"] or ""} | {props.get("Scale", "")} | '
                 f'{props.get("Rotation", "")} | {props.get("Opacity", "")} | {props.get("Visible", "")} |'
             )
+        timeline_controls = [control for control in result["controls"]
+                             if isinstance(control["transform_properties"].get("Markers"), list)
+                             and control["transform_properties"].get("Markers")]
+        if timeline_controls:
+            lines += ["", "### Timeline marker names and frames", "",
+                      "| Control | Cell owner | Marker frame | Marker type | Marker name |",
+                      "|---|---|---:|---:|---|"]
+            for control in timeline_controls:
+                for marker in control["transform_properties"]["Markers"]:
+                    lines.append(
+                        f'| {control["control_name"]} | {control["cell_owner_name"] or ""} | '
+                        f'{marker["frame"]} | {marker["type"]} | {marker["name"]} |'
+                    )
         text_controls = [control for control in result["controls"]
                          if any(key in control["transform_properties"]
                                 for key in ("String", "StringID", "FontID", "Color", "Size"))]
