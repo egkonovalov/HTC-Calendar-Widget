@@ -83,16 +83,31 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
  private void eventCorner(Canvas c,float x,float y,Paint p){float right=x+32,top=y-47;Path corner=new Path();corner.moveTo(right-19,top+1);corner.lineTo(right-1,top+1);corner.lineTo(right-1,top+19);corner.close();p.setShader(new LinearGradient(right-19,top,right,top+19,new int[]{0xFFE1E4E7,0xFF9DA4AA,0xFF626A72},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
  private void today(Canvas c,float x,float y,Paint p){RectF r=new RectF(x-32,y-47,x+32,y+47);p.setShader(new LinearGradient(r.left,r.top,r.left,r.bottom,new int[]{0x80858585,0x80454545,0x80050505},null,Shader.TileMode.CLAMP));c.drawRoundRect(r,9,9,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.1f);p.setColor(0x809A9A9A);c.drawRoundRect(r,9,9,p);p.setStrokeWidth(1);p.setColor(0x8025282B);c.drawRoundRect(r.left+3,r.top+3,r.right-3,r.bottom-3,7,7,p);p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,r.top,0,r.top+17,0x33FFFFFF,0x00FFFFFF,Shader.TileMode.CLAMP));c.drawRoundRect(r.left+4,r.top+3,r.right-4,r.top+23,6,6,p);p.setShader(null);Path corner=new Path();corner.moveTo(r.right-22,r.top+1);corner.lineTo(r.right-1,r.top+1);corner.lineTo(r.right-1,r.top+22);corner.close();p.setShader(new LinearGradient(r.right-22,r.top,r.right,r.top+22,new int[]{0xFFB4F000,0xFF65B900,0xFF3D8700},null,Shader.TileMode.CLAMP));c.drawPath(corner,p);p.setShader(null);}
  private void tear(Canvas c,Calendar now,Paint p){
-  c.save();c.scale(0.76f,0.76f,55,52);c.rotate(7,55,52);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5.2f);p.setShader(new LinearGradient(0,0,0,34,new int[]{0xFF171A1D,0xFFE6E8EA,0xFF55595D},null,Shader.TileMode.CLAMP));c.drawOval(27,-8,42,34,p);c.drawOval(76,-8,91,34,p);p.setShader(null);
-  p.setStrokeWidth(1.3f);p.setColor(0xFF171A1D);c.drawOval(27,-8,42,34,p);c.drawOval(76,-8,91,34,p);
-  p.setStyle(Paint.Style.FILL);p.setShadowLayer(7,4,7,0xD9000000);p.setColor(0xFF08090A);c.drawRoundRect(3,22,109,112,5,5,p);p.clearShadowLayer();
-  p.setColor(0xFF6E7378);c.drawRoundRect(1,15,105,106,5,5,p);p.setShader(new LinearGradient(0,16,0,108,new int[]{0xFFFFFFFF,0xFFF5F5F5,0xFFD9DBDE},null,Shader.TileMode.CLAMP));c.drawRoundRect(4,12,102,103,4,4,p);p.setShader(null);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setColor(0xFF969A9E);c.drawRoundRect(4,12,102,103,4,4,p);p.setStyle(Paint.Style.FILL);
-  Path red=new Path();red.moveTo(1,13);red.lineTo(106,15);red.lineTo(98,49);red.lineTo(-5,43);red.close();p.setShader(new LinearGradient(0,12,0,50,new int[]{0xFFF02B32,0xFFD51D26,0xFF9B111A},null,Shader.TileMode.CLAMP));c.drawPath(red,p);p.setShader(null);
-  p.setColor(0xFF790D14);p.setStrokeWidth(1.2f);c.drawLine(-4,43,99,49,p);p.setColor(0x66FFFFFF);c.drawLine(7,16,98,18,p);
-  p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(15);String[] m={"ЯНВ.","ФЕВ.","МАР.","АПР.","МАЙ.","ИЮН.","ИЮЛ.","АВГ.","СЕН.","ОКТ.","НОЯ.","ДЕК."};c.drawText(m[now.get(Calendar.MONTH)],50,37,p);
-  p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(44);p.setColor(0x33000000);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),53,87,p);p.setColor(0xFF08090A);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),51,85,p);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.4f);p.setColor(0xFFE8EAEC);c.drawArc(29,-7,40,32,185,165,false,p);c.drawArc(78,-7,89,32,185,165,false,p);p.setStyle(Paint.Style.FILL);c.restore();
+  // HTC-style tear-off date: a strongly tilted sheet, raised red month flap,
+  // twin metal rings and a layered paper edge.
+  c.save();
+  c.rotate(13f,52f,53f);
+  Path pageShadow=new Path();pageShadow.moveTo(2,31);pageShadow.lineTo(109,43);pageShadow.lineTo(79,108);pageShadow.lineTo(-8,91);pageShadow.close();
+  p.setStyle(Paint.Style.FILL);p.setShadowLayer(8f,5f,8f,0xE6000000);p.setColor(0xFF08090B);c.drawPath(pageShadow,p);p.clearShadowLayer();
+  Path pageEdge=new Path();pageEdge.moveTo(0,26);pageEdge.lineTo(106,39);pageEdge.lineTo(77,103);pageEdge.lineTo(-10,86);pageEdge.close();
+  p.setShader(new LinearGradient(0,25,0,105,new int[]{0xFF85898D,0xFF34383C,0xFFB9BDC0,0xFF55595D},null,Shader.TileMode.CLAMP));c.drawPath(pageEdge,p);p.setShader(null);
+  Path paper=new Path();paper.moveTo(4,21);paper.lineTo(103,34);paper.lineTo(75,97);paper.lineTo(-5,82);paper.close();
+  p.setShader(new LinearGradient(0,22,0,98,new int[]{0xFFFFFFFF,0xFFF8F8F7,0xFFE4E5E5,0xFFC9CCCE},null,Shader.TileMode.CLAMP));c.drawPath(paper,p);p.setShader(null);
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.1f);p.setColor(0xFF9A9DA0);c.drawPath(paper,p);p.setStyle(Paint.Style.FILL);
+  // Two curved chrome wire loops, visible above the red tab.
+  p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(5.4f);
+  p.setShader(new LinearGradient(0,-5,0,31,new int[]{0xFF25292D,0xFFF4F5F6,0xFF73787D,0xFF202428},null,Shader.TileMode.CLAMP));
+  c.drawArc(25,-12,43,34,188,166,false,p);c.drawArc(76,-7,94,39,188,166,false,p);p.setShader(null);
+  p.setStrokeWidth(1.3f);p.setColor(0xFF24282C);c.drawArc(25,-12,43,34,188,166,false,p);c.drawArc(76,-7,94,39,188,166,false,p);p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.BUTT);
+  Path flap=new Path();flap.moveTo(8,8);flap.lineTo(109,25);flap.lineTo(99,57);flap.lineTo(-2,39);flap.close();
+  p.setShader(new LinearGradient(0,7,0,58,new int[]{0xFFF33B40,0xFFE21F28,0xFFB20F19,0xFF870B13},new float[]{0f,.42f,.82f,1f},Shader.TileMode.CLAMP));c.drawPath(flap,p);p.setShader(null);
+  p.setColor(0xFF760A12);p.setStrokeWidth(1.2f);c.drawLine(-2,39,99,57,p);
+  p.setShader(new LinearGradient(8,8,109,25,new int[]{0x00FFFFFF,0x88FFFFFF,0x00FFFFFF},null,Shader.TileMode.CLAMP));p.setStrokeWidth(1.5f);c.drawLine(10,11,105,27,p);p.setShader(null);
+  p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(15.5f);
+  String[] m={"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};c.drawText(m[now.get(Calendar.MONTH)],53,35,p);
+  p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(43);p.setColor(0x33000000);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),54,88,p);p.setColor(0xFF050607);c.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)),51,85,p);
+  // Fine highlight along the lower paper edge gives the original layered look.
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2f);p.setColor(0x99FFFFFF);c.drawLine(-4,83,74,98,p);p.setStyle(Paint.Style.FILL);
+  c.restore();
  }
 }
