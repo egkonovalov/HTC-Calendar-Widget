@@ -36,6 +36,17 @@ The original `preview_calendar_4x4.png` confirms seven weekday columns and six v
 - `AgendaWidget` is the compact 4×1 agenda/countdown widget. The original code formats time ranges using the device `DateFormat`, calculates countdown information, and updates its display through the HTC Fusion scene controls.
 - Both agenda widgets still depend on HTC Rosie/Fusion scene controls; their data/query logic can be ported separately from their original visual scene.
 
+## Additional scene-resource inspection (verified from this APK)
+
+- All four calendar scene binaries begin with the four-byte signature `21 30 31 6d` (ASCII `!01m`), followed by a little-endian version value `02 00 00 00`. This identifies the observed header, but does not by itself decode the remaining container.
+- The original `.r10` sidecar files are ordinary UTF-8 XML resources. Exact text tables have been preserved in `docs/original-scenes/`:
+  - `Calendar_4x4_ListView.r10`: sample month `JAN`, day `24`, title `Jan 2011`, weekday labels in order `SAT, FRI, THU, WED, TUE, MON, SUN`.
+  - `Agenda_ListView.r10`: sample `24`, `JAN`, `Agenda`, `empty page`.
+  - `Calendar_4x1.r10`: sample `24`, `JAN`.
+  - `Calendar_4x4_ListItem.r10`: 42 repeated triples `26`, `26`, `16`; the file comments mark them as button strings with a five-character limit. These are sample resource values, not confirmed font sizes.
+- The six original raster assets were rechecked directly in the APK: `icon.png` 72×72 RGBA; `calendar_day_focus.png` and `calendar_day_press.png` 69×102 RGBA; `calendar_today.png` 69×102 indexed PNG; green and grey event indicators 20×20 indexed PNG. They remain original assets and have not been redrawn.
+- The inspected M10 files contain no directly recognizable PNG/JPEG/DDS/BMP signatures in a raw signature scan. This is not proof that the scenes contain no images; the payload may use HTC-specific texture encoding or compression. The M10 scene graph and texture payload are **not yet decoded**.
+
 ## Porting implications
 
 - `android.util.DayOfMonthCursor` is a hidden framework API (`@hide`). A third-party app targeting Android 9–16 should not depend on it. `OriginalMonthGrid` reproduces the relevant 42-cell date-window model using public `java.time` APIs.
