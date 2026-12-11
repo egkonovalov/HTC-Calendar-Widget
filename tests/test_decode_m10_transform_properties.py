@@ -27,6 +27,14 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(cells["Calendar_Item_01"]["transform_properties"]["Scale"],
                          [1.0, 1.0, 1.0])
         self.assertTrue(cells["Calendar_Item_01"]["transform_properties"]["Visible"])
+        second_day = next(item for item in result["controls"]
+                          if item["control_name"] == "textlabel.calendar_day_b"
+                          and item["parent_control_name"] == "Calendar_Item_02")
+        self.assertEqual(second_day["cell_effective_position"], [109.5, 58.5, 0.0])
+        second_hitbox = next(item for item in result["controls"]
+                             if item["control_name"] == "button.calendar_day.hitbox"
+                             and item["parent_control_name"] == "Calendar_Item_02")
+        self.assertEqual(second_hitbox["cell_effective_position"], [73.0, 0.0, 0.0])
 
     def test_all_original_scenes_decode(self):
         root = Path("app/src/main/assets/original-scenes")
