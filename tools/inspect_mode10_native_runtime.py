@@ -188,6 +188,7 @@ def inspect(item: dict) -> list[str]:
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
+    compression_symbols = [line for line in symbols.splitlines() if KEYWORDS.search(line)]
     return [
         f"## {item['name']}",
         "",
@@ -213,6 +214,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
+        "",
+        "### Compression-related symbols",
+        "\n".join(compression_symbols[:1000]),
         "",
         "### Strings matching M10/Fusion terms",
         "\n".join(key_strings[:1600]),
