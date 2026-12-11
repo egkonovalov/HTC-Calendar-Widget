@@ -3,7 +3,7 @@
 This branch contains two different things that must not be confused:
 
 1. **Original HTC source package** — `original/htccalendarwidgets3d.apk`, including the proprietary Rosie/Fusion bytecode and original M10 scene files.
-2. **Android 9–16 prototype** — a new standard `AppWidgetProvider` implementation. The current month view is drawn by a custom Android `Canvas` renderer (`CalendarWidgetProvider.draw(...)`); it is not the original HTC Fusion scene renderer. The agenda views are also newly implemented Android widgets.
+2. **Android 9–16 compatibility prototype** — a new standard `AppWidgetProvider` implementation using `RemoteViews`. It preserves the 42-cell month model, calendar data access, date taps, agenda queries, and original extracted raster assets, but it does not render the decoded M10 scene graph through HTC Fusion. The agenda views are also newly implemented Android widgets.
 
 The prototype is useful for testing calendar data access, widget lifecycle, month navigation, and Android 9–16 packaging. It is **not** a faithful port of the original HTC widget and must not be represented as one.
 
@@ -12,8 +12,8 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 - `minSdk = 28` (Android 9)
 - `targetSdk = 36`
 - Release build is intentionally unsigned.
-- CI currently verifies Java unit tests and that an unsigned APK can be produced. It does not test installation or runtime behavior on Android 9–16 devices.
-- CI does not decode or render the M10 scenes.
+- CI verifies Java unit tests, M10 container and property decoders, all seven original scene files, native control GUID mapping, local transform extraction, and that an unsigned APK can be produced. It does not test installation or runtime behavior on Android 9–16 devices.
+- CI decodes the M10 outer tree, control property bags, core property hashes, text/style metadata, and repeated month-cell geometry. It does not yet render the M10 scenes or decode proprietary texture payloads and full animation timelines.
 
 ## Latest verified CI run
 
@@ -32,7 +32,7 @@ The prototype is useful for testing calendar data access, widget lifecycle, mont
 A release may be called a faithful HTC port only after all of these are true:
 
 - The original `Calendar_4x4_ListItem.m10`, `Calendar_4x4_ListView.m10`, `Calendar_Grid_ListItem.m10` and `Calendar_4x1.m10` scene data has been decoded or reconstructed from verified source assets.
-- The decoded scene hierarchy, object bounds, transforms, textures, fonts, and state changes are documented and mapped to Android views/drawables.
+- The decoded scene hierarchy, object bounds, transforms, textures, fonts, timeline state changes, and runtime bindings are documented and mapped to Android views/drawables.
 - The month view no longer uses the hand-drawn placeholder Canvas renderer as a substitute for the original HTC scene.
 - Original month selection, today highlight, event markers, month navigation, and date tap behavior are tested against reference captures.
 - The APK installs and the widget is exercised on Android 9, 11, 13, 14, 15 and 16 (or representative emulators), including permission denial/grant and calendar provider edge cases.
