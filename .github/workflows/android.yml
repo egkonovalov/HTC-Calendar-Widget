@@ -24,6 +24,8 @@ jobs:
           gradle-version: '8.11.1'
       - name: Extract original HTC artwork, previews and scenes from source APK
         run: python3 tools/extract_original_htc_assets.py original/htccalendarwidgets3d.apk
+      - name: Validate HTC FastLZ decompression and run regression tests
+        run: python3 -m unittest tests/test_decode_fastlz.py
       - name: Validate M10 container headers and run parser regression tests
         run: |
           python3 -m unittest tests/test_analyze_m10_payload.py
