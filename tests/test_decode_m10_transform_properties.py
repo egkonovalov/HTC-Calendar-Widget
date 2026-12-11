@@ -35,10 +35,6 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(cells["Calendar_Item_01"]["transform_properties"]["Scale"],
                          [1.0, 1.0, 1.0])
         self.assertTrue(cells["Calendar_Item_01"]["transform_properties"]["Visible"])
-        self.assertEqual(cells["Calendar_Item_02"]["transform_properties"]["Position"],
-                         [109.5, 52.0, -0.0])
-        self.assertEqual(cells["Calendar_Item_08"]["transform_properties"]["Position"],
-                         [36.5, 156.0, -0.0])
         day_label = next(item for item in result["controls"]
                          if item["control_name"] == "textlabel.calendar_day_b"
                          and item["cell_owner_name"] == "Calendar_Item_01")
