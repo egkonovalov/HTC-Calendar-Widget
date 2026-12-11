@@ -18,6 +18,12 @@ TARGETS = [
     "_ZN6fusion2fx8controls10FxListView15GetTypeIdStaticEv",
     "_ZN6fusion2fx8controls11FxTextLabel15GetTypeIdStaticEv",
     "_ZN6fusion2fx8controls20FxCellSceneContainer15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls19FxSizeBasedListItem15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls19FxSizeBasedListView15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls13FxDragControl15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls13FxDropControl15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls15FxSettingButton15GetTypeIdStaticEv",
+    "_ZN6fusion2fx8controls11FxTextInput15GetTypeIdStaticEv",
     "_ZN6fusion2fx9FxControl6OnLoadERKNS_3MapINS_13StringEncodedINS_13UTF16EncodingEEES5_EE",
     "_ZN6fusion2fx18ControlInformation4LoadERNS_12MemoryStreamEPNS_6mode104NodeE",
 ]
