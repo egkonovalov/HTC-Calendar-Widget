@@ -48,3 +48,18 @@ The current unsigned APK build is a CI-verified scaffold and is **not** a comple
 - Use the DEX inventory to isolate the smallest viable month-widget code path and its direct runtime calls.
 - Obtain a usable M10 decoder/exporter and verify it against the original qHD scene files.
 - Replace hidden calendar APIs and the HTC-specific scene/host layer, then validate the widget on Android 9–16 devices/emulators.
+
+
+## Main-class dependency map
+
+The class-level DEX inventory separates the three visible widget paths:
+
+- `MonthViewWidget` is the month-grid path. Its constructor is based on `Widget$Base`; its lifecycle delegates to the Rosie base class; it creates/destroys orientation-specific `FxScene` instances through `Widget$Host`; and it binds the month grid, header labels, list collections, touch listeners and timeline animations through Fusion controls. Its date selection depends on `android.util.DayOfMonthCursor`, and its event-day loading uses the removed `Calendar$EventDays` interface.
+- `AgendaWidget` is a separate single-event/agenda presentation. It uses Fusion text labels, dynamic images, hitboxes and timeline controls, plus HTC `HtcCalendar` appointment/category objects.
+- `AgendaListWidget` is the scrollable agenda path. It uses `Widget$Host$Worker` for background/UI message coordination, `FxListView` and Fusion list-item callbacks, plus HTC calendar/contact utilities.
+
+This means a month-only port can avoid reimplementing the agenda widgets, but it cannot reuse the original `MonthViewWidget` class as-is: the Rosie lifecycle, scene loading/rendering, Fusion event dispatch, list collection and hidden date cursor are all part of that class's execution path. The least risky faithful route is to retain the original month-grid data/selection logic where it is platform-neutral, while replacing those host/render/input seams with Android equivalents and decoding the original M10 scene assets before recreating their layout.
+
+## Analysis tooling correction
+
+The DEX report generator now records each class's superclass and implemented interfaces. A tuple-unpacking mismatch in the report writer was found in the first run and corrected in commit `7cbff6cf76edb0b5c4222ded6ec814f7d8b79a33`. The corrected report still needs a successful CI rerun before its expanded inheritance output is treated as verified.
