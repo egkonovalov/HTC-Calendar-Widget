@@ -41,7 +41,8 @@ with zipfile.ZipFile(apk) as z:
                     or event_query
                     or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
-                    or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))\n                    or ("CalendarConstants" in cname and mname == "parseuri")
+                    or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))
+                    or ("CalendarConstants" in cname and mname == "parseuri")
                 )
                 insns = list(code.get_bc().get_instructions())
                 lines += [
