@@ -6,7 +6,7 @@ final class CalendarDayUris {
 
     private CalendarDayUris() {}
 
-    static String dayEventsList(long selectedDateMillis) {
+    static String calendarTime(long selectedDateMillis) {\n        return "content://com.android.calendar/time/" + selectedDateMillis;\n    }\n\n    static String dayEventsList(long selectedDateMillis) {
         return DAY_EVENTS_LIST + selectedDateMillis + "/";
     }
 }
