@@ -41,7 +41,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-Calendar-Widget-Android-9-16-unsigned
+          name: HTC-Calendar-Android-9-16-prototype-not-final
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - name: Upload original DEX analysis
