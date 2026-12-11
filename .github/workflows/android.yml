@@ -187,7 +187,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-Calendar-Android-9-16-prototype-not-final
+          name: HTC-Calendar-Android-9-16-renderer-candidate
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - name: Upload original month-widget instruction trace
@@ -213,7 +213,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        api-level: [28, 30, 33, 34, 35, 36]
+        api-level: [28, 29, 30, 31, 32, 33, 34, 35, 36]
     steps:
       - name: Download signed debug APK
         uses: actions/download-artifact@v4

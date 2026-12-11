@@ -24,6 +24,9 @@ import java.util.List;
 public final class OriginalMonthSceneRenderer {
     public static final int WIDTH = 505;
     public static final int HEIGHT = 624;
+    // Keep the RemoteViews bitmap below Binder's 1 MiB transaction limit.
+    public static final int OUTPUT_WIDTH = 360;
+    public static final int OUTPUT_HEIGHT = 445;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
@@ -32,8 +35,9 @@ public final class OriginalMonthSceneRenderer {
             throw new IllegalArgumentException("The original HTC scene requires 42 date cells");
         }
 
-        Bitmap bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(OUTPUT_WIDTH, OUTPUT_HEIGHT, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
+        canvas.scale(OUTPUT_WIDTH / (float) WIDTH, OUTPUT_HEIGHT / (float) HEIGHT);
         drawCellSurface(canvas);
         drawDateLayers(context, canvas, cells);
         drawSceneDividers(canvas);
