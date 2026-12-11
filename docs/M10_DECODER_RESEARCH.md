@@ -35,6 +35,21 @@ A dedicated parser now reads all seven original .r10 sidecars as UTF-8 XML, pres
 
 The parser emits a JSON resource table into the app's original-scene assets and a Markdown inventory. Unit tests cover UTF-8 BOM handling, duplicate IDs and malformed XML. This decodes the R10 string sidecars; it does not decode M10 texture payloads, timeline curves or runtime control bindings.
 
+
+## Verified M10 StringID to R10 resource correlation
+
+The calendar month-cell sidecar is now correlated against the decoded M10 text-control properties by numeric `StringID`, not by positional guessing.
+
+For `Calendar_4x4_ListItem.m10`:
+
+- All 42 `Calendar_Item_XX` cells contain exactly three `FxTextLabel` controls: `textlabel.calendar_day_b`, `textlabel.calendar_day_s`, and `textlabel.calendar_day_lunar`.
+- These controls expose 126 unique StringIDs (1–126); the companion `Calendar_4x4_ListItem.r10` contains exactly the same 126 IDs.
+- Every one of the 126 M10 default strings matches its R10 value. There are zero missing IDs and zero value mismatches.
+- Each cell repeats the same three semantic roles: primary day number (font `Droid Sans24A`, 100×22, first 7 frames), secondary day number (font `Droid Sans22A`, 100×22, starts at frame 9), and lunar day number (font `Droid Sans16A`, 60×22, starts at frame 9).
+- The R10 sidecar values are the actual per-control default text values, not a set of translations or font-size declarations. The numeric IDs bind each per-cell text element to its exact sidecar entry.
+
+The new `tools/correlate_m10_r10_text.py` emits a machine-readable binding table and Markdown report. CI tests both a positive StringID mapping and the explicit unresolved case for a missing ID. This closes the text-resource binding for the original month-cell scene; it does not yet implement dynamic date substitution, lunar-calendar computation, or Fusion animation playback on Android.
+
 ## Additional reference-ROM cross-check
 
 A public decompilation of HTC Calendar package `com.htc.htccalendarwidgets` from a Sense ROM was located in [Chairshot215/Harmonia_Evo_V_Decompiled](https://github.com/Chairshot215/Harmonia_Evo_V_Decompiled), commit `a974a385cf318e241b507aeb261a44f9adc90618`. Its manifest identifies version `3.8.2213362932.352617`, while the supplied original APK is `3.0.2118332464.140764`; therefore this is a cross-version reference only.
