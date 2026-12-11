@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Extract byte-identical HTC calendar art and Fusion scene files from source APK.
 
-The proprietary M10 payloads are retained both as build inputs inside the APK
-and as analysis copies under docs/original-scenes/extracted. They are not
-decoded or rewritten by this script.
+M10 payloads are retained inside the APK and under docs for analysis. This
+script deliberately does not decode or rewrite the proprietary scene format.
 """
 from __future__ import annotations
 import hashlib
@@ -39,8 +38,7 @@ SCENES = (
 def write_bytes(destination: Path, data: bytes, source: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(data)
-    digest = hashlib.sha256(data).hexdigest()
-    print(f"{source} -> {destination} ({len(data)} bytes, sha256={digest})")
+    print(f"{source} -> {destination} ({len(data)} bytes, sha256={hashlib.sha256(data).hexdigest()})")
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -60,17 +58,11 @@ def main() -> int:
             write_bytes(Path(destination), archive.read(source), source)
         for source in SCENES:
             data = archive.read(source)
-            # Preserve the full original relative path in the APK to avoid collisions.
-            apk_destination = Path("app/src/main/assets/original-scenes") / source.removeprefix("assets/scenes/")
-            write_bytes(apk_destination, data, source)
-            docs_destination = Path("docs/original-scenes/extracted") / Path(source).name
-            write_bytes(docs_destination, data, source)
-            if source.endswith(".m10"):
-                if not data.startswith(b"!01m") or len(data) < 16:
-                    raise ValueError(f"Unexpected M10 header: {source}")
-                declared = int.from_bytes(data[8:12], "little")
-                if declared + 16 != len(data):
-                    raise ValueError(f"M10 payload length mismatch: {source}: {declared} vs {len(data)-16}")
+            if source.endswith(".m10") and not data.startswith(b"!01m"):
+                raise ValueError(f"Unexpected M10 signature: {source}")
+            relative = Path(source).relative_to("assets/scenes")
+            write_bytes(Path("app/src/main/assets/original-scenes") / relative, data, source)
+            write_bytes(Path("docs/original-scenes/extracted") / relative, data, source)
     print("Original HTC raster resources and M10/R10 scene files extracted byte-for-byte.")
     print("M10 files are packaged for future runtime/parser work; they remain proprietary binary scenes.")
     return 0
