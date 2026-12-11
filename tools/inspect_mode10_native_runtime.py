@@ -146,6 +146,19 @@ def inspect(item: dict) -> list[str]:
                     registered_names.extend((symbol, name)
                                              for name in extract_registered_names(result, data, sections))
             helper = disassemble(lib, 0x416e0, 0x80)
+            already_inspected = set(TARGETS)
+            for line in symbols.splitlines():
+                if "RegisterPropertiesEv" not in line or "GLOBAL" not in line:
+                    continue
+                entry = line.split()
+                if len(entry) < 8 or entry[-1] in already_inspected:
+                    continue
+                symbol = entry[-1]
+                address = int(entry[1], 16) & ~1
+                size = int(entry[2], 10)
+                result = disassemble(lib, address, size)
+                registered_names.extend((symbol, name)
+                                         for name in extract_registered_names(result, data, sections))
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
