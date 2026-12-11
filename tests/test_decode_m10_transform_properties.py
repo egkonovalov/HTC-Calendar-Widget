@@ -1,0 +1,41 @@
+import unittest
+from pathlib import Path
+
+from tools.decode_m10_transform_properties import inspect_scene, property_id
+
+class M10TransformDecodeTests(unittest.TestCase):
+    def test_djb2_property_ids(self):
+        self.assertEqual(property_id("Name"), 0x7c898026)
+        self.assertEqual(property_id("Position"), 0x44b4de9a)
+        self.assertEqual(property_id("Rotation"), 0x1efcecf5)
+        self.assertEqual(property_id("Visible"), 0x5d19f533)
+
+    def test_original_grid_cell_geometry(self):
+        path = Path("app/src/main/assets/original-scenes/qhd/port/Calendar_4x4_ListItem.m10")
+        if not path.exists():
+            self.skipTest("original scenes are extracted by CI before tests")
+        result = inspect_scene(path)
+        cells = {item["control_name"]: item for item in result["controls"]
+                 if item["control_name"].startswith("Calendar_Item_")}
+        self.assertEqual(len(cells), 42)
+        self.assertEqual(cells["Calendar_Item_01"]["transform_properties"]["Position"],
+                         [36.5, 52.0, -0.0])
+        self.assertEqual(cells["Calendar_Item_02"]["transform_properties"]["Position"],
+                         [109.5, 52.0, -0.0])
+        self.assertEqual(cells["Calendar_Item_08"]["transform_properties"]["Position"],
+                         [36.5, 156.0, -0.0])
+        self.assertEqual(cells["Calendar_Item_01"]["transform_properties"]["Scale"],
+                         [1.0, 1.0, 1.0])
+        self.assertTrue(cells["Calendar_Item_01"]["transform_properties"]["Visible"])
+
+    def test_all_original_scenes_decode(self):
+        root = Path("app/src/main/assets/original-scenes")
+        if not root.exists():
+            self.skipTest("original scenes are extracted by CI before tests")
+        scenes = sorted(root.rglob("*.m10"))
+        self.assertEqual(len(scenes), 7)
+        total = sum(inspect_scene(path)["control_count"] for path in scenes)
+        self.assertEqual(total, 438)
+
+if __name__ == "__main__":
+    unittest.main()
