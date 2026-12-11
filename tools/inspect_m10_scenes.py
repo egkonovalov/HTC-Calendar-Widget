@@ -18,6 +18,9 @@ def inspect(name, data):
  print("header[0:64]="+data[:64].hex(" "))
  if len(data)>=16:
   print("u32le[0:64]="+ " ".join("%08x"%struct.unpack_from("<I",data,i)[0] for i in range(0,min(64,len(data)-3),4)))
+  size_word=struct.unpack_from("<I",data,8)[0]
+  encoded_payload_size=size_word>>4
+  print("size_word=0x%08x low_nibble=%d encoded_payload_size=%d actual_payload_size=%d size_relation_ok=%s" % (size_word,size_word&0xf,encoded_payload_size,len(data)-16,encoded_payload_size==len(data)-16))
  print("entropy=%.4f bits/byte"%(-sum((n/len(data))*math.log2(n/len(data)) for n in collections.Counter(data).values())))
  # Printable runs, retaining offsets for object/resource name discovery.
  runs=[]; start=None
