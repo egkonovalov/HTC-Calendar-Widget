@@ -128,6 +128,14 @@ These are reconstructed cell-effective positions, not a complete world-transform
 
 Additional property names were recovered from the native Text, Timeline, Model, Sound, DirectionalBlurEffect and GaussianBlurEffect registration routines. The decoder now recognizes text layout/style fields such as Size, HorzAlignment, VertAlignment, FontID, LineHeight, ShadowColor, ShadowDistance and MaxLineCount, plus timeline fields such as TimelineInFrame, TimelineDuration, PlaybackSpeed, PlaybackMode, FramesPerSecond, Markers and DepthSort. Values are decoded only when the serialized payload size matches the expected type; otherwise their raw bytes are retained.
 
+
+The three additional property hashes present across the calendar and agenda scenes are also resolved:
+- String: 0x51ee9bdc, UTF-16LE text payload (including empty strings);
+- StringID: 0x08050c89, signed 32-bit identifier;
+- Color: 0x0cfa2224, four-component float color.
+
+Together with the native registration names, these cover the previously observed unknown property IDs in the original scene set. CI now checks the complete seven-scene decode and reports any remaining unmapped IDs.
+
 ## What the current decoder establishes
 
 - All seven supplied original qHD scene files pass the root-boundary check.
