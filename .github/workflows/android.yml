@@ -36,6 +36,8 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check androguard==4.1.3
       - name: Analyze original HTC DEX dependencies
         run: python3 tools/analyze_original_dex.py original/htccalendarwidgets3d.apk
+      - name: Trace original month-widget DEX instructions
+        run: python3 tools/trace_month_widget.py original/htccalendarwidgets3d.apk
       - name: Run JVM regression tests
         run: gradle testDebugUnitTest
       - name: Build unsigned release APK
@@ -49,6 +51,12 @@ jobs:
         with:
           name: HTC-Calendar-Android-9-16-prototype-not-final
           path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - name: Upload original month-widget instruction trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-month-widget-instruction-trace
+          path: docs/ORIGINAL_MONTH_WIDGET_TRACE.md
           if-no-files-found: error
       - name: Upload original DEX analysis
         uses: actions/upload-artifact@v4
