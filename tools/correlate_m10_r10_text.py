@@ -49,11 +49,24 @@ def main() -> int:
     lines = ['# Original HTC M10 to R10 text bindings', '',
       'Each row is derived from a decoded M10 FxTextLabel StringID and the same-scene R10 string resource with that numeric ID. M10 default strings, font identifiers, dimensions, positions and visibility timing are shown separately. The sidecar value is not treated as a translation unless it matches the original control semantics.', '']
     for scene in rows:
-        lines += [f'## {scene[\"scene\"]}', '', f'Resource table: `{scene[\"resource_file\"]}` ({scene[\"resource_count\"]} entries).', '',
+        scene_name = scene['scene']
+        resource_file = scene['resource_file']
+        resource_count = scene['resource_count']
+        lines += [f'## {scene_name}', '', f'Resource table: `{resource_file}` ({resource_count} entries).', '',
           '| Control | Cell | ID | R10 value | M10 default | Font | Size | Position | InFrame / Duration |',
           '|---|---|---:|---|---|---|---|---|---|']
-        for b in scene['bindings']:
-            lines.append(f'| {b[\"control\"]} | {b[\"cell_owner\"] or \"\"} | {b[\"resource_id\"]} | {b[\"r10_value\"] or \"\"} | {b[\"m10_default_string\"] or \"\"} | {b[\"font_id\"] or \"\"} | {b[\"font_size\"] or \"\"} | {b[\"position\"] or \"\"} | {b[\"in_frame\"]} / {b[\"duration\"]} |')
+        for binding in scene['bindings']:
+            control_name = binding['control']
+            cell_owner = binding['cell_owner'] or ''
+            resource_id = binding['resource_id']
+            r10_value = binding['r10_value'] or ''
+            default_string = binding['m10_default_string'] or ''
+            font_id = binding['font_id'] or ''
+            font_size = binding['font_size'] or ''
+            position = binding['position'] or ''
+            in_frame = binding['in_frame']
+            duration = binding['duration']
+            lines.append(f'| {control_name} | {cell_owner} | {resource_id} | {r10_value} | {default_string} | {font_id} | {font_size} | {position} | {in_frame} / {duration} |')
         lines.append('')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text('\n'.join(lines) + '\n', encoding='utf-8')
