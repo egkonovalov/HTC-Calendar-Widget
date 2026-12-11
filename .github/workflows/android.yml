@@ -62,7 +62,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HTC-Calendar-original-M10-transform-properties
-          path: docs/M10_TRANSFORM_PROPERTIES.md
+          path: |
+            docs/M10_TRANSFORM_PROPERTIES.md
+            docs/M10_TRANSFORM_PROPERTIES.json
           if-no-files-found: error
       - name: Upload original M10 control hierarchy
         uses: actions/upload-artifact@v4
