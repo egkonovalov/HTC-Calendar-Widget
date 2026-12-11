@@ -15,10 +15,10 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-RELATED_PREFIXES = (
-    "calendar_", "calender_", "common_header", "common_footer",
-    "common_panel", "common_widget_btn", "common_divider",
-    "scrollbar_handle_vertical",
+RELATED_TOKENS = (
+    "calendar", "calender", "header", "footer", "panel",
+    "divider", "btn_focus", "btn_press", "day_focus",
+    "day_press", "scrollbar_handle_vertical",
 )
 SCENE_IMAGE_NAMES = (
     "calendar_4x1_icon.png",
@@ -197,7 +197,7 @@ def related_asset_entries(data: bytes):
             basename = Path(entry.filename).name.lower()
             if basename in exact or not basename.endswith(".png"):
                 continue
-            if any(basename.startswith(prefix) for prefix in RELATED_PREFIXES):
+            if any(token in basename for token in RELATED_TOKENS):
                 payload = archive.read(entry)
                 rows.append((entry.filename, entry.file_size, hashlib.sha256(payload).hexdigest(), payload))
     return sorted(rows)
