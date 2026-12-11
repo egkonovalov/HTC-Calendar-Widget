@@ -18,7 +18,7 @@ TARGETS = [
     "_ZN6fusion2fx8controls10FxListView15GetTypeIdStaticEv",
     "_ZN6fusion2fx8controls11FxTextLabel15GetTypeIdStaticEv",
     "_ZN6fusion2fx8controls20FxCellSceneContainer15GetTypeIdStaticEv",
-    "_ZN6fusion2fx9FxControl6OnLoadERKNS_3MapINS_13StringEncodedINS_13UTF16EncodingEEES6_EE",
+    "_ZN6fusion2fx9FxControl6OnLoadERKNS_3MapINS_13StringEncodedINS_13UTF16EncodingEEES5_EE",
     "_ZN6fusion2fx18ControlInformation4LoadERNS_12MemoryStreamEPNS_6mode104NodeE",
 ]
 
