@@ -71,7 +71,7 @@ def extract_guid_string(data: bytes, sections, symbol_line: str):
     pc = start + 0x1a + 4
     string_address = (literal + pc) & 0xffffffff
     raw = read_vaddr(data, sections, string_address, 64)
-    match = re.search(rb"\\{([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\\}", raw)
+    match = re.search(rb"\{([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\}", raw)
     if not match:
         raise RuntimeError(f"no GUID literal near 0x{string_address:x}")
     return match.group(1).decode("ascii").upper()
