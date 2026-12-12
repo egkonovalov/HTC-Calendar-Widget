@@ -211,7 +211,7 @@ jobs:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         api-level: [28, 29, 30, 31, 32, 33, 34, 35, 36]
     steps:
@@ -227,7 +227,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          disable-animations: false
+          disable-animations: true
           emulator-boot-timeout: 1200
           cores: 2
           script: |
