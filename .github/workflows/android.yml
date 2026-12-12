@@ -240,19 +240,19 @@ jobs:
             # Fail only for a fatal exception whose own crash block belongs to this app.
             # Emulator/system-server crashes (e.g. DeadSystemException) are infrastructure noise.
             python3 - <<'PY'
-              import re
-              import sys
-              from pathlib import Path
-              log = Path("runtime-api-${{ matrix.api-level }}.log").read_text(errors="replace")
-              blocks = re.split(r"(?=FATAL EXCEPTION:)", log)
-              app_crash = any(
-                  block.startswith("FATAL EXCEPTION:")
-                  and any("Process: com.htc.calendarwidget" in line for line in block.splitlines()[:8])
-                  for block in blocks
-              )
-              if app_crash:
-                  print(log)
-                  sys.exit(1)
+            import re
+            import sys
+            from pathlib import Path
+            log = Path("runtime-api-${{ matrix.api-level }}.log").read_text(errors="replace")
+            blocks = re.split(r"(?=FATAL EXCEPTION:)", log)
+            app_crash = any(
+                block.startswith("FATAL EXCEPTION:")
+                and any("Process: com.htc.calendarwidget" in line for line in block.splitlines()[:8])
+                for block in blocks
+            )
+            if app_crash:
+                print(log)
+                sys.exit(1)
             PY
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
