@@ -253,7 +253,7 @@ jobs:
               if app_crash:
                   print(log)
                   sys.exit(1)
-              PY
+            PY
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
         uses: actions/upload-artifact@v4
