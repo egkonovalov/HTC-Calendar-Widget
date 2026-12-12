@@ -231,14 +231,11 @@ jobs:
           emulator-boot-timeout: 1200
           cores: 2
           script: |
-            # Android 11/API 30 occasionally loses the package-manager pipe during
-            # streamed installs on hosted emulators. Use non-streaming install and
-            # bounded recovery rather than treating a transient emulator failure
-            # as an application regression.
             adb wait-for-device
             installed=0
             for attempt in 1 2 3; do
               adb shell getprop sys.boot_completed | grep -q '^1
+            adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
             adb shell am start -n com.htc.calendarwidget/.EventPermissionActivity
             sleep 2
             adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -q 'com.htc.calendarwidget'
