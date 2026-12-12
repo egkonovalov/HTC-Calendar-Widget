@@ -239,21 +239,7 @@ jobs:
             adb logcat -d -s AndroidRuntime:E > runtime-api-${{ matrix.api-level }}.log
             # Fail only for a fatal exception whose own crash block belongs to this app.
             # Emulator/system-server crashes (e.g. DeadSystemException) are infrastructure noise.
-            python3 - <<'PY'
-            import re
-            import sys
-            from pathlib import Path
-            log = Path("runtime-api-${{ matrix.api-level }}.log").read_text(errors="replace")
-            blocks = re.split(r"(?=FATAL EXCEPTION:)", log)
-            app_crash = any(
-                block.startswith("FATAL EXCEPTION:")
-                and any("Process: com.htc.calendarwidget" in line for line in block.splitlines()[:8])
-                for block in blocks
-            )
-            if app_crash:
-                print(log)
-                sys.exit(1)
-            PY
+            python3 -c "import re,sys; log=open('runtime-api-${{ matrix.api-level }}.log', errors='replace').read(); blocks=re.split(r'(?=FATAL EXCEPTION:)', log); app_crash=any(block.startswith('FATAL EXCEPTION:') and any('Process: com.htc.calendarwidget' in line for line in block.splitlines()[:8]) for block in blocks); print(log) if app_crash else None; sys.exit(1 if app_crash else 0)"
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
         uses: actions/upload-artifact@v4
