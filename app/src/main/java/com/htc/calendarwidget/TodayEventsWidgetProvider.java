@@ -36,9 +36,9 @@ import java.util.Locale;
 
 public class TodayEventsWidgetProvider extends AppWidgetProvider {
     private static final int MAX_VISIBLE_EVENTS = 5;
-    private static final String ACTION_REFRESH = "com.htc.calendarwidget.TODAY_EVENTS_REFRESH";
-    private static final String ACTION_ROTATE = "com.htc.calendarwidget.TODAY_EVENTS_ROTATE";
-    private static final String ACTION_MIDNIGHT = "com.htc.calendarwidget.TODAY_EVENTS_MIDNIGHT";
+    private static final String ACTION_REFRESH = "com.htc.calendarwidget.a56test.TODAY_EVENTS_REFRESH";
+    private static final String ACTION_ROTATE = "com.htc.calendarwidget.a56test.TODAY_EVENTS_ROTATE";
+    private static final String ACTION_MIDNIGHT = "com.htc.calendarwidget.a56test.TODAY_EVENTS_MIDNIGHT";
     private static final String PREFS = "today_events_widget";
     private static final String ROTATION_INDEX = "rotation_index";
     private static final long ROTATION_INTERVAL_MS = 60_000L;
