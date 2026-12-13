@@ -45,7 +45,8 @@ public final class OriginalMonthSceneRenderer {
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(OUTPUT_WIDTH / (float) WIDTH, OUTPUT_HEIGHT / (float) HEIGHT);
         drawCellSurface(canvas);
-        drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols);
+        boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
+        drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols, showLunar);
         drawSceneDividers(canvas);
         return bitmap;
     }
@@ -114,7 +115,8 @@ public final class OriginalMonthSceneRenderer {
     private void drawDateLayers(Context context, Canvas canvas,
                                 List<OriginalMonthGrid.DayCell> cells,
                                 HtcLunarCalendar lunarCalendar,
-                                HtcLunarSymbols lunarSymbols) {
+                                HtcLunarSymbols lunarSymbols,
+                                boolean showLunar) {
         Bitmap todayPlate = decode(context, R.drawable.htc_calendar_today);
         Bitmap eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
         Bitmap eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
@@ -140,7 +142,7 @@ public final class OriginalMonthSceneRenderer {
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
             canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 14.5f, paint);
 
-            if (lunarCalendar != null && lunarSymbols != null) {
+            if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
                 if (!lunarLabel.isEmpty()) {
                     paint.setTextSize(16f);

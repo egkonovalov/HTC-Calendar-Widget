@@ -37,7 +37,9 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
                     throw new IllegalStateException("Unable to encode renderer preview");
                 }
             }
+            boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
             Log.i(TAG, "RENDER_SMOKE_OK " + bitmap.getWidth() + "x" + bitmap.getHeight()
+                    + " showLunar=" + showLunar
                     + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar)
                     + " preview=" + preview.getAbsolutePath());
         } catch (Exception error) {
