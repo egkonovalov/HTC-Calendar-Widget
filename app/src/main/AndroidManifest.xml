@@ -3,7 +3,7 @@
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="HTC Calendar Widget"
+        android:label="HTC Calendar Widget A56 Test"
         android:icon="@android:drawable/ic_menu_my_calendar">
         <activity android:name=".EventPermissionActivity" android:exported="false"/>
         <!-- Классический календарь первым в списке провайдеров. -->
@@ -14,7 +14,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="com.htc.calendarwidget.MIDNIGHT"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="com.htc.calendarwidget.MIDNIGHT"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="com.htc.calendarwidget.MIDNIGHT"/><action android:name="com.htc.calendarwidget.CLASSIC_MIDNIGHT"/>
+                <action android:name="com.htc.calendarwidget.a56test.MIDNIGHT"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="com.htc.calendarwidget.a56test.MIDNIGHT"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="com.htc.calendarwidget.a56test.MIDNIGHT"/><action android:name="com.htc.calendarwidget.a56test.CLASSIC_MIDNIGHT"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/classic_calendar_widget_info"/>
         </receiver>
@@ -26,7 +26,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="com.htc.calendarwidget.MIDNIGHT"/>
+                <action android:name="com.htc.calendarwidget.a56test.MIDNIGHT"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
         </receiver>
@@ -38,8 +38,8 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_REFRESH"/>
-                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_ROTATE"/>\n                <action android:name="com.htc.calendarwidget.TODAY_EVENTS_MIDNIGHT"/>
+                <action android:name="com.htc.calendarwidget.a56test.TODAY_EVENTS_REFRESH"/>
+                <action android:name="com.htc.calendarwidget.a56test.TODAY_EVENTS_ROTATE"/>\n                <action android:name="com.htc.calendarwidget.a56test.TODAY_EVENTS_MIDNIGHT"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_events_widget_info"/>
         </receiver>
