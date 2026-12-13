@@ -116,3 +116,9 @@ These filenames are referenced by the original Fusion scene descriptions but are
 Keep the current port labelled as a compatibility implementation/prototype until the matching Sense framework/Rosie resources and scene rendering semantics are recovered. Do not redraw or substitute unrelated assets and claim they are original.
 
 A matching HTC Sense ROM framework/resource package containing the original files (or an extracted original HTC system image) is needed to complete exact artwork recovery. The APK already in this repository remains the authoritative source for the Calendar package and its embedded M10/R10 scenes.
+
+## Exact-base Sense 3.0 ROM lead (not yet acquired)
+
+A further source lead is the official Virtuous Unity v2.35.0 ROM. Its release announcement explicitly states that it is based on the official HTC Pyramid/Sensation build **1.45.401.2**, the same base associated with the supplied Calendar APK generation. The release package was listed as 410 MB with MD5 `8d6f420602d8652ed3a09d39a6366738`; the published download target was Multiupload ID `K50JVGS59F` ([Virtuous Unity v2.35.0 release](https://www.virtuousrom.com/2011/08/release-of-virtuous-unity-v2350.html)). The historical Multiupload endpoint is currently inaccessible through the available retrieval route, so the ROM has **not** been acquired or scanned.
+
+If a mirror of that exact package is recovered, prioritize extracting `com.htc.resources.apk`, `framework-res.apk`, and `fusion.apk` and compare the 11 unresolved filenames and byte hashes against the original scene references. This is a high-value exact-base candidate, not proof that the missing files are present. Virtuous published a policy welcoming reuse of ROM portions with notice, credit and a project link ([Virtuous ROM reuse policy](https://www.virtuousrom.com/2011/08/)); any reuse should retain provenance and follow that stated policy.
