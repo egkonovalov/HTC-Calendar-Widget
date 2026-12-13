@@ -1,8 +1,8 @@
 name: Build HTC Calendar Widget APK
-# Rebuild after widget resource validation fix
+# Android 17 / API 37 compatibility experiment; reference build 251 remains untouched.
 on:
   push:
-    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar, feature/midnight-auto-update-classic, change/remove-carbon-classic-header, change/horizontal-carbon-classic-header, fix/selected-date-imageview-targets, fix/selected-date-remoteviews-spacers, feature/wavy-graphite-classic-header, feature/htc-brush-current-date, feature/todays-events-list-widget ]
+    branches: [ main, feature/glass-calendar-background, experiment/monday-first-calendar, reference/gray-event-corners, feature/htc-sense-classic-calendar, feature/midnight-auto-update-classic, change/remove-carbon-classic-header, change/horizontal-carbon-classic-header, fix/selected-date-imageview-targets, fix/selected-date-remoteviews-spacers, feature/wavy-graphite-classic-header, feature/htc-brush-current-date, feature/todays-events-list-widget, compat/samsung-a56-android17 ]
   workflow_dispatch:
 jobs:
   build:
@@ -15,11 +15,11 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Build debug APK
+          gradle-version: '9.3.1'
+      - name: Build debug APK for Android 17 (API 37)
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-Calendar-Widget-Classic
+          name: HTC-Calendar-Widget-Samsung-A56-Android17
           path: app/build/outputs/apk/debug/app-debug.apk
