@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Android resource-table tools
+        run: sudo apt-get update && sudo apt-get install -y aapt
       - name: Dump original HTC resource table without framework decoding
         run: |
           mkdir -p build/reports
