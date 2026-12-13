@@ -3,7 +3,7 @@ android {
     namespace 'com.htc.calendarwidget'
     compileSdk 37
     defaultConfig {
-        applicationId 'com.htc.calendarwidget'
+        applicationId 'com.htc.calendarwidget.a56test'
         minSdk 23
         // Keep the established target behavior for this widget-only sideloaded app.
         // Target SDK 37 will be considered only after its RemoteViews and alarm changes are audited.
