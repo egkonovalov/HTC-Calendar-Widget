@@ -325,6 +325,24 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         paint.setStyle(Paint.Style.FILL);
         canvas.restore();
 
+        // Restore the separate square HTC tile from build 252 behind the flip calendar.
+        RectF tile = new RectF(10, 6, 132, 104);
+        paint.setShadowLayer(5, 2, 3, 0x66000000);
+        paint.setShader(new LinearGradient(0, 6, 0, 104,
+                new int[]{0x8C87939B, 0x77616D77, 0x88434E58}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(tile, 18, 18, paint);
+        paint.clearShadowLayer();
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.5f);
+        paint.setColor(0x77FFFFFF);
+        canvas.drawRoundRect(tile, 18, 18, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new LinearGradient(0, 14, 0, 97,
+                new int[]{0xFF000000, 0xFF000000, 0xFF000000}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(new RectF(20, 13, 122, 97), 13, 13, paint);
+        paint.setShader(null);
+
         // Original transparent HTC flip-calendar artwork, with the live date.
         drawTearOffCalendar(canvas, paint, context);
 
