@@ -37,6 +37,12 @@ with zipfile.ZipFile(apk) as z:
                     or "EventLoader$LoadEventsRequest" in cname
                 )
                 event_query = cname.endswith("/Event;") and mname in ("loadevents",)
+                insns = list(code.get_bc().get_instructions())
+                lunar_reference = any(
+                    "LunarUtils" in ins.get_output() or "mLunar" in ins.get_output()
+                    or "calendar_day_lunar" in ins.get_output()
+                    for ins in insns
+                )
                 dump = (
                     event_request
                     or event_query
@@ -45,12 +51,6 @@ with zipfile.ZipFile(apk) as z:
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
                     or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))
                     or ("CalendarConstants" in cname and mname == "parseuri")
-                )
-                insns = list(code.get_bc().get_instructions())
-                lunar_reference = any(
-                    "LunarUtils" in ins.get_output() or "mLunar" in ins.get_output()
-                    or "calendar_day_lunar" in ins.get_output()
-                    for ins in insns
                 )
                 lines += [
                     f"## {cname} -> {method.get_name()}{method.get_descriptor()}", "",
