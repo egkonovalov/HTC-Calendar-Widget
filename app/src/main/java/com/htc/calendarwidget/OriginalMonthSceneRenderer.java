@@ -117,6 +117,11 @@ public final class OriginalMonthSceneRenderer {
         paint.setTextSize(24f);
         paint.setShadowLayer(1.5f, 0f, 1f, 0xAA000000);
 
+        // Bitmap marker artwork must not inherit the date text's grey tint or shadow.
+        // A separate neutral paint preserves the original indicator colours for every day.
+        Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        markerPaint.setColor(Color.WHITE);
+
         for (OriginalMonthGrid.DayCell day : cells) {
             float cx = OriginalMonthSceneGeometry.centerX(day.column);
             float cy = OriginalMonthSceneGeometry.centerY(day.row);
@@ -132,7 +137,7 @@ public final class OriginalMonthSceneRenderer {
                 Bitmap marker = day.today ? eventGreen : eventGrey;
                 if (marker != null) {
                     RectF target = new RectF(cx + 12.5f, cy - 49f, cx + 32.5f, cy - 29f);
-                    canvas.drawBitmap(marker, null, target, paint);
+                    canvas.drawBitmap(marker, null, target, markerPaint);
                 }
             }
         }
