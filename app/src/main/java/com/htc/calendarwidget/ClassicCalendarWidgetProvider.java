@@ -83,7 +83,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
         // Tear-off calendar icon.
-        drawTear(context,c,p,today,250f,-4f);
+        drawTear(context,c,p,today);
         // Weekday strip.
         p.setShader(new LinearGradient(0,123,0,154,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
@@ -213,7 +213,6 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         c.restore();
     }
 
-    private void drawTear(Context context,Canvas c,Paint p,Calendar today,float left,float top){
-        // Draw the flip-calendar as a foreground layer over the month heading.
-        FlipCalendarArt.draw(context,c,left,top,116f,116f,today);
+    private void drawTear(Context context,Canvas c,Paint p,Calendar today){
+        FlipCalendarArt.draw(context,c,0f,-4f,116f,116f,today);
     }}
