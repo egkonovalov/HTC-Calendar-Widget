@@ -13,6 +13,7 @@ month_methods = (
     "setcollection", "setgriditem", "updatecell", "updatemonth", "drawcalendarheader",
     "getscene", "updategrid", "setmonth", "loadEvents".lower(),
     "lunar", "showlunar", "getlunar", "setlunar",
+    "getdatestring", "formatdate", "monthtitle", "settitle",
 )
 lines = [
     "# Original HTC month-widget DEX trace", "",
@@ -47,7 +48,7 @@ with zipfile.ZipFile(apk) as z:
                     event_request
                     or event_query
                     or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
-                    or ("CalendarConstants;" in cname and "lunar" in mname)
+                    or ("CalendarConstants;" in cname and ("lunar" in mname or "formatdaterange" in mname))
                     or lunar_reference
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
                     or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))

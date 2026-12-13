@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
+import android.text.format.DateUtils;
 import android.provider.Settings;
 import android.widget.RemoteViews;
 
@@ -24,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.text.DateFormatSymbols;
 import java.text.SimpleDateFormat;
 
 /**
@@ -96,7 +96,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_placeholder);
         Locale locale = Locale.getDefault();
         views.setTextViewText(R.id.month_title,
-                new SimpleDateFormat("LLLL yyyy", locale).format(shown.getTime()));
+                new SimpleDateFormat("MMM yyyy", locale).format(shown.getTime()));
         OriginalMonthSceneRenderer sceneRenderer = new OriginalMonthSceneRenderer();
         // The tear-off badge shows today's date, even while browsing another month.
         Calendar iconDate = Calendar.getInstance();
@@ -105,10 +105,10 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.calendar_tearoff,
                 sceneRenderer.renderTearoffIcon(context, iconMonth, iconDate.get(Calendar.DAY_OF_MONTH)));
 
-        String[] weekdays = DateFormatSymbols.getInstance(locale).getShortWeekdays();
+        
         for (int column = 0; column < 7; column++) {
             int calendarDay = ((weekStart - 1 + column) % 7) + 1;
-            String label = weekdays[calendarDay];
+            String label = DateUtils.getDayOfWeekString(calendarDay, DateUtils.LENGTH_MEDIUM);
             if (label == null) label = "";
             label = label.replace(".", "").toUpperCase(locale);
             int id = context.getResources().getIdentifier(
@@ -125,7 +125,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         Intent next = new Intent(context, CalendarWidgetProvider.class)
                 .setAction(ACT_NEXT)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        views.setOnClickPendingIntent(R.id.nav_prev, PendingIntent.getBroadcast(
+        views.setOnClickPendingIntent(R.id.calendar_tearoff, PendingIntent.getBroadcast(
                 context, widgetId * 2 + 1, previous,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         views.setOnClickPendingIntent(R.id.nav_next, PendingIntent.getBroadcast(

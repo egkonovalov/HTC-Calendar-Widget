@@ -140,7 +140,7 @@ public final class OriginalMonthSceneRenderer {
             }
 
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
-            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 14.5f, paint);
+            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 8f, paint);
 
             if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);

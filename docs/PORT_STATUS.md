@@ -59,3 +59,7 @@ The M10 outer record tree, 438 property bags across all seven original scenes, n
 The remaining blockers are the 11 unresolved original image names, proving the day-state alias mapping through the original Fusion loader, correlating texture records with compact FastLZ payload ranges, decoding timeline keyframe curves/interpolation, and extending the current 42-cell bitmap renderer to the complete M10 scene graph and runtime bindings. A matching Sense ROM resource package for the exact original build would resolve the largest remaining artwork gap. See [original texture dependencies](ORIGINAL_TEXTURE_DEPENDENCIES.md), [M10 decoder research](M10_DECODER_RESEARCH.md), [M10 tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
 
 Until those blockers are resolved, the branch must remain labelled as a compatibility prototype rather than a completed HTC port.
+
+### Header geometry and date labels
+
+The original M10 preview confirms a compact 4x4 scene: the 505x624 grid is followed by a 72dp header, a 28dp weekday strip, and the tear-off badge aligned at the left. The compatibility layout now uses the original proportions, a 60dp right navigation area, and the original app icon as the dynamic badge base. Weekday names use Android's medium day-name formatter as the original DEX does; the month title uses the abbreviated month plus year. The badge itself also acts as the previous-month touch target, avoiding an extra visible left arrow not present in the recovered scene preview.

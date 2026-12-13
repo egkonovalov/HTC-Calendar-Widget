@@ -13,19 +13,18 @@
         <LinearLayout
             android:id="@+id/calendar_header"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="72dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:background="@drawable/htc_calendar_header">
-            <TextView android:id="@+id/nav_prev" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="‹" android:textColor="#FFF0F0F0" android:textSize="16sp" android:fontFamily="sans-serif-light" android:clickable="true" android:focusable="true" />
-            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="84dp" android:layout_height="84dp" android:scaleType="fitCenter" android:contentDescription="Original HTC tear-off calendar" />
-            <TextView android:id="@+id/month_title" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical|start" android:paddingStart="4dp" android:textColor="#FFF5F5F5" android:textSize="18sp" android:fontFamily="sans-serif" android:singleLine="true" android:ellipsize="end" />
-            <TextView android:id="@+id/nav_next" android:layout_width="24dp" android:layout_height="match_parent" android:gravity="center" android:text="›" android:textColor="#FFF0F0F0" android:textSize="18sp" android:fontFamily="sans-serif-light" android:clickable="true" android:focusable="true" />
+            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="84dp" android:layout_height="84dp" android:scaleType="fitCenter" android:clickable="true" android:focusable="true" android:contentDescription="Original HTC tear-off calendar; tap for previous month" />
+            <TextView android:id="@+id/month_title" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical|start" android:paddingStart="12dp" android:textColor="#FFF5F5F5" android:textSize="18sp" android:fontFamily="sans-serif" android:singleLine="true" android:ellipsize="end" />
+            <TextView android:id="@+id/nav_next" android:layout_width="60dp" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/htc_calendar_nav_divider" android:text="›" android:textColor="#FFF0F0F0" android:textSize="22sp" android:fontFamily="sans-serif-light" android:clickable="true" android:focusable="true" />
         </LinearLayout>
         <LinearLayout android:id="@+id/weekday_row" android:layout_width="match_parent" android:layout_height="28dp" android:orientation="horizontal" android:background="#FF090A0C">
-            <TextView android:id="@+id/weekday_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="9sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
+            <TextView android:id="@+id/weekday_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="13sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="9sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="9sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="9sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
