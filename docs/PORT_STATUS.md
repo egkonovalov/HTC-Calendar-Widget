@@ -7,6 +7,15 @@ This branch contains two different things that must not be confused:
 
 The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, and 42 independent date hit targets. The header remains a RemoteViews layout; full M10 timelines, lunar-date state and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
 
+## Lunar calendar extraction and validation (2026-12-13)
+
+- The original `com.htc.htccalendarwidgets.LunarUtils` DEX class has been traced.
+- CI extracts the exact 200 packed lunar-year codes and 201 cumulative offsets from the supplied original APK into `original-lunar-calendar.json`; the same generated fixture is used by JVM tests.
+- `HtcLunarCalendar` ports the solar-to-lunar conversion using those source tables and restricts conversion to the original 1900–2099 range.
+- Regression tests cover the 1900 base date, lunar New Year dates in 2023–2026, a leap-month date, and both range boundaries.
+- Build and JVM tests passed in [workflow run #49117131188](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/49117131188), commit `43ad6cb261ee261401a255de40ecdab5d0c74b6a`. Android emulator smoke jobs are still separate and must be checked individually.
+- **Not yet integrated into the visible month cells:** original HTC Chinese month/day labels, solar-term and holiday strings, and the `calendar_day_lunar` text layer. No lunar values are drawn by the current Canvas renderer yet.
+
 ## Verified current project configuration
 
 - `minSdk = 28` (Android 9)
