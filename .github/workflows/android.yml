@@ -26,6 +26,8 @@ jobs:
           mkdir -p build/reports
           aapt dump resources original/htccalendarwidgets3d.apk > build/reports/original-htc-aapt-resources.txt
           aapt dump --values resources original/htccalendarwidgets3d.apk > build/reports/original-htc-aapt-resources-values.txt
+          python3 tools/extract_original_lunar_symbols.py build/reports/original-htc-aapt-resources-values.txt
+          python3 -m unittest tests/test_extract_original_lunar_symbols.py
       - name: Upload original HTC resource-table dump for exact symbol mapping
         uses: actions/upload-artifact@v4
         with:
@@ -33,6 +35,14 @@ jobs:
           path: |
             build/reports/original-htc-aapt-resources.txt
             build/reports/original-htc-aapt-resources-values.txt
+          if-no-files-found: error
+      - name: Upload exact original HTC lunar symbol arrays
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-lunar-symbol-arrays
+          path: |
+            app/src/main/assets/original-lunar-symbols.json
+            docs/ORIGINAL_LUNAR_SYMBOLS.md
           if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
