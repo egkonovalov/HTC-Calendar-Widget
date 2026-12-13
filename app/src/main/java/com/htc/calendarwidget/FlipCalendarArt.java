@@ -11,8 +11,8 @@ import java.util.Calendar;
 
 final class FlipCalendarArt {
     private static Bitmap art;
-    private static final String[] MONTHS = {"ЯНВ", "ФЕВ", "МАР", "АПР", "МАЙ", "ИЮН",
-            "ИЮЛ", "АВГ", "СЕН", "ОКТ", "НОЯ", "ДЕК"};
+    private static final String[] MONTHS = {"ЯНВ.", "ФЕВ.", "МАР.", "АПР.", "МАЙ.", "ИЮН.",
+            "ИЮЛ.", "АВГ.", "СЕН.", "ОКТ.", "НОЯ.", "ДЕК."};
 
     private FlipCalendarArt() {}
 
