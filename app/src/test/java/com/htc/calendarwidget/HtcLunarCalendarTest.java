@@ -30,7 +30,7 @@ public class HtcLunarCalendarTest {
     }
 
     private static int[] readArray(String json, String key) {
-        Matcher matcher = Pattern.compile("\\"" + key + "\\"\\s*:\\s*\\[(.*?)\\]",
+        Matcher matcher = Pattern.compile("\"" + key + "\"\\s*:\\s*\\[(.*?)\\]",
                 Pattern.DOTALL).matcher(json);
         if (!matcher.find()) throw new AssertionError("Missing JSON array: " + key);
         String[] values = matcher.group(1).split(",");
