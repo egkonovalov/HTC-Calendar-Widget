@@ -132,8 +132,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
+        // The original M10 scene has a separate 16-unit lunar-label control in
+        // every date cell. Load HTC's own resource-table strings and conversion tables.
+        HtcLunarCalendar lunarCalendar = HtcLunarCalendar.fromAssets(context);
+        HtcLunarSymbols lunarSymbols = HtcLunarSymbols.fromAssets(context);
         // Draw the 42 date layers using the recovered original M10 scene geometry.
-        Bitmap scene = sceneRenderer.render(context, cells);
+        Bitmap scene = sceneRenderer.render(context, cells, lunarCalendar, lunarSymbols);
         views.setImageViewBitmap(R.id.month_scene_image, scene);
 
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {

@@ -32,6 +32,11 @@ public final class OriginalMonthSceneRenderer {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
     public Bitmap render(Context context, List<OriginalMonthGrid.DayCell> cells) {
+        return render(context, cells, null, null);
+    }
+
+    public Bitmap render(Context context, List<OriginalMonthGrid.DayCell> cells,
+                         HtcLunarCalendar lunarCalendar, HtcLunarSymbols lunarSymbols) {
         if (cells == null || cells.size() != OriginalMonthGrid.CELL_COUNT) {
             throw new IllegalArgumentException("The original HTC scene requires 42 date cells");
         }
@@ -40,7 +45,7 @@ public final class OriginalMonthSceneRenderer {
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(OUTPUT_WIDTH / (float) WIDTH, OUTPUT_HEIGHT / (float) HEIGHT);
         drawCellSurface(canvas);
-        drawDateLayers(context, canvas, cells);
+        drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols);
         drawSceneDividers(canvas);
         return bitmap;
     }
@@ -107,7 +112,9 @@ public final class OriginalMonthSceneRenderer {
     }
 
     private void drawDateLayers(Context context, Canvas canvas,
-                                List<OriginalMonthGrid.DayCell> cells) {
+                                List<OriginalMonthGrid.DayCell> cells,
+                                HtcLunarCalendar lunarCalendar,
+                                HtcLunarSymbols lunarSymbols) {
         Bitmap todayPlate = decode(context, R.drawable.htc_calendar_today);
         Bitmap eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
         Bitmap eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
@@ -132,6 +139,19 @@ public final class OriginalMonthSceneRenderer {
 
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
             canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 8f, paint);
+
+            if (lunarCalendar != null && lunarSymbols != null) {
+                String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
+                if (!lunarLabel.isEmpty()) {
+                    paint.setTextSize(16f);
+                    paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
+                    paint.setShadowLayer(1f, 0f, 0.75f, 0x99000000);
+                    // The M10 calendar_day_lunar control is centred at cellY + 33
+                    // with a 16-unit Droid Sans line; this is its recovered baseline.
+                    canvas.drawText(lunarLabel, cx, cy + 38f, paint);
+                    paint.setTextSize(24f);
+                }
+            }
 
             if (day.hasEvents) {
                 Bitmap marker = day.today ? eventGreen : eventGrey;

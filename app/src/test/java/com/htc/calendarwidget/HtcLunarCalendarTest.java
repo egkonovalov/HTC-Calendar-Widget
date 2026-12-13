@@ -63,6 +63,41 @@ public class HtcLunarCalendarTest {
         assertLunarDate(calendar(), "2023-03-22", 2023, 2, 1, true);
     }
 
+    @Test public void rendersOriginalHtcLunarLabelsAndSpecialDays() throws Exception {
+        HtcLunarCalendar calendar = calendar();
+        HtcLunarSymbols symbols = new HtcLunarSymbols(
+                new String[]{"正月", "二月", "三月", "四月", "五月", "六月",
+                        "七月", "八月", "九月", "十月", "十一月", "十二月"},
+                new String[]{"初一", "初二", "初三", "初四", "初五", "初六",
+                        "初七", "初八", "初九", "初十", "十一", "十二",
+                        "十三", "十四", "十五", "十六", "十七", "十八",
+                        "十九", "二十", "廿一", "廿二", "廿三", "廿四",
+                        "廿五", "廿六", "廿七", "廿八", "廿九", "三十"},
+                new String[]{"初一", "初二", "初三", "初四", "初五", "初六",
+                        "初七", "初八", "初九", "初十", "十一", "十二",
+                        "十三", "十四", "十五", "十六", "十七", "十八",
+                        "十九", "二十", "廿一", "廿二", "廿三", "廿四",
+                        "廿五", "廿六", "廿七", "廿八", "廿九"},
+                new String[]{"小寒", "大寒", "立春", "雨水", "驚蟄", "春分",
+                        "清明", "穀雨", "立夏", "小滿", "芒種", "夏至",
+                        "小暑", "大暑", "立秋", "處暑", "白露", "秋分",
+                        "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"},
+                new String[]{"春節", "元宵", "佛誕", "端午", "七夕",
+                        "中秋", "重陽", "腊八", "小年"},
+                new String[]{"0101", "0115", "0408", "0505", "0707",
+                        "0815", "0909", "1208", "1224"});
+
+        assertEquals("春節", symbols.labelFor(LocalDate.parse("2024-02-10"), calendar));
+        assertEquals("除夕", symbols.labelFor(LocalDate.parse("2024-02-09"), calendar));
+        assertEquals("初二", symbols.labelFor(LocalDate.parse("2024-02-11"), calendar));
+        assertEquals("闰二月", symbols.labelFor(LocalDate.parse("2023-03-22"), calendar));
+        assertEquals("立春", symbols.labelFor(LocalDate.parse("2025-02-03"), calendar));
+        assertEquals("夏至", symbols.labelFor(LocalDate.parse("2011-06-22"), calendar));
+        assertEquals("夏至", symbols.labelFor(LocalDate.parse("2015-06-22"), calendar));
+        assertEquals(29, symbols.daySymbolsForMonth(29).length);
+        assertEquals(30, symbols.daySymbolsForMonth(30).length);
+    }
+
     @Test public void rejectsDatesOutsideOriginalTableRange() throws Exception {
         HtcLunarCalendar calendar = calendar();
         assertNull(calendar.convert(LocalDate.of(1899, 12, 31)));

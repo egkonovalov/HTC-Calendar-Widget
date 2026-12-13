@@ -111,6 +111,52 @@ public final class HtcLunarCalendar {
         return null;
     }
 
+    /** Returns the original 29/30-day length for this lunar month instance. */
+    public int daysInMonth(LunarDate lunarDate) {
+        if (lunarDate == null || lunarDate.year < 1900 || lunarDate.year > 2099
+                || lunarDate.month < 1 || lunarDate.month > 12) return 0;
+        int code = yearCodes[lunarDate.year - 1900];
+        int leapMonth = code & 0x0f;
+        int monthBits = code >>> 4;
+        int[] monthLengths = new int[13];
+        for (int bit = 0; bit < 12; bit++) {
+            monthLengths[11 - bit] = 29 + ((monthBits >>> bit) & 1);
+        }
+        if (leapMonth > 0) {
+            for (int month = 12; month > leapMonth; month--) {
+                monthLengths[month] = monthLengths[month - 1];
+            }
+            monthLengths[leapMonth] = 29 + ((monthBits >>> 12) & 1);
+        }
+        int index = lunarDate.month - 1;
+        if (leapMonth > 0 && (lunarDate.leapMonth || lunarDate.month > leapMonth)) {
+            index = lunarDate.month;
+        }
+        return monthLengths[index];
+    }
+
+    /**
+     * Return the index of the original HTC solar term falling on this date,
+     * or -1 when the date is not one of the 24 terms.
+     *
+     * This is a direct port of LunarUtils.calcSolarTerms() and correct().
+     */
+    public int solarTermIndex(LocalDate solarDate) {
+        if (solarDate == null || solarDate.isBefore(BASE_DATE)
+                || solarDate.getYear() > 2099) return -1;
+        int year = solarDate.getYear();
+        long offset = ChronoUnit.DAYS.between(BASE_DATE, solarDate);
+        for (int term = 0; term < 24; term++) {
+            double calculated = 365.242 * (year - 1900) - 24.8
+                    + 15.22 * term - 1.9 * Math.sin(0.262 * term);
+            long termOffset = (long) calculated;
+            // The two one-day corrections are the original LunarUtils.exception entries.
+            if ((year == 2011 || year == 2015) && term == 11) termOffset++;
+            if (offset == termOffset) return term;
+        }
+        return -1;
+    }
+
     public static final class LunarDate {
         public final int year;
         public final int month;
