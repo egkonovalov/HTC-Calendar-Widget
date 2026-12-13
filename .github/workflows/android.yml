@@ -19,19 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install apktool for original Android resource-table decoding
-        run: sudo apt-get update && sudo apt-get install -y apktool
-      - name: Decode original HTC APK resources without disassembling code
-        run: apktool d -f -s -o build/original-htc-decoded original/htccalendarwidgets3d.apk
-      - name: Extract original HTC lunar labels and holiday resources
-        run: python3 tools/extract_original_lunar_symbols.py build/original-htc-decoded
-      - name: Upload exact original HTC lunar symbol inventory
+      - name: Dump original HTC resource table without framework decoding
+        run: |
+          mkdir -p build/reports
+          aapt dump resources original/htccalendarwidgets3d.apk > build/reports/original-htc-aapt-resources.txt
+      - name: Upload original HTC resource-table dump for exact symbol mapping
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-Calendar-original-lunar-symbols
-          path: |
-            docs/ORIGINAL_LUNAR_SYMBOLS.md
-            build/reports/original-htc-lunar-symbols.json
+          name: HTC-Calendar-original-resource-table-dump
+          path: build/reports/original-htc-aapt-resources.txt
           if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
