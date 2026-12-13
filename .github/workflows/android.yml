@@ -25,11 +25,14 @@ jobs:
         run: |
           mkdir -p build/reports
           aapt dump resources original/htccalendarwidgets3d.apk > build/reports/original-htc-aapt-resources.txt
+          aapt dump --values resources original/htccalendarwidgets3d.apk > build/reports/original-htc-aapt-resources-values.txt
       - name: Upload original HTC resource-table dump for exact symbol mapping
         uses: actions/upload-artifact@v4
         with:
           name: HTC-Calendar-original-resource-table-dump
-          path: build/reports/original-htc-aapt-resources.txt
+          path: |
+            build/reports/original-htc-aapt-resources.txt
+            build/reports/original-htc-aapt-resources-values.txt
           if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
