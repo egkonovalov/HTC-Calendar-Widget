@@ -431,8 +431,13 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
                 int endCol = cursor.getColumnIndexOrThrow(CalendarContract.Instances.END);
                 int allDayCol = cursor.getColumnIndexOrThrow(CalendarContract.Instances.ALL_DAY);
                 while (cursor.moveToNext()) {
+                    long eventBegin = cursor.getLong(beginCol);
+                    // Instances returns events that overlap the requested interval.
+                    // Keep only events whose start belongs to the current local day;
+                    // an event that began yesterday must not appear in today's widget.
+                    if (eventBegin < dayStart || eventBegin >= dayEnd) continue;
                     result.add(new CalendarEvent(cursor.getLong(idCol), cursor.getString(titleCol),
-                            cursor.getLong(beginCol), cursor.getLong(endCol), cursor.getInt(allDayCol) != 0));
+                            eventBegin, cursor.getLong(endCol), cursor.getInt(allDayCol) != 0));
                 }
             }
         } catch (SecurityException ignored) {
