@@ -5,16 +5,18 @@ This branch contains two different things that must not be confused:
 1. **Original HTC source package** — `original/htccalendarwidgets3d.apk`, including the proprietary Rosie/Fusion bytecode and original M10 scene files.
 2. **Android 9–16 compatibility prototype** — a standard `AppWidgetProvider` implementation using `RemoteViews`. It preserves the 42-cell month model, calendar data access, date taps, agenda queries, and original extracted raster assets, but it does not render the decoded M10 scene graph through HTC Fusion. The agenda views are also newly implemented Android widgets.
 
-The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, and 42 independent date hit targets. The header remains a RemoteViews layout; full M10 timelines, lunar-date state and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
+The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, 42 independent date hit targets, and original HTC lunar labels in every date cell. The header remains a RemoteViews layout; full M10 timelines and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
 
 ## Lunar calendar extraction and validation (2026-12-13)
 
 - The original `com.htc.htccalendarwidgets.LunarUtils` DEX class has been traced.
 - CI extracts the exact 200 packed lunar-year codes and 201 cumulative offsets from the supplied original APK into `original-lunar-calendar.json`; the same generated fixture is used by JVM tests.
 - `HtcLunarCalendar` ports the solar-to-lunar conversion using those source tables and restricts conversion to the original 1900–2099 range.
-- Regression tests cover the 1900 base date, lunar New Year dates in 2023–2026, a leap-month date, and both range boundaries.
-- Build and JVM tests passed in [workflow run #49117131188](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/49117131188), commit `43ad6cb261ee261401a255de40ecdab5d0c74b6a`. Android emulator smoke jobs are still separate and must be checked individually.
-- **Not yet integrated into the visible month cells:** original HTC Chinese month/day labels, solar-term and holiday strings, and the `calendar_day_lunar` text layer. No lunar values are drawn by the current Canvas renderer yet.
+- CI now extracts all 11 original resource arrays from the APK resource table, preserving both the default and `zh-rCN` locale variants: month names, 30/29-day labels, cyclical symbols, zodiac labels, 24 solar terms, and solar/lunar holiday tables.
+- `HtcLunarSymbols` ports the original `LunarUtils.getLunarDate()` label precedence, including lunar holidays, New Year's Eve, solar terms, month-first-day labels and leap-month prefix. Solar-term date calculation includes the two original 2011/2015 correction entries.
+- The Canvas renderer now draws the recovered `calendar_day_lunar` layer in all 42 cells at the decoded M10 position and 16-unit font size. The 29-day helper retains the original short-day array.
+- Regression tests cover the 1900 base date, lunar New Year dates in 2023–2026, a leap-month date, both conversion range boundaries, lunar holiday/Year's Eve labels, solar terms and the 2011/2015 corrections.
+- Build and JVM tests passed in [workflow run #49119264059](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/49119264059), commit `99c269a997b2d64d4fdef7864c6ea225af0b530a`. The nine Android emulator smoke jobs are still running and are not yet counted as runtime passes.
 
 ## Verified current project configuration
 
@@ -23,13 +25,13 @@ The current branch now includes a portable Canvas bitmap renderer for the origin
 - Release build is intentionally unsigned for the device owner to sign.
 - JVM regression tests pass.
 - The build workflow now produces both the unsigned release APK and a signed debug APK for Android emulator smoke tests.
-- A nine-version emulator matrix is configured for Android API 28–36. The build stage passed in run #611; emulator jobs are queued/in progress and are not yet counted as runtime passes.
+- A nine-version emulator matrix is configured for Android API 28–36. The build stage and JVM tests passed in run #49119264059; emulator jobs are queued/in progress and are not yet counted as runtime passes.
 - The smoke test currently verifies install, runtime calendar permission grant, launcher activity startup and package registration. It does not yet verify visual widget-host rendering on a home screen.
 
 ## Latest verified CI results
 
 - Latest completed full build/analysis run: [#535](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48818445540), commit `cd10756db0eabf8601ec2faf79c98a51c4cd312a`. All build and analysis steps passed, including original-asset extraction, the expanded HTC resource scan, native Fusion analysis, DEX inspection, JVM tests and unsigned APK packaging.
-- Latest build job with emulator matrix enabled: [#611](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48887313836), commit `a352def888d464c1bc8b5348867692a8f550df17`. Its build job and JVM tests succeeded and produced the renderer-candidate APK; nine emulator jobs have not yet completed.
+- Latest build job with emulator matrix enabled: [#49119264059](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/49119264059), commit `99c269a997b2d64d4fdef7864c6ea225af0b530a`. Its build job, JVM tests and unsigned APK packaging succeeded; nine emulator jobs are still in progress.
 - The unsigned artifact is named `HTC-Calendar-Android-9-16-renderer-candidate`. It is still a partial compatibility build, not a faithful completed HTC port.
 - The source APK contains six original raster assets and seven M10 scenes. Exact-name texture scanning found 15 M10 image references absent from the source APK.
 - A pinned scan of 19 HTC framework, Fusion, launcher, calendar and widget packages from a public Sense ROM found four exact-basename candidates and left 11 names unresolved. The candidates have not been integrated because the public reference Calendar package is version 3.8.2213362932.352617, while the supplied original is version 3.0.2118332464.140764.
