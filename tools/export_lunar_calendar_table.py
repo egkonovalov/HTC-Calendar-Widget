@@ -74,7 +74,7 @@ def main() -> None:
                         default=Path("app/src/test/resources/original-lunar-calendar.json"))
     args = parser.parse_args()
     result = extract_tables(args.apk)
-    serialized = json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\\n"
+    serialized = json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n"
     for destination in (args.output, args.test_output):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(serialized, encoding="utf-8")
