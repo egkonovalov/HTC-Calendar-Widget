@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.util.Log;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.List;
@@ -29,8 +31,15 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
                     || bitmap.getHeight() != OriginalMonthSceneRenderer.OUTPUT_HEIGHT) {
                 throw new IllegalStateException("Unexpected HTC month scene bitmap dimensions");
             }
+            File preview = new File(context.getCacheDir(), "htc-render-smoke.png");
+            try (FileOutputStream stream = new FileOutputStream(preview)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                    throw new IllegalStateException("Unable to encode renderer preview");
+                }
+            }
             Log.i(TAG, "RENDER_SMOKE_OK " + bitmap.getWidth() + "x" + bitmap.getHeight()
-                    + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar));
+                    + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar)
+                    + " preview=" + preview.getAbsolutePath());
         } catch (Exception error) {
             Log.e(TAG, "RENDER_SMOKE_FAILED", error);
             throw new RuntimeException(error);

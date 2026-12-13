@@ -44,6 +44,19 @@ jobs:
             app/src/main/assets/original-lunar-symbols.json
             docs/ORIGINAL_LUNAR_SYMBOLS.md
           if-no-files-found: error
+      - name: Inventory newer HTC Calendar texture candidates
+        run: |
+          mkdir -p build/reports/v417-calendar-candidates
+          unzip -oq research/v417-calendar-resource-candidates.zip -d build/reports/v417-calendar-candidates
+          find build/reports/v417-calendar-candidates -type f -print0 | sort -z | xargs -0 -r -I{} sh -c 'file "$1"; sha256sum "$1"' _ {} > build/reports/v417-calendar-candidates.txt
+      - name: Upload newer HTC Calendar texture candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-v417-calendar-resource-candidates
+          path: |
+            build/reports/v417-calendar-candidates/
+            build/reports/v417-calendar-candidates.txt
+          if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -275,6 +288,8 @@ jobs:
             adb shell am start -n com.htc.calendarwidget/.EventPermissionActivity
             adb shell am broadcast -n com.htc.calendarwidget/.WidgetRenderSmokeReceiver -a com.htc.calendarwidget.DEBUG_RENDER_SMOKE
             sleep 2
+            adb exec-out run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > render-smoke-api-${{ matrix.api-level }}.png
+            test -s render-smoke-api-${{ matrix.api-level }}.png
             adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -q 'com.htc.calendarwidget'
             adb logcat -d -s AndroidRuntime:E HtcRenderSmoke:I > runtime-api-${{ matrix.api-level }}.log
             grep -q 'RENDER_SMOKE_OK' runtime-api-${{ matrix.api-level }}.log
@@ -286,7 +301,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HTC-Calendar-runtime-smoke-api-${{ matrix.api-level }}
-          path: runtime-api-${{ matrix.api-level }}.log
+          path: |
+            runtime-api-${{ matrix.api-level }}.log
+            render-smoke-api-${{ matrix.api-level }}.png
           if-no-files-found: warn
 
 # Re-run Android 9-16 validation after the tear-off bitmap source-rect fix.

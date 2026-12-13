@@ -122,7 +122,7 @@ public final class OriginalMonthSceneRenderer {
         paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(24f);
-        paint.setShadowLayer(1.5f, 0f, 1f, 0xAA000000);
+        paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
 
         // Bitmap marker artwork must not inherit the date text's grey tint or shadow.
         // A separate neutral paint preserves the original indicator colours for every day.
@@ -138,17 +138,17 @@ public final class OriginalMonthSceneRenderer {
             }
 
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
-            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 8f, paint);
+            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 14.5f, paint);
 
             if (lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
                 if (!lunarLabel.isEmpty()) {
                     paint.setTextSize(16f);
                     paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
-                    paint.setShadowLayer(1f, 0f, 0.75f, 0x99000000);
+                    paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
                     // The M10 calendar_day_lunar control is centred at cellY + 33
-                    // with a 16-unit Droid Sans line; this is its recovered baseline.
-                    canvas.drawText(lunarLabel, cx, cy + 38f, paint);
+                    // with a 16-unit Droid Sans line; the baseline includes the M10 control's vertical-centre offset.
+                    canvas.drawText(lunarLabel, cx, cy + 38.5f, paint);
                     paint.setTextSize(24f);
                 }
             }
