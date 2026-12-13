@@ -243,9 +243,8 @@ jobs:
         include:
           - { api-level: 28, target: google_apis, arch: x86_64 }
           - { api-level: 29, target: google_apis, arch: x86_64 }
-          # Android 11 Google APIs x86_64 image repeatedly loses system_server
-          # after boot; use the lean AOSP x86 image for this API level.
-          - { api-level: 30, target: default, arch: x86 }
+          # The API 30 AOSP x86 image is no longer published; use the x86_64 AOSP image.
+          - { api-level: 30, target: default, arch: x86_64 }
           - { api-level: 31, target: google_apis, arch: x86_64 }
           - { api-level: 32, target: google_apis, arch: x86_64 }
           - { api-level: 33, target: google_apis, arch: x86_64 }
