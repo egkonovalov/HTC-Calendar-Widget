@@ -45,7 +45,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         for(int k=0;k<42;k++){Calendar target=(Calendar)first.clone();target.add(Calendar.DAY_OF_MONTH,k);Intent open=new Intent(c,EventPermissionActivity.class).putExtra(EventPermissionActivity.EXTRA_DATE_MILLIS,target.getTimeInMillis());open.setData(Uri.parse("htccalendar://classic/"+id+"/"+k+"/"+target.getTimeInMillis()));v.setOnClickPendingIntent(cells[k],PendingIntent.getActivity(c,id*100+k+10000,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
         m.updateAppWidget(id,v); // Keep bitmap alive for RemoteViews host rendering.
     }
-    private Bitmap draw(Calendar month, Calendar today,Set<Integer> eventDays){
+    private Bitmap draw(Context context,Calendar month, Calendar today,Set<Integer> eventDays){
         Bitmap b=Bitmap.createBitmap(320,512,Bitmap.Config.ARGB_8888); Canvas c=new Canvas(b); c.scale(320f/W,512f/H); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
