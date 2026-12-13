@@ -43,7 +43,7 @@ final class FlipCalendarArt {
         text.setColor(Color.WHITE);
         text.setTextSize(height * 0.12f);
         drawTrackedText(canvas, text, MONTHS[date.get(Calendar.MONTH)],
-                monthX, monthY, text.getTextSize() * 0.055f);
+                monthX, monthY, text.getTextSize() * 0.07f);
         canvas.restore();
 
         float dayX = left + width * 0.42f;
