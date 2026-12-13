@@ -2,7 +2,7 @@ package com.htc.calendarwidget;
 import android.app.PendingIntent; import android.app.AlarmManager; import android.appwidget.AppWidgetManager; import android.appwidget.AppWidgetProvider; import android.content.*; import android.content.pm.PackageManager; import android.database.Cursor; import android.graphics.*; import android.net.Uri; import android.provider.CalendarContract; import android.widget.RemoteViews; import android.view.Gravity; import java.util.Calendar; import java.util.HashSet; import java.util.Set;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final int W=513,H=761;
- private static final String ACT_PREV="com.htc.calendarwidget.PREV", ACT_NEXT="com.htc.calendarwidget.NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.MIDNIGHT";
+ private static final String ACT_PREV="com.htc.calendarwidget.a56test.PREV", ACT_NEXT="com.htc.calendarwidget.a56test.NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.a56test.MIDNIGHT";
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){android.content.SharedPreferences sp=c.getSharedPreferences("calendar",0);String key="offset_"+id;if(!sp.contains(key))sp.edit().putInt(key,0).apply();update(c,m,id);}scheduleMidnight(c);}
  @Override public void onReceive(Context c,Intent i){
   super.onReceive(c,i); String a=i.getAction();
