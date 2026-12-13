@@ -32,7 +32,7 @@ final class FlipCalendarArt {
                 new android.graphics.RectF(left, top, left + width, top + height), image);
 
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-        text.setTextAlign(Paint.Align.CENTER);
+        text.setTextAlign(Paint.Align.LEFT);
         text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         text.setShadowLayer(1.2f, 0.5f, 1f, 0x66000000);
 
@@ -42,7 +42,8 @@ final class FlipCalendarArt {
         canvas.rotate(16f, monthX, monthY);
         text.setColor(Color.WHITE);
         text.setTextSize(height * 0.12f);
-        canvas.drawText(MONTHS[date.get(Calendar.MONTH)], monthX, monthY, text);
+        drawTrackedText(canvas, text, MONTHS[date.get(Calendar.MONTH)],
+                monthX, monthY, text.getTextSize() * 0.055f);
         canvas.restore();
 
         float dayX = left + width * 0.42f;
@@ -52,7 +53,19 @@ final class FlipCalendarArt {
         text.setColor(Color.BLACK);
         text.setTextSize(height * 0.355f);
         text.setShadowLayer(1.0f, 0.4f, 0.8f, 0x44000000);
+        text.setTextAlign(Paint.Align.CENTER);
         canvas.drawText(Integer.toString(date.get(Calendar.DAY_OF_MONTH)), dayX, dayY, text);
         canvas.restore();
+    }
+
+    private static void drawTrackedText(Canvas canvas, Paint paint, String value,
+                                        float centerX, float baselineY, float spacing) {
+        float totalWidth = paint.measureText(value) + spacing * (value.length() - 1);
+        float x = centerX - totalWidth / 2f;
+        for (int i = 0; i < value.length(); i++) {
+            String character = value.substring(i, i + 1);
+            canvas.drawText(character, x, baselineY, paint);
+            x += paint.measureText(character) + spacing;
+        }
     }
 }
