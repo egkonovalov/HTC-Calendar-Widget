@@ -17,7 +17,7 @@ import java.util.Set;
 
 public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
     private static final int W=513, H=820;
-    private static final String PREV="com.htc.calendarwidget.CLASSIC_PREV", NEXT="com.htc.calendarwidget.CLASSIC_NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.CLASSIC_MIDNIGHT", SHARED_MIDNIGHT="com.htc.calendarwidget.MIDNIGHT";
+    private static final String PREV="com.htc.calendarwidget.a56test.CLASSIC_PREV", NEXT="com.htc.calendarwidget.a56test.CLASSIC_NEXT", ACT_MIDNIGHT="com.htc.calendarwidget.a56test.CLASSIC_MIDNIGHT", SHARED_MIDNIGHT="com.htc.calendarwidget.a56test.MIDNIGHT";
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         for(int id:ids){String k="classic_offset_"+id; if(!c.getSharedPreferences("calendar",0).contains(k)) c.getSharedPreferences("calendar",0).edit().putInt(k,0).apply(); update(c,m,id);} scheduleMidnight(c);
     }
