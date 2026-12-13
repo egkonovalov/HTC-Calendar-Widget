@@ -3,7 +3,7 @@
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="HTC Calendar Widget"
+        android:label="TEST HTC Calendar Widget"
         android:icon="@android:drawable/ic_menu_my_calendar">
         <activity android:name=".EventPermissionActivity" android:exported="false"/>
         <!-- Классический календарь первым в списке провайдеров. -->
@@ -31,7 +31,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/calendar_widget_info"/>
         </receiver>
         <!-- Третий независимый виджет: события Google Календаря на сегодня. -->
-        <receiver android:name=".TodayEventsWidgetProvider" android:exported="true" android:label="События сегодня">
+        <receiver android:name=".TodayEventsWidgetProvider" android:exported="true" android:label="TEST — События сегодня">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
