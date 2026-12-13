@@ -70,16 +70,18 @@ def main() -> None:
                         default=Path("original/htccalendarwidgets3d.apk"))
     parser.add_argument("--output", type=Path,
                         default=Path("app/src/main/assets/original-lunar-calendar.json"))
+    parser.add_argument("--test-output", type=Path,
+                        default=Path("app/src/test/resources/original-lunar-calendar.json"))
     args = parser.parse_args()
     result = extract_tables(args.apk)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
-    print("Exported exact HTC lunar tables: "
-          f"{len(result['yearCodes'])} years, "
-          f"{len(result['baseDateOffsets'])} cumulative offsets -> {args.output}")
+    serialized = json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\\n"
+    for destination in (args.output, args.test_output):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(serialized, encoding="utf-8")
+        print(f"Exported exact HTC lunar tables -> {destination}")
+    print("Verified source arrays: "
+          f"{len(result['yearCodes'])} year codes, "
+          f"{len(result['baseDateOffsets'])} cumulative offsets")
 
 
 if __name__ == "__main__":
