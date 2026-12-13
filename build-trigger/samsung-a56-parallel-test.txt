@@ -1,0 +1,1 @@
+Trigger isolated Samsung A56 parallel-install test build from canonical build 251 lineage.
