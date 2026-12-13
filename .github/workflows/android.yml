@@ -44,19 +44,6 @@ jobs:
             app/src/main/assets/original-lunar-symbols.json
             docs/ORIGINAL_LUNAR_SYMBOLS.md
           if-no-files-found: error
-      - name: Inventory newer HTC Calendar texture candidates
-        run: |
-          mkdir -p build/reports/v417-calendar-candidates
-          unzip -oq research/v417-calendar-resource-candidates.zip -d build/reports/v417-calendar-candidates
-          find build/reports/v417-calendar-candidates -type f -print0 | sort -z | xargs -0 -r -I{} sh -c 'file "$1"; sha256sum "$1"' _ {} > build/reports/v417-calendar-candidates.txt
-      - name: Upload newer HTC Calendar texture candidates
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-v417-calendar-resource-candidates
-          path: |
-            build/reports/v417-calendar-candidates/
-            build/reports/v417-calendar-candidates.txt
-          if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
