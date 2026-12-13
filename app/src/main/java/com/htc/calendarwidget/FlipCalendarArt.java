@@ -37,7 +37,7 @@ final class FlipCalendarArt {
         text.setShadowLayer(1.2f, 0.5f, 1f, 0x66000000);
 
         float monthX = left + width * 0.48f;
-        float monthY = top + height * 0.285f;
+        float monthY = top + height * 0.34f;
         canvas.save();
         canvas.rotate(14f, monthX, monthY);
         text.setColor(Color.WHITE);
