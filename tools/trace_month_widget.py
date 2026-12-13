@@ -47,6 +47,7 @@ with zipfile.ZipFile(apk) as z:
                     event_request
                     or event_query
                     or ("MonthViewWidget;" in cname and any(k in mname for k in month_methods))
+                    or ("CalendarConstants;" in cname and "lunar" in mname)
                     or lunar_reference
                     or ("MonthListItem" in cname and mname in ("<init>", "islistitemequal"))
                     or ("GridItemClickListener" in cname and (mname in ("run", "<init>") or "onmessagereceived" in mname))
@@ -60,7 +61,10 @@ with zipfile.ZipFile(apk) as z:
                 ]
                 if dump:
                     lines += ["", "```text"]
-                    lines += [f"{ins.get_name():24} {ins.get_output()}" for ins in insns]
+                    code_unit_offset = 0
+                    for ins in insns:
+                        lines.append(f"{code_unit_offset:04x}: {ins.get_name():24} {ins.get_output()}")
+                        code_unit_offset += ins.get_length() // 2
                     lines += ["```", ""]
                 else:
                     refs = sorted({
