@@ -146,7 +146,8 @@ public final class OriginalMonthSceneRenderer {
             }
 
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
-            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + 8f, paint);
+            float dayBaseline = m10Model == null ? 8f : m10Model.dayTextBaselineOffset();
+            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + dayBaseline, paint);
 
             if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
@@ -156,7 +157,8 @@ public final class OriginalMonthSceneRenderer {
                     paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
                     // The M10 calendar_day_lunar control is centred at cellY + 33
                     // with a 16-unit Droid Sans line; the baseline includes the M10 control's vertical-centre offset.
-                    canvas.drawText(lunarLabel, cx, cy + 38.5f, paint);
+                    float lunarBaseline = m10Model == null ? 38.5f : m10Model.lunarTextBaselineOffset();
+                    canvas.drawText(lunarLabel, cx, cy + lunarBaseline, paint);
                     paint.setTextSize(24f);
                 }
             }
