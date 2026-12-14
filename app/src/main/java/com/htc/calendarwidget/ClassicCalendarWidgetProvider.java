@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.*;
 import android.graphics.*;
 import android.widget.RemoteViews;
+import android.graphics.drawable.Drawable;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -102,7 +103,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
             boolean in=d.get(Calendar.MONTH)==month.get(Calendar.MONTH)&&d.get(Calendar.YEAR)==month.get(Calendar.YEAR);
             boolean isToday=d.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
             boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));
-            if(isToday) drawBlueCircle(c,x,y-10,p);
+            if(isToday) drawBlueCircle(context,c,x,y-10,p);
             if(hasEvent) drawEventCorner(c,4+col*(cc+1)-3,top+r*rowH+3,p);
             p.setColor(in?0xFF202020:0xFFAAAAAA); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
             c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y,p);
@@ -138,83 +139,19 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(right-17,top,right,top+17,new int[]{0xFFE1E1E1,0xFFB8B8B8,0xFF858585},null,Shader.TileMode.CLAMP));
         c.drawPath(corner,p);p.setShader(null);
     }
-    private void drawBlueCircle(Canvas c,float x,float y,Paint p){
-        // Hand-painted HTC cyan marker, matching the approved visual mockup.
-        c.save();
-        c.rotate(-8.0f,x,y);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeJoin(Paint.Join.ROUND);
-        p.setShader(null);
-        p.clearShadowLayer();
-
-        // Main open-feeling loop: deliberately asymmetric with a slightly flatter right edge.
-        p.setColor(0xFF20A9D4);
-        p.setStrokeWidth(6.8f);
-        Path main=new Path();
-        main.moveTo(x-39,y+4);
-        main.cubicTo(x-39,y-10,x-30,y-23,x-15,y-28);
-        main.cubicTo(x-1,y-34,x+18,y-31,x+31,y-20);
-        main.cubicTo(x+41,y-11,x+42,y+3,x+34,y+14);
-        main.cubicTo(x+25,y+26,x+8,y+31,x-8,y+29);
-        main.cubicTo(x-23,y+27,x-36,y+18,x-39,y+7);
-
-        // Restore the original marker stroke before drawing its sharp ink layers.
-        p.setColor(0xFF20A9D4);
-        p.setStrokeWidth(6.8f);
-        c.drawPath(main,p);
-
-        // Upper edge is retraced in places, like two quick marker passes.
-        p.setColor(0xFF31B9E1);
-        p.setStrokeWidth(3.8f);
-        Path upper=new Path();
-        upper.moveTo(x-36,y-3);
-        upper.cubicTo(x-31,y-17,x-19,y-27,x-5,y-30);
-        upper.cubicTo(x+8,y-34,x+23,y-27,x+31,y-19);
-        upper.moveTo(x-23,y-22);
-        upper.cubicTo(x-12,y-31,x+1,y-33,x+12,y-30);
-        c.drawPath(upper,p);
-
-        // The lower-left turn is broader and more saturated, as in the original swash.
-        p.setColor(0xFF159CC8);
-        p.setStrokeWidth(5.8f);
-        Path lower=new Path();
-        lower.moveTo(x-38,y+2);
-        lower.cubicTo(x-37,y+15,x-26,y+25,x-13,y+29);
-        lower.cubicTo(x-1,y+33,x+13,y+30,x+22,y+24);
-        c.drawPath(lower,p);
-
-        // Broken short strokes create uneven ink density and a softly ragged edge.
-        p.setColor(0xFF29B2DC);
-        p.setStrokeWidth(2.0f);
-        Path grain=new Path();
-        grain.moveTo(x-34,y-13);
-        grain.cubicTo(x-30,y-21,x-24,y-25,x-18,y-28);
-        grain.moveTo(x-31,y+13);
-        grain.cubicTo(x-27,y+21,x-20,y+25,x-13,y+27);
-        grain.moveTo(x-12,y-31);
-        grain.cubicTo(x-4,y-34,x+4,y-34,x+10,y-32);
-        grain.moveTo(x+26,y-23);
-        grain.cubicTo(x+34,y-16,x+38,y-7,x+38,y+1);
-        grain.moveTo(x+34,y+10);
-        grain.cubicTo(x+29,y+19,x+22,y+24,x+15,y+27);
-        c.drawPath(grain,p);
-
-        // Tiny interruptions and overlapping dabs avoid a mechanically smooth outline.
-        p.setStrokeWidth(1.3f);
-        p.setColor(0xFF55C6E8);
-        Path dabs=new Path();
-        dabs.moveTo(x-29,y-18);
-        dabs.cubicTo(x-26,y-22,x-22,y-25,x-19,y-26);
-        dabs.moveTo(x-24,y+23);
-        dabs.cubicTo(x-18,y+28,x-12,y+30,x-6,y+31);
-        dabs.moveTo(x+28,y-18);
-        dabs.cubicTo(x+33,y-12,x+36,y-6,x+36,y-1);
-        c.drawPath(dabs,p);
-
-        p.setStyle(Paint.Style.FILL);
-        p.setStrokeCap(Paint.Cap.BUTT);
-        c.restore();
+    private void drawBlueCircle(Context context,Canvas c,float x,float y,Paint p){
+        // Use the outline traced directly from the user's supplied reference photo.
+        Drawable marker=context.getDrawable(R.drawable.classic_today_marker);
+        if(marker==null)return;
+        float width=84f;
+        float height=74f;
+        marker.setBounds(
+            Math.round(x-width/2f),
+            Math.round(y-height/2f),
+            Math.round(x+width/2f),
+            Math.round(y+height/2f)
+        );
+        marker.draw(c);
     }
 
     private void drawTear(Context context,Canvas c,Paint p,Calendar today){
