@@ -271,26 +271,26 @@ jobs:
           cores: 2
           script: |
             set -uo pipefail
-            API="\${{ matrix.api-level }}"
+            API="${{ matrix.api-level }}"
             APK="app/build/outputs/apk/debug/app-debug.apk"
-            LOG="runtime-api-\${API}.log"
-            : > "\${LOG}"
+            LOG="runtime-api-${API}.log"
+            : > "${LOG}"
             adb wait-for-device
             installed=false
             for attempt in 1 2 3 4; do
-              echo "Install attempt \${attempt}/4 on API \${API}" | tee -a "\${LOG}"
-              if adb shell pm path com.htc.calendarwidget >> "\${LOG}" 2>&1; then
+              echo "Install attempt ${attempt}/4 on API ${API}" | tee -a "${LOG}"
+              if adb shell pm path com.htc.calendarwidget >> "${LOG}" 2>&1; then
                 installed=true
                 break
               fi
-              if adb install --no-streaming -r "\${APK}" >> "\${LOG}" 2>&1 &&
-                 adb shell pm path com.htc.calendarwidget >> "\${LOG}" 2>&1; then
+              if adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1 &&
+                 adb shell pm path com.htc.calendarwidget >> "${LOG}" 2>&1; then
                 installed=true
                 break
               fi
-              if [ "\${attempt}" -lt 4 ]; then
-                echo "Package/storage service did not complete installation; rebooting emulator before retry" | tee -a "\${LOG}"
-                adb reboot >> "\${LOG}" 2>&1 || true
+              if [ "${attempt}" -lt 4 ]; then
+                echo "Package/storage service did not complete installation; rebooting emulator before retry" | tee -a "${LOG}"
+                adb reboot >> "${LOG}" 2>&1 || true
                 adb wait-for-device
                 booted=false
                 for wait_attempt in $(seq 1 90); do
@@ -301,27 +301,27 @@ jobs:
                   fi
                   sleep 2
                 done
-                if [ "\${booted}" != true ]; then
-                  echo "Package service did not become ready after emulator reboot" | tee -a "\${LOG}"
+                if [ "${booted}" != true ]; then
+                  echo "Package service did not become ready after emulator reboot" | tee -a "${LOG}"
                 fi
               fi
             done
-            if [ "\${installed}" != true ]; then
-              echo "APK installation failed after retries; collecting full emulator diagnostics" | tee -a "\${LOG}"
-              adb shell service check package >> "\${LOG}" 2>&1 || true
-              adb shell service check mount >> "\${LOG}" 2>&1 || true
-              adb logcat -b all -d >> "\${LOG}" 2>&1 || true
+            if [ "${installed}" != true ]; then
+              echo "APK installation failed after retries; collecting full emulator diagnostics" | tee -a "${LOG}"
+              adb shell service check package >> "${LOG}" 2>&1 || true
+              adb shell service check mount >> "${LOG}" 2>&1 || true
+              adb logcat -b all -d >> "${LOG}" 2>&1 || true
               exit 1
             fi
             adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
             adb shell am broadcast -n com.htc.calendarwidget/.WidgetRenderSmokeReceiver -a com.htc.calendarwidget.DEBUG_RENDER_SMOKE
             sleep 2
-            adb exec-out run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > render-smoke-api-\${API}.png
-            test -s render-smoke-api-\${API}.png
+            adb exec-out run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > render-smoke-api-${API}.png
+            test -s render-smoke-api-${API}.png
             adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -q 'com.htc.calendarwidget'
-            adb logcat -d -s AndroidRuntime:E HtcRenderSmoke:I > "\${LOG}"
-            ! grep -q 'RENDER_SMOKE_FAILED' "\${LOG}"
-            python3 -c "import re,sys; log=open('\${LOG}', errors='replace').read(); blocks=re.split(r'(?=FATAL EXCEPTION:)', log); app_crash=any(block.startswith('FATAL EXCEPTION:') and any('Process: com.htc.calendarwidget' in line for line in block.splitlines()[:8]) for block in blocks); print(log) if app_crash else None; sys.exit(1 if app_crash else 0)"
+            adb logcat -d -s AndroidRuntime:E HtcRenderSmoke:I > "${LOG}"
+            ! grep -q 'RENDER_SMOKE_FAILED' "${LOG}"
+            python3 -c "import re,sys; log=open('${LOG}', errors='replace').read(); blocks=re.split(r'(?=FATAL EXCEPTION:)', log); app_crash=any(block.startswith('FATAL EXCEPTION:') and any('Process: com.htc.calendarwidget' in line for line in block.splitlines()[:8]) for block in blocks); print(log) if app_crash else None; sys.exit(1 if app_crash else 0)"
       - name: Upload Android API ${{ matrix.api-level }} smoke log
         if: always()
         uses: actions/upload-artifact@v4
