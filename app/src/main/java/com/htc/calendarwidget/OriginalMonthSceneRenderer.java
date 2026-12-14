@@ -41,12 +41,15 @@ public final class OriginalMonthSceneRenderer {
             throw new IllegalArgumentException("The original HTC scene requires 42 date cells");
         }
 
+        // Prefer scene coordinates decoded from the byte-preserved M10 source.
+        // Fixed geometry remains a safe fallback if the generated asset is absent.
+        OriginalM10SceneModel m10Model = OriginalM10SceneModel.load(context);
         Bitmap bitmap = Bitmap.createBitmap(OUTPUT_WIDTH, OUTPUT_HEIGHT, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(OUTPUT_WIDTH / (float) WIDTH, OUTPUT_HEIGHT / (float) HEIGHT);
         drawCellSurface(canvas);
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
-        drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols, showLunar);
+        drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols, showLunar, m10Model);
         drawSceneDividers(canvas);
         return bitmap;
     }
@@ -116,7 +119,8 @@ public final class OriginalMonthSceneRenderer {
                                 List<OriginalMonthGrid.DayCell> cells,
                                 HtcLunarCalendar lunarCalendar,
                                 HtcLunarSymbols lunarSymbols,
-                                boolean showLunar) {
+                                boolean showLunar,
+                                OriginalM10SceneModel m10Model) {
         Bitmap todayPlate = decode(context, R.drawable.htc_calendar_today);
         Bitmap eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
         Bitmap eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
@@ -132,8 +136,10 @@ public final class OriginalMonthSceneRenderer {
         markerPaint.setColor(Color.WHITE);
 
         for (OriginalMonthGrid.DayCell day : cells) {
-            float cx = OriginalMonthSceneGeometry.centerX(day.column);
-            float cy = OriginalMonthSceneGeometry.centerY(day.row);
+            float cx = m10Model == null
+                    ? OriginalMonthSceneGeometry.centerX(day.column) : m10Model.centerX(day.column);
+            float cy = m10Model == null
+                    ? OriginalMonthSceneGeometry.centerY(day.row) : m10Model.centerY(day.row);
 
             if (day.today && todayPlate != null) {
                 drawCentered(canvas, todayPlate, cx, cy, 69f, 102f);
