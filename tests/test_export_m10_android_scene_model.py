@@ -20,6 +20,10 @@ class SceneModelTests(unittest.TestCase):
                     "Markers":[{"frame":0,"type":6,"name":"day"}]}),
             control("textlabel.calendar_day_b",cell="Calendar_Item_01",
                     position=[36.5,58.5,0],props={"String":"26","StringID":1,"Size":[100,22],"FontID":"Droid Sans24A","InFrame":0,"Duration":7}),
+            control("textlabel.calendar_day_s",cell="Calendar_Item_01",
+                    position=[36.5,45.0,0],props={"String":"26","StringID":2,"Size":[100,22],"FontID":"Droid Sans22A","InFrame":9,"Duration":491}),
+            control("textlabel.calendar_day_lunar",cell="Calendar_Item_01",
+                    position=[36.5,85.0,0],props={"String":"16","StringID":3,"Size":[60,22],"FontID":"Droid Sans16A","InFrame":9,"Duration":491}),
             control("dynamicimage.calendar_today","FxDynamicImage",cell="Calendar_Item_01",
                     position=[36.5,52,0],scene={"Image Stub Name":"dynamicimage_calendar_today"}),
         ]
@@ -32,8 +36,20 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual((grid["columns"],grid["rows"],grid["cell_count"]),(7,6,42))
         self.assertEqual(grid["horizontal_spacing"],73)
         self.assertEqual(grid["vertical_spacing"],104)
-        self.assertEqual(len(grid["template_controls"]),3)
+        self.assertEqual(len(grid["template_controls"]),5)
         self.assertEqual(model["dynamic_image_stubs"],["dynamicimage_calendar_today"])
+    def test_exports_both_original_day_text_states_and_lunar_label(self):
+        model=export_model(self.make_scenes())
+        controls={c["name"]:c for c in model["month_grid"]["template_controls"]}
+        self.assertEqual(controls["textlabel.calendar_day_b"]["position"],[36.5,58.5,0])
+        self.assertEqual(controls["textlabel.calendar_day_b"]["font"],"Droid Sans24A")
+        self.assertEqual(controls["textlabel.calendar_day_s"]["position"],[36.5,45.0,0])
+        self.assertEqual(controls["textlabel.calendar_day_s"]["font"],"Droid Sans22A")
+        self.assertEqual(controls["textlabel.calendar_day_s"]["in_frame"],9)
+        self.assertEqual(controls["textlabel.calendar_day_lunar"]["position"],[36.5,85.0,0])
+        self.assertEqual(controls["textlabel.calendar_day_lunar"]["font"],"Droid Sans16A")
+        self.assertEqual(controls["textlabel.calendar_day_lunar"]["in_frame"],9)
+
     def test_exports_all_scene_image_references_and_timeline_markers(self):
         scenes=self.make_scenes()
         scenes[0]["image_references"]=[{

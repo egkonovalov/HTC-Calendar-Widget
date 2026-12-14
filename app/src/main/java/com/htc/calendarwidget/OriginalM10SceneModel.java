@@ -24,6 +24,7 @@ public final class OriginalM10SceneModel {
     private final int dynamicImageStubCount;
     private final int timelineControlCount;
     private final float dayTextBaselineOffset;
+    private final float smallDayTextBaselineOffset;
     private final float lunarTextBaselineOffset;
 
     private OriginalM10SceneModel(JSONObject root) throws Exception {
@@ -64,6 +65,8 @@ public final class OriginalM10SceneModel {
         float firstCellY = (float) cells.getJSONObject(0).getJSONArray("position").getDouble(1);
         dayTextBaselineOffset = readLabelBaselineOffset(
                 template, "textlabel.calendar_day_b", firstCellY, 1.5f, 8f);
+        smallDayTextBaselineOffset = readLabelBaselineOffset(
+                template, "textlabel.calendar_day_s", firstCellY, 1.5f, -5.5f);
         lunarTextBaselineOffset = readLabelBaselineOffset(
                 template, "textlabel.calendar_day_lunar", firstCellY, 5.5f, 38.5f);
     }
@@ -99,6 +102,7 @@ public final class OriginalM10SceneModel {
     }
 
     public float dayTextBaselineOffset() { return dayTextBaselineOffset; }
+    public float smallDayTextBaselineOffset() { return smallDayTextBaselineOffset; }
     public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
     public int getCellCount() { return cellCount; }
     public int getTemplateControlCount() { return templateControlCount; }
