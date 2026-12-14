@@ -105,7 +105,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
             boolean in=d.get(Calendar.MONTH)==month.get(Calendar.MONTH)&&d.get(Calendar.YEAR)==month.get(Calendar.YEAR);
             boolean isToday=d.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&d.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
             boolean hasEvent=eventDays.contains(d.get(Calendar.YEAR)*1000+d.get(Calendar.DAY_OF_YEAR));
-            if(isToday) drawBlueCircle(context,c,x,y-10,p);
+            if(isToday) drawTodayMarker(context,c,x,y-10,p,today.get(Calendar.DAY_OF_WEEK)==Calendar.SATURDAY||today.get(Calendar.DAY_OF_WEEK)==Calendar.SUNDAY);
             if(hasEvent) drawEventCorner(c,4+col*(cc+1)-3,top+r*rowH+3,p);
             p.setColor(in?0xFF202020:0xFFAAAAAA); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
             c.drawText(Integer.toString(d.get(Calendar.DAY_OF_MONTH)),x,y,p);
@@ -143,10 +143,11 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(right-17,top,right,top+17,new int[]{0xFFE1E1E1,0xFFB8B8B8,0xFF858585},null,Shader.TileMode.CLAMP));
         c.drawPath(corner,p);p.setShader(null);
     }
-    private void drawBlueCircle(Context context,Canvas c,float x,float y,Paint p){
-        // Use the outline traced directly from the user's supplied reference photo.
+    private void drawTodayMarker(Context context,Canvas c,float x,float y,Paint p,boolean weekend){
+        // Preserve the approved marker outline; change only its fill color on weekends.
         Drawable marker=context.getDrawable(R.drawable.classic_today_marker);
         if(marker==null)return;
+        marker.setTint(weekend?0xFFE53935:0xFF27B1D8);
         float width=84f;
         float height=74f;
         marker.setBounds(
