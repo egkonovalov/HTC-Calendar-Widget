@@ -82,8 +82,6 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Next chevron and divider.
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
-        // Tear-off calendar icon.
-        drawTear(context,c,p,today);
         // Weekday strip.
         p.setShader(new LinearGradient(0,123,0,154,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
@@ -113,6 +111,8 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,H-21,0,H-2,new int[]{0xFF111315,0xFF424548,0xFF191B1D},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,H-22,W-4,H-3,7,7,p); p.setShader(null);
         c.save(); Path trimClip=new Path(); trimClip.addRoundRect(new RectF(4,H-22,W-4,H-3),7,7,Path.Direction.CW); c.clipPath(trimClip); p.setStrokeWidth(1f); for(int x=-100;x<W+100;x+=4){p.setColor(0x28494C4F);c.drawLine(x,H-3,x+28,H-22,p);p.setColor(0x3A777A7D);c.drawLine(x+2,H-3,x+30,H-22,p);} c.restore();
         p.setColor(0xFF08090A); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setStyle(Paint.Style.FILL);
+        // Keep the flip-calendar artwork above the outer frame where their edges overlap.
+        drawTear(context,c,p,today);
         return b;
     }
     private Set<Integer> loadEventDays(Context c,Calendar month){
