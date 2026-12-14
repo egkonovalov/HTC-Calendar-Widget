@@ -51,6 +51,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Rounded dark HTC-style outer frame.
         p.setShader(new LinearGradient(0,0,0,H,new int[]{0xFF55585A,0xFF16191B,0xFF090A0B},null,Shader.TileMode.CLAMP)); c.drawRoundRect(2,18,W-2,H-3,18,18,p); p.setShader(null);
         p.setColor(0xFF111315); c.drawRoundRect(4,20,W-4,H-5,15,15,p);
+        c.save(); c.scale(1f,0.90f,0f,20f);
         // Dark graphite header: broad, soft, gently irregular horizontal bands.
         // Keep the low-contrast matte finish of the approved reference texture.
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0xFF202224,0xFF303234,0xFF292B2D,0xFF1B1D1F},null,Shader.TileMode.CLAMP)); c.drawRoundRect(4,20,W-4,122,16,16,p); p.setShader(null);
@@ -76,6 +77,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0x18FFFFFF,0x05000000,0x00000000,0x28000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
+        c.restore();
         // Month title.
         String[] months={"январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"};
         p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(34); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(2,0,1,0x99000000);
@@ -84,17 +86,17 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
         // Weekday strip.
-        p.setShader(new LinearGradient(0,123,0,154,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,123,W-4,154,p); p.setShader(null);
+        p.setShader(new LinearGradient(0,113,0,144,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,113,W-4,144,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
         float col=W/7f;
-        for(int i=0;i<7;i++){p.setColor((i==5||i==6)?0xFF9A9A9A:0xFF4C4C4C); c.drawText(days[i],col*(i+.5f),143,p);}
-        p.setColor(0xFFC8C7C3); p.setStrokeWidth(1); c.drawLine(4,154,W-4,154,p);
+        for(int i=0;i<7;i++){p.setColor((i==5||i==6)?0xFF9A9A9A:0xFF4C4C4C); c.drawText(days[i],col*(i+.5f),133,p);}
+        p.setColor(0xFFC8C7C3); p.setStrokeWidth(1); c.drawLine(4,144,W-4,144,p);
         // Ivory calendar cells, six complete weeks, Monday first.
-        p.setColor(0xFFF8F4F1); c.drawRect(4,155,W-4,H-20,p);
-        float top=155, rowH=(H-175)/6f;
+        p.setColor(0xFFF8F4F1); c.drawRect(4,145,W-4,H-20,p);
+        float top=145, rowH=(H-165)/6f;
         Calendar first=(Calendar)month.clone(); first.set(Calendar.DAY_OF_MONTH,1); int dow=first.get(Calendar.DAY_OF_WEEK); int mondayOffset=(dow-Calendar.MONDAY+7)%7; first.add(Calendar.DAY_OF_MONTH,-mondayOffset);
         p.setStrokeWidth(0.8f); p.setColor(0xFFD2D0CC);
-        for(int i=1;i<7;i++)c.drawLine(4+i*col,155,4+i*col,H-20,p);
+        for(int i=1;i<7;i++)c.drawLine(4+i*col,145,4+i*col,H-20,p);
         for(int i=1;i<6;i++)c.drawLine(4,top+i*rowH,W-4,top+i*rowH,p);
         p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(30);
         for(int k=0;k<42;k++){
