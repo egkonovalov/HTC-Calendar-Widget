@@ -23,6 +23,8 @@ public final class OriginalM10SceneModel {
     private final int externalImageCount;
     private final int dynamicImageStubCount;
     private final int timelineControlCount;
+    private final float dayTextBaselineOffset;
+    private final float lunarTextBaselineOffset;
 
     private OriginalM10SceneModel(JSONObject root) throws Exception {
         JSONObject grid = root.getJSONObject("month_grid");
@@ -45,7 +47,8 @@ public final class OriginalM10SceneModel {
                 throw new IllegalArgumentException("Unexpected M10 cell identity at index " + i);
             }
         }
-        templateControlCount = grid.getJSONArray("template_controls").length();
+        JSONArray template = grid.getJSONArray("template_controls");
+        templateControlCount = template.length();
         headerControlCount = root.getJSONArray("header_controls").length();
         externalImageCount = root.getJSONArray("image_references").length();
         dynamicImageStubCount = root.getJSONArray("dynamic_image_stubs").length();
@@ -53,6 +56,16 @@ public final class OriginalM10SceneModel {
         if (templateControlCount == 0 || headerControlCount == 0) {
             throw new IllegalArgumentException("M10 scene model has no control hierarchy");
         }
+
+        // The text controls are positioned independently from their Calendar_Item
+        // parent. Preserve those original offsets instead of assuming every label
+        // is centred on the parent. Small corrections account only for Android
+        // Paint's baseline convention; the source positions remain M10-derived.
+        float firstCellY = (float) cells.getJSONObject(0).getJSONArray("position").getDouble(1);
+        dayTextBaselineOffset = readLabelBaselineOffset(
+                template, "textlabel.calendar_day_b", firstCellY, 1.5f, 8f);
+        lunarTextBaselineOffset = readLabelBaselineOffset(
+                template, "textlabel.calendar_day_lunar", firstCellY, 5.5f, 38.5f);
     }
 
     public static OriginalM10SceneModel load(Context context) {
@@ -85,12 +98,29 @@ public final class OriginalM10SceneModel {
         return cellCentersY[row];
     }
 
+    public float dayTextBaselineOffset() { return dayTextBaselineOffset; }
+    public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
     public int getCellCount() { return cellCount; }
     public int getTemplateControlCount() { return templateControlCount; }
     public int getHeaderControlCount() { return headerControlCount; }
     public int getExternalImageCount() { return externalImageCount; }
     public int getDynamicImageStubCount() { return dynamicImageStubCount; }
     public int getTimelineControlCount() { return timelineControlCount; }
+
+    private static float readLabelBaselineOffset(JSONArray controls, String name,
+                                                 float parentY, float baselineCorrection,
+                                                 float fallback) throws Exception {
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject control = controls.getJSONObject(i);
+            if (!name.equals(control.optString("name"))) continue;
+            JSONArray position = control.optJSONArray("position");
+            if (position == null || position.length() < 2) break;
+            double y = position.getDouble(1);
+            if (Double.isNaN(y) || Double.isInfinite(y)) break;
+            return (float) (y - parentY + baselineCorrection);
+        }
+        return fallback;
+    }
 
     private static float[] readFloatArray(JSONArray array, int expectedLength) throws Exception {
         if (array.length() != expectedLength) {
