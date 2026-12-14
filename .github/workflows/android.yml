@@ -125,6 +125,8 @@ jobs:
         run: |
           python3 tools/export_m10_android_scene_model.py docs/M10_TRANSFORM_PROPERTIES.json
           python3 -m unittest tests/test_export_m10_android_scene_model.py
+          mkdir -p app/src/main/assets
+          cp build/reports/original-htc-month-scene-model.json app/src/main/assets/original-month-scene-model.json
       - name: Upload normalized original HTC month scene model
         uses: actions/upload-artifact@v4
         with:
