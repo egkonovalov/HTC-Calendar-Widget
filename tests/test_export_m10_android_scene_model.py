@@ -27,7 +27,9 @@ class SceneModelTests(unittest.TestCase):
             control("dynamicimage.calendar_today","FxDynamicImage",cell="Calendar_Item_01",
                     position=[36.5,52,0],scene={"Image Stub Name":"dynamicimage_calendar_today"}),
         ]
-        header=[control("textlabel.week.01",position=[37,22.5,0],props={"String":"SUN","FontID":"Droid Sans18A"})]
+        header=[control("textlabel.week.%02d"%i,position=[37+73*(i-1),22.5,0],
+                        props={"String":label,"FontID":"Droid Sans18A"})
+                for i,label in enumerate(("SUN","MON","TUE","WED","THU","FRI","SAT"),1)]
         return [{"file":"Calendar_4x4_ListItem.m10","controls":cells},
                 {"file":"Calendar_4x4_ListView.m10","controls":header}]
     def test_exports_original_42_cell_geometry_and_template(self):
@@ -49,6 +51,15 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual(controls["textlabel.calendar_day_lunar"]["position"],[36.5,85.0,0])
         self.assertEqual(controls["textlabel.calendar_day_lunar"]["font"],"Droid Sans16A")
         self.assertEqual(controls["textlabel.calendar_day_lunar"]["in_frame"],9)
+
+    def test_exports_all_seven_original_weekday_labels_with_18_unit_font(self):
+        model=export_model(self.make_scenes())
+        labels={c["name"]:c for c in model["header_controls"]}
+        self.assertEqual(len(labels),7)
+        for index,label in enumerate(("SUN","MON","TUE","WED","THU","FRI","SAT"),1):
+            control=labels["textlabel.week.%02d"%index]
+            self.assertEqual(control["string"],label)
+            self.assertEqual(control["font"],"Droid Sans18A")
 
     def test_exports_all_scene_image_references_and_timeline_markers(self):
         scenes=self.make_scenes()
