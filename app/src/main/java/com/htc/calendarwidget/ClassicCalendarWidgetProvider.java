@@ -127,11 +127,13 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         Calendar limit=(Calendar)first.clone(); limit.add(Calendar.DAY_OF_MONTH,42);
         Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();
         android.content.ContentUris.appendId(builder,first.getTimeInMillis()); android.content.ContentUris.appendId(builder,limit.getTimeInMillis());
-        try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END},null,null,null)){
+        try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN},null,null,null)){
             if(cur!=null)while(cur.moveToNext()){
-                long begin=cur.getLong(0),end=cur.getLong(1); Calendar day=(Calendar)first.clone();
-                for(int i=0;i<42;i++){long ds=day.getTimeInMillis();Calendar next=(Calendar)day.clone();next.add(Calendar.DAY_OF_MONTH,1);
-                    if(begin<next.getTimeInMillis()&&end>ds)result.add(day.get(Calendar.YEAR)*1000+day.get(Calendar.DAY_OF_YEAR));day=next;}
+                Calendar eventDay=Calendar.getInstance();
+                eventDay.setTimeInMillis(cur.getLong(0));
+                long eventStart=eventDay.getTimeInMillis();
+                if(eventStart>=first.getTimeInMillis()&&eventStart<limit.getTimeInMillis())
+                    result.add(eventDay.get(Calendar.YEAR)*1000+eventDay.get(Calendar.DAY_OF_YEAR));
             }
         }catch(Exception ignored){}
         return result;
