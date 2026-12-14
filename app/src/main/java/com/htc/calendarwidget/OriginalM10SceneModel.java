@@ -1,0 +1,117 @@
+package com.htc.calendarwidget;
+
+import android.content.Context;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Runtime view of the normalized original HTC M10 scene model. */
+public final class OriginalM10SceneModel {
+    public static final String ASSET_NAME = "original-month-scene-model.json";
+    private static final String TAG = "HtcM10SceneModel";
+
+    private final float[] cellCentersX;
+    private final float[] cellCentersY;
+    private final int cellCount;
+    private final int templateControlCount;
+    private final int headerControlCount;
+    private final int externalImageCount;
+    private final int dynamicImageStubCount;
+    private final int timelineControlCount;
+
+    private OriginalM10SceneModel(JSONObject root) throws Exception {
+        JSONObject grid = root.getJSONObject("month_grid");
+        if (grid.getInt("columns") != 7 || grid.getInt("rows") != 6) {
+            throw new IllegalArgumentException("M10 month grid must be 7x6");
+        }
+        cellCount = grid.getInt("cell_count");
+        if (cellCount != OriginalMonthGrid.CELL_COUNT) {
+            throw new IllegalArgumentException("M10 month scene must contain 42 cells");
+        }
+        cellCentersX = readFloatArray(grid.getJSONArray("cell_centers_x"), 7);
+        cellCentersY = readFloatArray(grid.getJSONArray("cell_centers_y"), 6);
+        JSONArray cells = grid.getJSONArray("cells");
+        if (cells.length() != cellCount) {
+            throw new IllegalArgumentException("M10 cell identity table is incomplete");
+        }
+        for (int i = 0; i < cells.length(); i++) {
+            String expected = String.format(java.util.Locale.ROOT, "Calendar_Item_%02d", i + 1);
+            if (!expected.equals(cells.getJSONObject(i).getString("name"))) {
+                throw new IllegalArgumentException("Unexpected M10 cell identity at index " + i);
+            }
+        }
+        templateControlCount = grid.getJSONArray("template_controls").length();
+        headerControlCount = root.getJSONArray("header_controls").length();
+        externalImageCount = root.getJSONArray("image_references").length();
+        dynamicImageStubCount = root.getJSONArray("dynamic_image_stubs").length();
+        timelineControlCount = countTimelineControls(root.getJSONArray("scene_inventory"));
+        if (templateControlCount == 0 || headerControlCount == 0) {
+            throw new IllegalArgumentException("M10 scene model has no control hierarchy");
+        }
+    }
+
+    public static OriginalM10SceneModel load(Context context) {
+        try (InputStream input = context.getAssets().open(ASSET_NAME);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            JSONObject root = new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
+            OriginalM10SceneModel model = new OriginalM10SceneModel(root);
+            Log.i(TAG, "Loaded original M10 model: " + model.cellCount + " cells, "
+                    + model.templateControlCount + " template controls, "
+                    + model.headerControlCount + " header controls, "
+                    + model.externalImageCount + " external image refs, "
+                    + model.timelineControlCount + " timeline controls");
+            return model;
+        } catch (Exception error) {
+            Log.w(TAG, "Original M10 model unavailable; using compatibility geometry", error);
+            return null;
+        }
+    }
+
+    public float centerX(int column) {
+        if (column < 0 || column >= cellCentersX.length) throw new IndexOutOfBoundsException();
+        return cellCentersX[column];
+    }
+
+    public float centerY(int row) {
+        if (row < 0 || row >= cellCentersY.length) throw new IndexOutOfBoundsException();
+        return cellCentersY[row];
+    }
+
+    public int getCellCount() { return cellCount; }
+    public int getTemplateControlCount() { return templateControlCount; }
+    public int getHeaderControlCount() { return headerControlCount; }
+    public int getExternalImageCount() { return externalImageCount; }
+    public int getDynamicImageStubCount() { return dynamicImageStubCount; }
+    public int getTimelineControlCount() { return timelineControlCount; }
+
+    private static float[] readFloatArray(JSONArray array, int expectedLength) throws Exception {
+        if (array.length() != expectedLength) {
+            throw new IllegalArgumentException("Unexpected M10 coordinate array length");
+        }
+        float[] result = new float[expectedLength];
+        for (int i = 0; i < expectedLength; i++) {
+            double value = array.getDouble(i);
+            if (Double.isNaN(value) || Double.isInfinite(value)) {
+                throw new IllegalArgumentException("Non-finite M10 coordinate");
+            }
+            result[i] = (float) value;
+        }
+        return result;
+    }
+
+    private static int countTimelineControls(JSONArray inventory) throws Exception {
+        int count = 0;
+        for (int i = 0; i < inventory.length(); i++) {
+            count += inventory.getJSONObject(i).getInt("timeline_control_count");
+        }
+        return count;
+    }
+}
