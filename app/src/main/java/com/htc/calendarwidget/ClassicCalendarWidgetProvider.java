@@ -159,19 +159,6 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         main.cubicTo(x+25,y+26,x+8,y+31,x-8,y+29);
         main.cubicTo(x-23,y+27,x-36,y+18,x-39,y+7);
 
-        // Diffuse marker-ink halo: soft cyan bleed around the hand-drawn outline.
-        // Draw it beneath the crisp strokes so the date remains fully readable.
-        p.setColor(0x3020A9D4);
-        p.setStrokeWidth(10.5f);
-        p.setShadowLayer(5.0f,0f,0f,0x6620A9D4);
-        c.drawPath(main,p);
-        p.clearShadowLayer();
-        p.setColor(0x4020A9D4);
-        p.setStrokeWidth(7.5f);
-        p.setShadowLayer(2.0f,0f,0f,0x5520A9D4);
-        c.drawPath(main,p);
-        p.clearShadowLayer();
-
         // Restore the original marker stroke before drawing its sharp ink layers.
         p.setColor(0xFF20A9D4);
         p.setStrokeWidth(6.8f);
