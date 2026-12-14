@@ -77,7 +77,6 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         p.setShader(new LinearGradient(0,20,0,122,new int[]{0x18FFFFFF,0x05000000,0x00000000,0x28000000},null,Shader.TileMode.CLAMP));c.drawRect(4,20,W-4,122,p);p.setShader(null);c.restore();
         p.setColor(0xFF090A0B);p.setStrokeWidth(1);c.drawLine(4,121,W-4,121,p);
         p.setColor(0xFF090A0B); c.drawRect(4,120,W-4,123,p);
-        c.restore();
         // Month title.
         String[] months={"январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"};
         p.setColor(Color.WHITE); p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL)); p.setTextSize(34); p.setTextAlign(Paint.Align.LEFT); p.setShadowLayer(2,0,1,0x99000000);
@@ -85,6 +84,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         // Next chevron and divider.
         p.setColor(0xFF77797B); p.setStrokeWidth(1); c.drawLine(448,30,448,110,p);
         p.setColor(Color.WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER); Path arrow=new Path(); arrow.moveTo(474,48); arrow.lineTo(496,71); arrow.lineTo(474,94); c.drawPath(arrow,p); p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
+        c.restore(); // Finish the 10% vertical compression after drawing the entire header, including title and arrow.
         // Weekday strip.
         p.setShader(new LinearGradient(0,113,0,144,new int[]{0xFFF5F4F1,0xFFE1E0DC},null,Shader.TileMode.CLAMP)); c.drawRect(4,113,W-4,144,p); p.setShader(null);
         String[] days={"пн","вт","ср","чт","пт","сб","вс"}; p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD)); p.setTextSize(18);
