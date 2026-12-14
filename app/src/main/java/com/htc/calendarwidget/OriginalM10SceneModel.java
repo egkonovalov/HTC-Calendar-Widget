@@ -26,6 +26,9 @@ public final class OriginalM10SceneModel {
     private final float dayTextBaselineOffset;
     private final float smallDayTextBaselineOffset;
     private final float lunarTextBaselineOffset;
+    private final int dayTextSize;
+    private final int smallDayTextSize;
+    private final int lunarTextSize;
 
     private OriginalM10SceneModel(JSONObject root) throws Exception {
         JSONObject grid = root.getJSONObject("month_grid");
@@ -69,6 +72,9 @@ public final class OriginalM10SceneModel {
                 template, "textlabel.calendar_day_s", firstCellY, 1.5f, -5.5f);
         lunarTextBaselineOffset = readLabelBaselineOffset(
                 template, "textlabel.calendar_day_lunar", firstCellY, 5.5f, 38.5f);
+        dayTextSize = readLabelFontSize(template, "textlabel.calendar_day_b", 24);
+        smallDayTextSize = readLabelFontSize(template, "textlabel.calendar_day_s", 22);
+        lunarTextSize = readLabelFontSize(template, "textlabel.calendar_day_lunar", 16);
     }
 
     public static OriginalM10SceneModel load(Context context) {
@@ -104,12 +110,45 @@ public final class OriginalM10SceneModel {
     public float dayTextBaselineOffset() { return dayTextBaselineOffset; }
     public float smallDayTextBaselineOffset() { return smallDayTextBaselineOffset; }
     public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
+    public int dayTextSize() { return dayTextSize; }
+    public int smallDayTextSize() { return smallDayTextSize; }
+    public int lunarTextSize() { return lunarTextSize; }
     public int getCellCount() { return cellCount; }
     public int getTemplateControlCount() { return templateControlCount; }
     public int getHeaderControlCount() { return headerControlCount; }
     public int getExternalImageCount() { return externalImageCount; }
     public int getDynamicImageStubCount() { return dynamicImageStubCount; }
     public int getTimelineControlCount() { return timelineControlCount; }
+
+    private static int readLabelFontSize(JSONArray controls, String name, int fallback) throws Exception {
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject control = controls.getJSONObject(i);
+            if (!name.equals(control.optString("name"))) continue;
+            return fontSizeFromFontId(control.optString("font", ""), fallback);
+        }
+        return fallback;
+    }
+
+    static int fontSizeFromFontId(String fontId, int fallback) {
+        if (fontId == null) return fallback;
+        int start = -1;
+        int end = -1;
+        for (int i = 0; i < fontId.length(); i++) {
+            if (Character.isDigit(fontId.charAt(i))) {
+                if (start < 0) start = i;
+                end = i + 1;
+            } else if (start >= 0) {
+                break;
+            }
+        }
+        if (start < 0 || end <= start) return fallback;
+        try {
+            int size = Integer.parseInt(fontId.substring(start, end));
+            return size >= 8 && size <= 96 ? size : fallback;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
 
     private static float readLabelBaselineOffset(JSONArray controls, String name,
                                                  float parentY, float baselineCorrection,

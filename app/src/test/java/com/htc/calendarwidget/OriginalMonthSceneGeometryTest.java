@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class OriginalMonthSceneGeometryTest {
+    @Test public void originalM10FontIdsProvideExactTextSizes() {
+        assertEquals(24, OriginalM10SceneModel.fontSizeFromFontId("Droid Sans24A", 12));
+        assertEquals(22, OriginalM10SceneModel.fontSizeFromFontId("Droid Sans22A", 12));
+        assertEquals(16, OriginalM10SceneModel.fontSizeFromFontId("Droid Sans16A", 12));
+        assertEquals(12, OriginalM10SceneModel.fontSizeFromFontId("unknown", 12));
+        assertEquals(12, OriginalM10SceneModel.fontSizeFromFontId("Droid Sans4A", 12));
+    }
+
     @Test public void recoveredCellCentersMatchM10Scene() {
         assertEquals(36.5f, OriginalMonthSceneGeometry.centerX(0), 0.001f);
         assertEquals(474.5f, OriginalMonthSceneGeometry.centerX(6), 0.001f);

@@ -150,7 +150,9 @@ public final class OriginalMonthSceneRenderer {
             // when lunar mode is active (small date + lunar label), and frame 0
             // otherwise (large date only). Keep those two M10 text states distinct.
             boolean lunarLayout = showLunar;
-            paint.setTextSize(lunarLayout ? 22f : 24f);
+            paint.setTextSize(m10Model == null
+                    ? (lunarLayout ? 22f : 24f)
+                    : (lunarLayout ? m10Model.smallDayTextSize() : m10Model.dayTextSize()));
             float dayBaseline = m10Model == null
                     ? (lunarLayout ? -5.5f : 8f)
                     : (lunarLayout ? m10Model.smallDayTextBaselineOffset()
@@ -160,7 +162,7 @@ public final class OriginalMonthSceneRenderer {
             if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
                 if (!lunarLabel.isEmpty()) {
-                    paint.setTextSize(16f);
+                    paint.setTextSize(m10Model == null ? 16f : m10Model.lunarTextSize());
                     paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
                     paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
                     // The M10 calendar_day_lunar control is centred at cellY + 33
