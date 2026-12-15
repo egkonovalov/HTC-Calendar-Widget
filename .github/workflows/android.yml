@@ -279,6 +279,7 @@ jobs:
           path: |
             runtime-api-${{ matrix.api-level }}.log
             render-smoke-api-${{ matrix.api-level }}.png
+            widget-smoke-api-${{ matrix.api-level }}.png
           if-no-files-found: warn
 
 # Re-run Android 9-16 validation after the tear-off bitmap source-rect fix.

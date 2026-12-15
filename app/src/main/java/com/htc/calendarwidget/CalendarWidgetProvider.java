@@ -82,6 +82,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     }
 
     private void update(Context context, AppWidgetManager manager, int widgetId) {
+        manager.updateAppWidget(widgetId, buildRemoteViews(context, widgetId));
+    }
+
+    // Package-private for the debug smoke test: inflate the exact launcher RemoteViews tree.
+    RemoteViews buildRemoteViews(Context context, int widgetId) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Calendar shown = Calendar.getInstance();
         shown.set(Calendar.DAY_OF_MONTH, 1);
@@ -169,7 +174,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             }
             views.addView(R.id.calendar_click_targets, row);
         }
-        manager.updateAppWidget(widgetId, views);
+        return views;
     }
 
     static int eventIndicatorForDay(boolean today, boolean hasEvents) {

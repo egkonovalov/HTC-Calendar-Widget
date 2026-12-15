@@ -5,6 +5,7 @@ API_LEVEL="${1:?Android API level is required}"
 APK="app/build/outputs/apk/debug/app-debug.apk"
 LOG="runtime-api-${API_LEVEL}.log"
 IMAGE="render-smoke-api-${API_LEVEL}.png"
+WIDGET_IMAGE="widget-smoke-api-${API_LEVEL}.png"
 : > "${LOG}"
 
 adb wait-for-device
@@ -22,6 +23,9 @@ sleep 2
 adb exec-out run-as com.htc.calendarwidget cat \
   /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > "${IMAGE}"
 test -s "${IMAGE}"
+adb exec-out run-as com.htc.calendarwidget cat \
+  /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke.png > "${WIDGET_IMAGE}"
+test -s "${WIDGET_IMAGE}"
 adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE \
   | grep -q 'com.htc.calendarwidget'
 
