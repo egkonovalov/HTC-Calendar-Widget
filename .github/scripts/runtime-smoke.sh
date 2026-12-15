@@ -9,6 +9,34 @@ WIDGET_IMAGE="widget-smoke-api-${API_LEVEL}.png"
 : > "${LOG}"
 
 adb wait-for-device
+# wait-for-device only confirms the ADB transport; the emulator may still be booting.
+BOOT_READY=0
+for attempt in $(seq 1 180); do
+  if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" == "1" ]]; then
+    BOOT_READY=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${BOOT_READY}" != "1" ]]; then
+  echo "Android emulator did not finish booting" | tee -a "${LOG}"
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
+# Wait until PackageManager responds before pushing/installing the APK.
+PM_READY=0
+for attempt in $(seq 1 30); do
+  if adb shell pm path android >> "${LOG}" 2>&1; then
+    PM_READY=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${PM_READY}" != "1" ]]; then
+  echo "Android PackageManager did not become ready" | tee -a "${LOG}"
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
 if ! adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1; then
   echo "APK installation failed; collecting emulator diagnostics" | tee -a "${LOG}"
   adb shell service check package >> "${LOG}" 2>&1 || true
