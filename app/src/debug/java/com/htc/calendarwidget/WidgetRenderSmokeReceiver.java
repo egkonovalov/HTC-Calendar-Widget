@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.util.Log;
 
@@ -41,18 +42,20 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
                 }
             }
 
-            // Inflate and rasterize the actual launcher RemoteViews tree, including header,
-            // weekday labels, tear-off badge and all 42 nested date touch targets.
+            // Inflate the real RemoteViews using a parent so Android can create valid
+            // layout parameters, then rasterize the complete launcher widget hierarchy.
             RemoteViews widgetViews = new CalendarWidgetProvider().buildRemoteViews(context, 0);
-            View widget = widgetViews.apply(context, null);
+            FrameLayout root = new FrameLayout(context);
+            View widget = widgetViews.apply(context, root);
+            root.addView(widget);
             float density = context.getResources().getDisplayMetrics().density;
             int width = Math.round(360f * density);
             int height = Math.round(445f * density);
-            widget.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-            widget.layout(0, 0, width, height);
+            root.layout(0, 0, width, height);
             Bitmap fullWidget = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            widget.draw(new Canvas(fullWidget));
+            root.draw(new Canvas(fullWidget));
             File widgetPreview = new File(context.getCacheDir(), "htc-widget-smoke.png");
             try (FileOutputStream stream = new FileOutputStream(widgetPreview)) {
                 if (!fullWidget.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
