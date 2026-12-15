@@ -24,16 +24,16 @@ if [[ "${BOOT_READY}" != "1" ]]; then
   exit 1
 fi
 # Wait until PackageManager and ActivityManager respond before pushing/installing the APK.
-PM_READY=0
+SYSTEM_READY=0
 for attempt in $(seq 1 60); do
   if adb shell pm path android >> "${LOG}" 2>&1 &&
      adb shell service check activity >> "${LOG}" 2>&1; then
-    PM_READY=1
+    SYSTEM_READY=1
     break
   fi
   sleep 2
 done
-if [[ "${PM_READY}" != "1" ]]; then
+if [[ "${SYSTEM_READY}" != "1" ]]; then
   echo "Android system services did not become ready" | tee -a "${LOG}"
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
@@ -46,9 +46,7 @@ if ! adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1; then
 fi
 
 adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
-# API 36 occasionally drops the activity binder immediately after boot. Retry the
-# explicit debug broadcast without treating a transient ADB/Binder disconnect as
-# an application crash; preserve diagnostics if all attempts fail.
+# Retry the explicit debug broadcast if the API 36 emulator drops its activity binder.
 BROADCAST_OK=0
 for attempt in $(seq 1 5); do
   if adb shell am broadcast -n com.htc.calendarwidget/.WidgetRenderSmokeReceiver \
@@ -67,19 +65,49 @@ if [[ "${BROADCAST_OK}" != "1" ]]; then
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
-sleep 2
+
+# Broadcast completion does not guarantee that app-private files are immediately
+# visible through run-as on every emulator; wait for both outputs before pulling.
+FILES_READY=0
+for attempt in $(seq 1 30); do
+  if adb shell run-as com.htc.calendarwidget test -s \
+      /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png 2>/dev/null &&
+     adb shell run-as com.htc.calendarwidget test -s \
+      /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke.png 2>/dev/null; then
+    FILES_READY=1
+    break
+  fi
+  sleep 1
+done
+if [[ "${FILES_READY}" != "1" ]]; then
+  echo "Renderer did not produce both PNG previews" | tee -a "${LOG}"
+  adb logcat -d -s AndroidRuntime:E HtcRenderSmoke:I >> "${LOG}" 2>&1 || true
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
 adb exec-out run-as com.htc.calendarwidget cat \
   /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > "${IMAGE}"
-test -s "${IMAGE}"
 adb exec-out run-as com.htc.calendarwidget cat \
   /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke.png > "${WIDGET_IMAGE}"
-test -s "${WIDGET_IMAGE}"
+python3 - "${IMAGE}" "${WIDGET_IMAGE}" <<'PY'
+import pathlib
+import sys
+signature = b"\\x89PNG\\r\\n\\x1a\\n"
+for name in sys.argv[1:]:
+    data = pathlib.Path(name).read_bytes()
+    if not data.startswith(signature) or len(data) < 100:
+        raise SystemExit(f"Invalid or incomplete PNG artifact: {name}")
+PY
 adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE \
   | grep -q 'com.htc.calendarwidget'
 
 adb logcat -d -s AndroidRuntime:E HtcRenderSmoke:I > "${LOG}"
 if grep -q 'RENDER_SMOKE_FAILED' "${LOG}"; then
   cat "${LOG}"
+  exit 1
+fi
+if ! grep -q 'RENDER_SMOKE_OK' "${LOG}"; then
+  echo "Renderer completion marker missing from logcat" | tee -a "${LOG}"
   exit 1
 fi
 python3 - "${LOG}" <<'PY'
