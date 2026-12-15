@@ -11,8 +11,8 @@ WIDGET_IMAGE="widget-smoke-api-${API_LEVEL}.png"
 adb wait-for-device
 # wait-for-device only confirms the ADB transport; the emulator may still be booting.
 BOOT_READY=0
-for attempt in $(seq 1 180); do
-  if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" == "1" ]]; then
+for attempt in $(seq 1 240); do
+  if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
     BOOT_READY=1
     break
   fi
@@ -23,17 +23,18 @@ if [[ "${BOOT_READY}" != "1" ]]; then
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
-# Wait until PackageManager responds before pushing/installing the APK.
+# Wait until PackageManager and ActivityManager respond before pushing/installing the APK.
 PM_READY=0
-for attempt in $(seq 1 30); do
-  if adb shell pm path android >> "${LOG}" 2>&1; then
+for attempt in $(seq 1 60); do
+  if adb shell pm path android >> "${LOG}" 2>&1 &&
+     adb shell service check activity >> "${LOG}" 2>&1; then
     PM_READY=1
     break
   fi
   sleep 2
 done
 if [[ "${PM_READY}" != "1" ]]; then
-  echo "Android PackageManager did not become ready" | tee -a "${LOG}"
+  echo "Android system services did not become ready" | tee -a "${LOG}"
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
@@ -45,8 +46,27 @@ if ! adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1; then
 fi
 
 adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
-adb shell am broadcast -n com.htc.calendarwidget/.WidgetRenderSmokeReceiver \
-  -a com.htc.calendarwidget.DEBUG_RENDER_SMOKE >> "${LOG}" 2>&1
+# API 36 occasionally drops the activity binder immediately after boot. Retry the
+# explicit debug broadcast without treating a transient ADB/Binder disconnect as
+# an application crash; preserve diagnostics if all attempts fail.
+BROADCAST_OK=0
+for attempt in $(seq 1 5); do
+  if adb shell am broadcast -n com.htc.calendarwidget/.WidgetRenderSmokeReceiver \
+      -a com.htc.calendarwidget.DEBUG_RENDER_SMOKE >> "${LOG}" 2>&1; then
+    BROADCAST_OK=1
+    break
+  fi
+  echo "Smoke broadcast attempt ${attempt} failed; reconnecting ADB" | tee -a "${LOG}"
+  adb reconnect device >/dev/null 2>&1 || true
+  adb wait-for-device
+  sleep 5
+done
+if [[ "${BROADCAST_OK}" != "1" ]]; then
+  echo "Debug smoke broadcast failed after retries; collecting emulator diagnostics" | tee -a "${LOG}"
+  adb shell service check activity >> "${LOG}" 2>&1 || true
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
 sleep 2
 adb exec-out run-as com.htc.calendarwidget cat \
   /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > "${IMAGE}"
