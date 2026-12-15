@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.text.SimpleDateFormat;
+import java.text.DateFormatSymbols;
 
 /**
  * Native Android compatibility host for HTC's original month-grid scene.
@@ -113,11 +114,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 sceneRenderer.renderTearoffIcon(context, iconMonth, iconDate.get(Calendar.DAY_OF_MONTH)));
 
         
+        // The HTC port's calendar labels are Russian regardless of the phone's UI locale.
+        // DateFormatSymbols uses Calendar's 1=Sunday ... 7=Saturday indexing.
+        String[] russianWeekdays = new DateFormatSymbols(new Locale("ru", "RU")).getShortWeekdays();
         for (int column = 0; column < 7; column++) {
             int calendarDay = ((weekStart - 1 + column) % 7) + 1;
-            String label = DateUtils.getDayOfWeekString(calendarDay, DateUtils.LENGTH_MEDIUM);
+            String label = russianWeekdays[calendarDay];
             if (label == null) label = "";
-            label = label.replace(".", "").toUpperCase(locale);
+            label = label.replace(".", "").toUpperCase(new Locale("ru", "RU"));
             int id = context.getResources().getIdentifier(
                     "weekday_" + column, "id", context.getPackageName());
             views.setTextViewText(id, label);
