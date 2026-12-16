@@ -92,7 +92,7 @@ adb exec-out run-as com.htc.calendarwidget cat \
 python3 - "${IMAGE}" "${WIDGET_IMAGE}" <<'PY'
 import pathlib
 import sys
-signature = b"\\x89PNG\\r\\n\\x1a\\n"
+signature = bytes.fromhex("89504e470d0a1a0a")
 for name in sys.argv[1:]:
     data = pathlib.Path(name).read_bytes()
     if not data.startswith(signature) or len(data) < 100:
