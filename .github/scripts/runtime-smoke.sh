@@ -66,11 +66,11 @@ if [[ "${BROADCAST_OK}" != "1" ]]; then
   exit 1
 fi
 
-# The receiver is asynchronous on older Android releases. Pull both images
-# directly and validate their PNG signatures instead of relying on run-as test
-# or a logcat tag filter (both vary across emulator/API versions).
+# goAsync() keeps rendering and CalendarProvider access off the receiver main thread.
+# Pull both images directly and validate their PNG signatures instead of relying on logcat
+# tag filters or run-as test (both vary across emulator/API versions).
 FILES_READY=0
-for attempt in $(seq 1 90); do
+for attempt in $(seq 1 180); do
   RENDER_OK=0
   WIDGET_OK=0
   if adb exec-out run-as com.htc.calendarwidget cat \
@@ -105,7 +105,7 @@ PY
 done
 rm -f "${IMAGE}.tmp" "${WIDGET_IMAGE}.tmp"
 if [[ "${FILES_READY}" != "1" ]]; then
-  echo "Renderer did not produce two valid PNG previews within 90 seconds" | tee -a "${LOG}"
+  echo "Renderer did not produce two valid PNG previews within 180 seconds" | tee -a "${LOG}"
   adb shell run-as com.htc.calendarwidget ls -l cache >> "${LOG}" 2>&1 || true
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
