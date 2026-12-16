@@ -22,9 +22,9 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        // Rendering the complete RemoteViews tree can involve a slow CalendarProvider query.
-        // Never do that work on the broadcast main thread: recent Android emulators correctly
-        // flag the receiver as ANR while the provider is still starting.
+        // Keep the receiver for manual diagnostics only. CI launches the foreground
+        // debug Activity so a slow software emulator cannot hit the 60-second
+        // PendingResult broadcast deadline.
         final PendingResult pending = goAsync();
         final Context appContext = context.getApplicationContext();
         Thread worker = new Thread(() -> {
@@ -39,7 +39,8 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
         worker.start();
     }
 
-    private static void renderSmoke(Context context) throws Exception {
+    static void renderSmoke(Context context) throws Exception {
+        writeStatus(context, "STARTED");
         HtcLunarCalendar lunarCalendar = HtcLunarCalendar.fromAssets(context);
         HtcLunarSymbols lunarSymbols = HtcLunarSymbols.fromAssets(context);
         LocalDate today = LocalDate.now();
@@ -58,9 +59,11 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
                 throw new IllegalStateException("Unable to encode renderer preview");
             }
         }
+        writeStatus(context, "SCENE_OK");
 
-        // Inflate the real RemoteViews using a parent so Android can create valid
-        // layout parameters, then rasterize the complete launcher widget hierarchy.
+        // Inflate the real RemoteViews tree, including all 42 independent date
+        // click targets, then rasterize it at the launcher widget's logical size.
+        writeStatus(context, "WIDGET_BUILDING");
         RemoteViews widgetViews = new CalendarWidgetProvider().buildRemoteViews(context, 0);
         FrameLayout root = new FrameLayout(context);
         View widget = widgetViews.apply(context, root);
@@ -84,8 +87,14 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
         Log.i(TAG, "RENDER_SMOKE_OK " + bitmap.getWidth() + "x" + bitmap.getHeight()
                 + " widget=" + width + "x" + height
                 + " showLunar=" + showLunar
-                + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar)
-                + " preview=" + preview.getAbsolutePath()
-                + " widgetPreview=" + widgetPreview.getAbsolutePath());
+                + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar));
+        writeStatus(context, "DONE");
+    }
+
+    static void writeStatus(Context context, String status) throws Exception {
+        File file = new File(context.getCacheDir(), "htc-widget-smoke-status.txt");
+        try (FileOutputStream stream = new FileOutputStream(file, false)) {
+            stream.write(status.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
     }
 }

@@ -240,7 +240,7 @@ jobs:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
         include:
           - { api-level: 28, target: google_apis, arch: x86_64 }
