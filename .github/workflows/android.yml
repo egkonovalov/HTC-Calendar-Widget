@@ -235,7 +235,7 @@ jobs:
   runtime-smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     strategy:
@@ -268,7 +268,7 @@ jobs:
           arch: ${{ matrix.arch }}
           profile: pixel_2
           disable-animations: false
-          emulator-boot-timeout: 1200
+          emulator-boot-timeout: ${{ matrix.api-level == 35 && 1800 || 1200 }}
           cores: 2
           script: bash .github/scripts/runtime-smoke.sh "${{ matrix.api-level }}"
       - name: Upload Android API ${{ matrix.api-level }} smoke log
