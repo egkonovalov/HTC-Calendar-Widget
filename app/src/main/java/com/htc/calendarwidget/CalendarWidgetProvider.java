@@ -143,24 +143,45 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
-        // The original M10 scene has a separate 16-unit lunar-label control in
-        // every date cell. Load HTC's own resource-table strings and conversion tables.
+        // Keep the original 42 date cells as independent controls rather than
+        // flattening their visible state into a single bitmap.
         HtcLunarCalendar lunarCalendar = HtcLunarCalendar.fromAssets(context);
         HtcLunarSymbols lunarSymbols = HtcLunarSymbols.fromAssets(context);
-        // Draw the 42 date layers using the recovered original M10 scene geometry.
-        Bitmap scene = sceneRenderer.render(context, cells, lunarCalendar, lunarSymbols);
-        views.setImageViewBitmap(R.id.month_scene_image, scene);
+        boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
 
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_row);
             for (int column = 0; column < OriginalMonthGrid.COLUMNS; column++) {
                 OriginalMonthGrid.DayCell day = cells.get(rowIndex * OriginalMonthGrid.COLUMNS + column);
                 RemoteViews cell = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_cell);
-                // The bitmap owns the visible date artwork; these transparent cells only retain
-                // the 42 independent touch targets from the original scene.
-                cell.setViewVisibility(R.id.day_text, android.view.View.INVISIBLE);
-                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                // Restore the original per-cell text, today plate and event layer.
+                // The selector uses the byte-preserved HTC focus/press artwork.
+                int dayColor = day.inCurrentMonth ? 0xFFF4F4F4 : 0xFFB7B7B7;
+                cell.setTextViewText(R.id.day_text, Integer.toString(day.dayOfMonth));
+                cell.setTextColor(R.id.day_text, dayColor);
+                cell.setViewVisibility(R.id.day_text, android.view.View.VISIBLE);
+                if (day.today) {
+                    cell.setImageViewResource(R.id.day_highlight, R.drawable.htc_calendar_today);
+                    cell.setViewVisibility(R.id.day_highlight, android.view.View.VISIBLE);
+                } else {
+                    cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
+                }
+                if (day.hasEvents) {
+                    cell.setImageViewResource(R.id.day_indicator,
+                            eventIndicatorForDay(day.today, true));
+                    cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
+                } else {
+                    cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                }
+                if (showLunar) {
+                    String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
+                    cell.setTextViewText(R.id.day_lunar, lunarLabel);
+                    cell.setTextColor(R.id.day_lunar, dayColor);
+                    cell.setViewVisibility(R.id.day_lunar, lunarLabel.isEmpty()
+                            ? android.view.View.GONE : android.view.View.VISIBLE);
+                } else {
+                    cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
+                }
 
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
