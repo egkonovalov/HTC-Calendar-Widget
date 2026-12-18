@@ -155,6 +155,15 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
+        // Resolve the calendar launch route once. Repeating PackageManager IPC
+        // for all 42 cells can stall widget construction on some emulator/OEM builds.
+        long probeMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
+                .toInstant().toEpochMilli();
+        Intent calendarProbe = new Intent(Intent.ACTION_VIEW,
+                Uri.parse(CalendarDayUris.calendarTime(probeMillis)));
+        boolean hasCalendarTimeActivity =
+                calendarProbe.resolveActivity(context.getPackageManager()) != null;
+
         // Keep the original 42 date cells as independent controls rather than
         // flattening their visible state into a single bitmap.
         HtcLunarCalendar lunarCalendar = HtcLunarCalendar.fromAssets(context);
@@ -198,10 +207,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
                 Intent openDay = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(CalendarDayUris.calendarTime(millis)));
-                if (openDay.resolveActivity(context.getPackageManager()) == null) {
-                    openDay.setData(Uri.parse(CalendarDayUris.dayEventsList(millis)));
-                }
+                        Uri.parse(hasCalendarTimeActivity
+                                ? CalendarDayUris.calendarTime(millis)
+                                : CalendarDayUris.dayEventsList(millis)));
                 openDay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 PendingIntent dayIntent = PendingIntent.getActivity(
                         context, widgetId * 100 + day.index, openDay,
