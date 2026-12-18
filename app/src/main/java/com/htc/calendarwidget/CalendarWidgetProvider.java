@@ -25,6 +25,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.text.SimpleDateFormat;
 import java.text.DateFormatSymbols;
 
@@ -40,6 +43,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     private static final String ACT_PREV = "com.htc.calendarwidget.PREV";
     private static final String ACT_NEXT = "com.htc.calendarwidget.NEXT";
     private static final String PREFS = "calendar";
+    private static final long EVENT_CACHE_TTL_MS = 15L * 60L * 1000L;
+    private static final ExecutorService EVENT_EXECUTOR =
+            Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "htc-calendar-events");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static final Set<String> EVENT_REFRESHES = ConcurrentHashMap.newKeySet();
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -97,7 +108,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         LocalDate today = LocalDate.now();
         List<OriginalMonthGrid.DayCell> cells = OriginalMonthGrid.build(
                 shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, null);
-        Set<LocalDate> eventDates = loadEventDays(context, cells);
+        Set<LocalDate> eventDates = readCachedEventDays(context, cells);
+        scheduleEventRefresh(context, cells);
         cells = OriginalMonthGrid.build(
                 shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, eventDates);
 
@@ -213,6 +225,70 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         int configured = Settings.System.getInt(
                 context.getContentResolver(), "calendar_start_weekday", fallback);
         return OriginalMonthGrid.normalizeWeekStart(configured);
+    }
+
+    private static String eventCacheKey(List<OriginalMonthGrid.DayCell> cells) {
+        return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date;
+    }
+
+    private Set<LocalDate> readCachedEventDays(
+            Context context, List<OriginalMonthGrid.DayCell> cells) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String key = eventCacheKey(cells);
+        Set<String> stored = prefs.getStringSet(key, null);
+        Set<LocalDate> result = new HashSet<>();
+        if (stored == null) return result;
+        for (String value : stored) {
+            try {
+                result.add(LocalDate.parse(value));
+            } catch (RuntimeException ignored) {
+                // Ignore a malformed cache entry and let the asynchronous refresh replace it.
+            }
+        }
+        return result;
+    }
+
+    private void scheduleEventRefresh(
+            Context context, List<OriginalMonthGrid.DayCell> cells) {
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
+                != PackageManager.PERMISSION_GRANTED) return;
+
+        // Some AOSP emulator images have no calendar provider at all. Avoid
+        // asking ActivityManager to start a provider that is not installed.
+        if (context.getPackageManager().resolveContentProvider(
+                CalendarContract.AUTHORITY, 0) == null) return;
+
+        Context app = context.getApplicationContext();
+        String key = eventCacheKey(cells);
+        SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long updatedAt = prefs.getLong(key + "_updated", 0L);
+        if (updatedAt > 0L && System.currentTimeMillis() - updatedAt < EVENT_CACHE_TTL_MS) {
+            return;
+        }
+        if (!EVENT_REFRESHES.add(key)) return;
+
+        List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
+        EVENT_EXECUTOR.execute(() -> {
+            try {
+                Set<LocalDate> eventDays = loadEventDays(app, queryCells);
+                Set<String> serialized = new HashSet<>();
+                for (LocalDate date : eventDays) serialized.add(date.toString());
+                prefs.edit().putStringSet(key, serialized)
+                        .putLong(key + "_updated", System.currentTimeMillis()).apply();
+
+                AppWidgetManager manager = AppWidgetManager.getInstance(app);
+                int[] widgetIds = manager.getAppWidgetIds(
+                        new ComponentName(app, CalendarWidgetProvider.class));
+                for (int widgetId : widgetIds) {
+                    update(app, manager, widgetId);
+                }
+            } catch (RuntimeException error) {
+                android.util.Log.w("HtcCalendarWidget",
+                        "Background calendar event refresh failed", error);
+            } finally {
+                EVENT_REFRESHES.remove(key);
+            }
+        });
     }
 
     private Set<LocalDate> loadEventDays(
