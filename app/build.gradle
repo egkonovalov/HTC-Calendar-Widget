@@ -10,6 +10,7 @@ android {
         targetSdk 36
         versionCode 4
         versionName '3.0-android9-16-r2'
+        manifestPlaceholders = [smokeActivityEnabled: "false"]
     }
 
     testOptions { unitTests.returnDefaultValues = true }
@@ -26,11 +27,13 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
+            manifestPlaceholders = [smokeActivityEnabled: "true"]
         }
         release {
             // Deliberately unsigned: the device owner signs the final APK.
             signingConfig null
             minifyEnabled false
+            manifestPlaceholders = [smokeActivityEnabled: "false"]
         }
     }
 }
