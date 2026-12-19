@@ -166,9 +166,15 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
         // Keep the original 42 date cells as independent controls rather than
         // flattening their visible state into a single bitmap.
-        HtcLunarCalendar lunarCalendar = HtcLunarCalendar.fromAssets(context);
-        HtcLunarSymbols lunarSymbols = HtcLunarSymbols.fromAssets(context);
+        // The original widget loads lunar tables only when the system lunar
+        // calendar option is enabled. Keep that gate here as well: parsing both
+        // JSON tables on every ordinary widget refresh is wasted work and can
+        // delay RemoteViews construction on slower Android/OEM devices.
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
+        HtcLunarCalendar lunarCalendar = showLunar
+                ? HtcLunarCalendar.fromAssets(context) : null;
+        HtcLunarSymbols lunarSymbols = showLunar
+                ? HtcLunarSymbols.fromAssets(context) : null;
 
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_row);
