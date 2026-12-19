@@ -215,6 +215,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 } else {
                     cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
                 }
+                // Do not draw a second copy of the date layers over the scene bitmap.
+                cell.setViewVisibility(R.id.day_text, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
 
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
