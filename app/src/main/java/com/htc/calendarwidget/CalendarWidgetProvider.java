@@ -118,6 +118,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.month_title,
                 new SimpleDateFormat("MMM yyyy", locale).format(shown.getTime()));
         OriginalMonthSceneRenderer sceneRenderer = new OriginalMonthSceneRenderer();
+        boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
+        HtcLunarCalendar lunarCalendar = showLunar ? HtcLunarCalendar.fromAssets(context) : null;
+        HtcLunarSymbols lunarSymbols = showLunar ? HtcLunarSymbols.fromAssets(context) : null;
+        // Render the recovered M10 month composition; RemoteViews cells remain independent hit targets.
+        views.setImageViewBitmap(R.id.calendar_scene_bitmap,
+                sceneRenderer.render(context, cells, lunarCalendar, lunarSymbols));
         // The tear-off badge shows today's date, even while browsing another month.
         Calendar iconDate = Calendar.getInstance();
         String iconMonth = new SimpleDateFormat("MMM", locale).format(iconDate.getTime())
@@ -170,12 +176,6 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         // calendar option is enabled. Keep that gate here as well: parsing both
         // JSON tables on every ordinary widget refresh is wasted work and can
         // delay RemoteViews construction on slower Android/OEM devices.
-        boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
-        HtcLunarCalendar lunarCalendar = showLunar
-                ? HtcLunarCalendar.fromAssets(context) : null;
-        HtcLunarSymbols lunarSymbols = showLunar
-                ? HtcLunarSymbols.fromAssets(context) : null;
-
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_row);
             for (int column = 0; column < OriginalMonthGrid.COLUMNS; column++) {
@@ -184,6 +184,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 // Restore the original per-cell text, today plate and event layer.
                 // The selector uses the byte-preserved HTC focus/press artwork.
                 int dayColor = day.inCurrentMonth ? 0xFFF4F4F4 : 0xFFB7B7B7;
+                // The scene bitmap supplies all visible artwork; each RemoteViews cell is a transparent hit target.
+                cell.setInt(R.id.day_cell, "setBackgroundColor", android.graphics.Color.TRANSPARENT);
+                cell.setViewVisibility(R.id.day_text, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
+                cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
                 cell.setTextViewText(R.id.day_text, Integer.toString(day.dayOfMonth));
                 cell.setTextColor(R.id.day_text, dayColor);
                 cell.setViewVisibility(R.id.day_text, android.view.View.VISIBLE);
