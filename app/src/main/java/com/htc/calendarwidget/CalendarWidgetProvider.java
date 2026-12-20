@@ -181,45 +181,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             for (int column = 0; column < OriginalMonthGrid.COLUMNS; column++) {
                 OriginalMonthGrid.DayCell day = cells.get(rowIndex * OriginalMonthGrid.COLUMNS + column);
                 RemoteViews cell = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_cell);
-                // Restore the original per-cell text, today plate and event layer.
-                // The selector uses the byte-preserved HTC focus/press artwork.
-                int dayColor = day.inCurrentMonth ? 0xFFF4F4F4 : 0xFFB7B7B7;
-                // The scene bitmap supplies all visible artwork; each RemoteViews cell is a transparent hit target.
+                // The M10 bitmap is the sole visual layer; keep each cell as a lightweight transparent hit target.
                 cell.setInt(R.id.day_cell, "setBackgroundColor", android.graphics.Color.TRANSPARENT);
-                cell.setViewVisibility(R.id.day_text, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
-                cell.setTextViewText(R.id.day_text, Integer.toString(day.dayOfMonth));
-                cell.setTextColor(R.id.day_text, dayColor);
-                cell.setViewVisibility(R.id.day_text, android.view.View.VISIBLE);
-                if (day.today) {
-                    cell.setImageViewResource(R.id.day_highlight, R.drawable.htc_calendar_today);
-                    cell.setViewVisibility(R.id.day_highlight, android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                }
-                if (day.hasEvents) {
-                    cell.setImageViewResource(R.id.day_indicator,
-                            eventIndicatorForDay(day.today, true));
-                    cell.setViewVisibility(R.id.day_indicator, android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
-                }
-                if (showLunar) {
-                    String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
-                    cell.setTextViewText(R.id.day_lunar, lunarLabel);
-                    cell.setTextColor(R.id.day_lunar, dayColor);
-                    cell.setViewVisibility(R.id.day_lunar, lunarLabel.isEmpty()
-                            ? android.view.View.GONE : android.view.View.VISIBLE);
-                } else {
-                    cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
-                }
-                // Do not draw a second copy of the date layers over the scene bitmap.
-                cell.setViewVisibility(R.id.day_text, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_highlight, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_indicator, android.view.View.GONE);
-                cell.setViewVisibility(R.id.day_lunar, android.view.View.GONE);
 
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
