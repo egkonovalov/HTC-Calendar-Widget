@@ -52,10 +52,13 @@ index and the widget's current index. It then handles these event types:
 - `eventType == 22`: finds or creates the wrapper, calls
   `refreshGridItem(item, slot, cellIndex)` for all 42 cells, and refreshes the
   month/year header from the middle `MonthData` entry.
-- `eventType == 23`: loops back through the callback's handling path; it is
-  not a direct invocation of a named M10 animation marker in Java.
+- `eventType == 23`: branches back to the event-type checks, but does not
+  enter either the `eventType == 0` bind path or the `eventType == 22` refresh
+  path. It therefore performs no cell update in this callback.
 
-The callback does not reveal native event dispatch timing or frame curves.
+The callback does not reveal native event dispatch timing or frame curves. Its
+numeric event IDs are local to this Fusion callback; they are not M10 marker
+frame numbers.
 
 ## 3. Cell content state
 
