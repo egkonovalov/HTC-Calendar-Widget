@@ -26,6 +26,8 @@ public final class OriginalM10SceneModel {
     private final float dayTextBaselineOffset;
     private final float smallDayTextBaselineOffset;
     private final float lunarTextBaselineOffset;
+    private final float eventIndicatorOffsetX;
+    private final float eventIndicatorOffsetY;
     private final int dayTextSize;
     private final int smallDayTextSize;
     private final int lunarTextSize;
@@ -72,6 +74,10 @@ public final class OriginalM10SceneModel {
                 template, "textlabel.calendar_day_s", firstCellY, 1.5f, -5.5f);
         lunarTextBaselineOffset = readLabelBaselineOffset(
                 template, "textlabel.calendar_day_lunar", firstCellY, 5.5f, 38.5f);
+        float[] indicatorPosition = readControlPosition(
+                template, "dynamicimage.calendar_indicator", 58.94726f, 13.05616f);
+        eventIndicatorOffsetX = indicatorPosition[0] - cellCentersX[0];
+        eventIndicatorOffsetY = indicatorPosition[1] - cellCentersY[0];
         dayTextSize = readLabelFontSize(template, "textlabel.calendar_day_b", 24);
         smallDayTextSize = readLabelFontSize(template, "textlabel.calendar_day_s", 22);
         lunarTextSize = readLabelFontSize(template, "textlabel.calendar_day_lunar", 16);
@@ -110,6 +116,8 @@ public final class OriginalM10SceneModel {
     public float dayTextBaselineOffset() { return dayTextBaselineOffset; }
     public float smallDayTextBaselineOffset() { return smallDayTextBaselineOffset; }
     public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
+    public float eventIndicatorOffsetX() { return eventIndicatorOffsetX; }
+    public float eventIndicatorOffsetY() { return eventIndicatorOffsetY; }
     public int dayTextSize() { return dayTextSize; }
     public int smallDayTextSize() { return smallDayTextSize; }
     public int lunarTextSize() { return lunarTextSize; }
@@ -119,6 +127,23 @@ public final class OriginalM10SceneModel {
     public int getExternalImageCount() { return externalImageCount; }
     public int getDynamicImageStubCount() { return dynamicImageStubCount; }
     public int getTimelineControlCount() { return timelineControlCount; }
+
+    private static float[] readControlPosition(JSONArray controls, String name,
+                                                float fallbackX, float fallbackY) throws Exception {
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject control = controls.getJSONObject(i);
+            if (!name.equals(control.optString("name"))) continue;
+            JSONArray position = control.optJSONArray("position");
+            if (position == null || position.length() < 2) break;
+            double x = position.getDouble(0);
+            double y = position.getDouble(1);
+            if (Double.isFinite(x) && Double.isFinite(y)) {
+                return new float[]{(float) x, (float) y};
+            }
+            break;
+        }
+        return new float[]{fallbackX, fallbackY};
+    }
 
     private static int readLabelFontSize(JSONArray controls, String name, int fallback) throws Exception {
         for (int i = 0; i < controls.length(); i++) {
