@@ -28,6 +28,8 @@ public final class OriginalM10SceneModel {
     private final float lunarTextBaselineOffset;
     private final float eventIndicatorOffsetX;
     private final float eventIndicatorOffsetY;
+    private final float eventIndicatorWidth;
+    private final float eventIndicatorHeight;
     private final int dayTextSize;
     private final int smallDayTextSize;
     private final int lunarTextSize;
@@ -78,6 +80,10 @@ public final class OriginalM10SceneModel {
                 template, "dynamicimage.calendar_indicator", 58.94726f, 13.05616f);
         eventIndicatorOffsetX = indicatorPosition[0] - cellCentersX[0];
         eventIndicatorOffsetY = indicatorPosition[1] - cellCentersY[0];
+        float[] indicatorSize = readControlSize(
+                template, "dynamicimage.calendar_indicator", 20f, 20f);
+        eventIndicatorWidth = indicatorSize[0];
+        eventIndicatorHeight = indicatorSize[1];
         dayTextSize = readLabelFontSize(template, "textlabel.calendar_day_b", 24);
         smallDayTextSize = readLabelFontSize(template, "textlabel.calendar_day_s", 22);
         lunarTextSize = readLabelFontSize(template, "textlabel.calendar_day_lunar", 16);
@@ -118,6 +124,8 @@ public final class OriginalM10SceneModel {
     public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
     public float eventIndicatorOffsetX() { return eventIndicatorOffsetX; }
     public float eventIndicatorOffsetY() { return eventIndicatorOffsetY; }
+    public float eventIndicatorWidth() { return eventIndicatorWidth; }
+    public float eventIndicatorHeight() { return eventIndicatorHeight; }
     public int dayTextSize() { return dayTextSize; }
     public int smallDayTextSize() { return smallDayTextSize; }
     public int lunarTextSize() { return lunarTextSize; }
@@ -143,6 +151,24 @@ public final class OriginalM10SceneModel {
             break;
         }
         return new float[]{fallbackX, fallbackY};
+    }
+
+    private static float[] readControlSize(JSONArray controls, String name,
+                                           float fallbackWidth, float fallbackHeight) throws Exception {
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject control = controls.getJSONObject(i);
+            if (!name.equals(control.optString("name"))) continue;
+            JSONArray size = control.optJSONArray("size");
+            if (size == null || size.length() < 2) break;
+            double width = size.getDouble(0);
+            double height = size.getDouble(1);
+            if (Double.isFinite(width) && Double.isFinite(height)
+                    && width > 0d && height > 0d && width <= 128d && height <= 128d) {
+                return new float[]{(float) width, (float) height};
+            }
+            break;
+        }
+        return new float[]{fallbackWidth, fallbackHeight};
     }
 
     private static int readLabelFontSize(JSONArray controls, String name, int fallback) throws Exception {
