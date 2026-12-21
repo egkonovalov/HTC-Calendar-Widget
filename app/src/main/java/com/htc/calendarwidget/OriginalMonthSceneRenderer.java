@@ -176,7 +176,14 @@ public final class OriginalMonthSceneRenderer {
             if (day.hasEvents) {
                 Bitmap marker = day.today ? eventGreen : eventGrey;
                 if (marker != null) {
-                    RectF target = new RectF(cx + 12.5f, cy - 49f, cx + 32.5f, cy - 29f);
+                    // Use the dynamic-image control's original M10 position relative
+                    // to its Calendar_Item parent; retain the measured 20x20 artwork size.
+                    float markerCenterX = cx + (m10Model == null
+                            ? 22.5f : m10Model.eventIndicatorOffsetX());
+                    float markerCenterY = cy + (m10Model == null
+                            ? -39f : m10Model.eventIndicatorOffsetY());
+                    RectF target = new RectF(markerCenterX - 10f, markerCenterY - 10f,
+                            markerCenterX + 10f, markerCenterY + 10f);
                     canvas.drawBitmap(marker, null, target, markerPaint);
                 }
             }
