@@ -182,8 +182,14 @@ public final class OriginalMonthSceneRenderer {
                             ? 22.5f : m10Model.eventIndicatorOffsetX());
                     float markerCenterY = cy + (m10Model == null
                             ? -39f : m10Model.eventIndicatorOffsetY());
-                    RectF target = new RectF(markerCenterX - 10f, markerCenterY - 10f,
-                            markerCenterX + 10f, markerCenterY + 10f);
+                    float markerWidth = m10Model == null
+                            ? 20f : m10Model.eventIndicatorWidth();
+                    float markerHeight = m10Model == null
+                            ? 20f : m10Model.eventIndicatorHeight();
+                    RectF target = new RectF(markerCenterX - markerWidth / 2f,
+                            markerCenterY - markerHeight / 2f,
+                            markerCenterX + markerWidth / 2f,
+                            markerCenterY + markerHeight / 2f);
                     canvas.drawBitmap(marker, null, target, markerPaint);
                 }
             }
