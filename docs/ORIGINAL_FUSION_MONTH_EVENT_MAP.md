@@ -101,7 +101,40 @@ updates the adapter's agenda event list. This path renders agenda rows, not the
 It fills title/date strings and the event bitmap. This is useful for restoring
 the agenda subview but is not the missing month-page flip implementation.
 
-## 5. What remains unavailable
+
+## 6. Original month-list runtime setup recovered from `initLayout` / `setCollection`
+
+The DEX trace establishes additional concrete configuration for the main month
+list, independent of the agenda adapter:
+
+- `initLayout()` gets the `FxScene`, stops it, resolves Fusion objects, draws
+  the calendar header, binds the header button click source, and initializes
+  the tilt timeline.
+- It assigns the orientation-specific header item path with
+  `FxListView.setDefaultItemPath(...)`.
+- It binds both `getListItemEventSource()` and
+  `getListViewEventSource()` to the month-list callbacks.
+- It enables list virtualization with argument `2` and recycling with
+  argument `3`.
+- It creates separate portait/landscape `FxListViewCollection` instances using
+  `FxListViewCollection.create(1001)`.
+- `setCollection()` initially hides the month list, assigns the appropriate
+  orientation collection, initializes `mConcurrentPosition` to `500` when
+  zero, then calls
+  `setScrollOffsetByItem(500, new PointF(0, 0), 0)` before showing the list.
+
+This is strong evidence that the month widget is not a simple two-page
+crossfade: it uses a virtualized/recycled Fusion list with a large logical
+position and an orientation-specific collection. A portable reimplementation
+must preserve the three-month window and recentering behavior instead of
+animating a single bitmap between two fixed positions.
+
+The exact meaning of the virtualization/recycling integer arguments and the
+native list's gesture-to-scroll physics are not exposed by the Java bytecode.
+They must be derived from Fusion runtime behavior or verified against an
+original-device recording; do not invent them.
+
+## 7. What remains unavailable
 
 The original Java layer delegates list movement and list-item animation to
 Fusion controls, notably `FxListView`, `FxTimeBasedListView`, and native
