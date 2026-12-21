@@ -25,7 +25,11 @@ class SceneModelTests(unittest.TestCase):
             control("textlabel.calendar_day_lunar",cell="Calendar_Item_01",
                     position=[36.5,85.0,0],props={"String":"16","StringID":3,"Size":[60,22],"FontID":"Droid Sans16A","InFrame":9,"Duration":491}),
             control("dynamicimage.calendar_today","FxDynamicImage",cell="Calendar_Item_01",
-                    position=[36.5,52,0],scene={"Image Stub Name":"dynamicimage_calendar_today"}),
+                    position=[36.5,52,0],props={"Dimensions":[69,102]},
+                    scene={"Image Stub Name":"dynamicimage_calendar_today"}),
+            control("dynamicimage.calendar_indicator","FxDynamicImage",cell="Calendar_Item_01",
+                    position=[58.94726,13.05616,0],props={"Dimensions":[20,20]},
+                    scene={"Image Stub Name":"dynamicimage_calendar_indicator"}),
         ]
         header=[control("textlabel.week.%02d"%i,position=[37+73*(i-1),22.5,0],
                         props={"String":label,"FontID":"Droid Sans18A"})
@@ -38,8 +42,12 @@ class SceneModelTests(unittest.TestCase):
         self.assertEqual((grid["columns"],grid["rows"],grid["cell_count"]),(7,6,42))
         self.assertEqual(grid["horizontal_spacing"],73)
         self.assertEqual(grid["vertical_spacing"],104)
-        self.assertEqual(len(grid["template_controls"]),5)
-        self.assertEqual(model["dynamic_image_stubs"],["dynamicimage_calendar_today"])
+        self.assertEqual(len(grid["template_controls"]),6)
+        self.assertEqual(model["dynamic_image_stubs"],
+                         ["dynamicimage_calendar_indicator","dynamicimage_calendar_today"])
+        controls={c["name"]:c for c in grid["template_controls"]}
+        self.assertEqual(controls["dynamicimage.calendar_indicator"]["dimensions"],[20,20])
+        self.assertEqual(controls["dynamicimage.calendar_today"]["dimensions"],[69,102])
     def test_exports_both_original_day_text_states_and_lunar_label(self):
         model=export_model(self.make_scenes())
         controls={c["name"]:c for c in model["month_grid"]["template_controls"]}

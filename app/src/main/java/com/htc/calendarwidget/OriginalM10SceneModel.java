@@ -30,6 +30,8 @@ public final class OriginalM10SceneModel {
     private final float eventIndicatorOffsetY;
     private final float eventIndicatorWidth;
     private final float eventIndicatorHeight;
+    private final float todayPlateWidth;
+    private final float todayPlateHeight;
     private final int dayTextSize;
     private final int smallDayTextSize;
     private final int lunarTextSize;
@@ -84,6 +86,10 @@ public final class OriginalM10SceneModel {
                 template, "dynamicimage.calendar_indicator", 20f, 20f);
         eventIndicatorWidth = indicatorSize[0];
         eventIndicatorHeight = indicatorSize[1];
+        float[] todaySize = readControlSize(
+                template, "dynamicimage.calendar_today", 69f, 102f);
+        todayPlateWidth = todaySize[0];
+        todayPlateHeight = todaySize[1];
         dayTextSize = readLabelFontSize(template, "textlabel.calendar_day_b", 24);
         smallDayTextSize = readLabelFontSize(template, "textlabel.calendar_day_s", 22);
         lunarTextSize = readLabelFontSize(template, "textlabel.calendar_day_lunar", 16);
@@ -126,6 +132,8 @@ public final class OriginalM10SceneModel {
     public float eventIndicatorOffsetY() { return eventIndicatorOffsetY; }
     public float eventIndicatorWidth() { return eventIndicatorWidth; }
     public float eventIndicatorHeight() { return eventIndicatorHeight; }
+    public float todayPlateWidth() { return todayPlateWidth; }
+    public float todayPlateHeight() { return todayPlateHeight; }
     public int dayTextSize() { return dayTextSize; }
     public int smallDayTextSize() { return smallDayTextSize; }
     public int lunarTextSize() { return lunarTextSize; }
@@ -159,6 +167,7 @@ public final class OriginalM10SceneModel {
             JSONObject control = controls.getJSONObject(i);
             if (!name.equals(control.optString("name"))) continue;
             JSONArray size = control.optJSONArray("size");
+            if (size == null) size = control.optJSONArray("dimensions");
             if (size == null || size.length() < 2) break;
             double width = size.getDouble(0);
             double height = size.getDouble(1);

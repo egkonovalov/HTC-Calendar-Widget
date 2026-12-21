@@ -24,6 +24,7 @@ def clean_control(control):
         "cell": control.get("cell_owner_name"),
         "position": finite_vec(control.get("cell_effective_position") or props.get("Position"), 3),
         "size": finite_vec(props.get("Size"), 2),
+        "dimensions": finite_vec(props.get("Dimensions"), 2),
         "font": props.get("FontID"),
         "font_color": finite_vec(props.get("Color"), 4),
         "font_shadow": props.get("Shadow"),

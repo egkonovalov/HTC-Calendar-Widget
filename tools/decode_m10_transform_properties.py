@@ -111,7 +111,8 @@ def decode_value(name: str | None, raw: bytes):
     if name in VEC2 and len(raw) == 8:
         return list(struct.unpack("<2f", raw))
     if name == "Dimensions" and len(raw) in (8, 12):
-        return list(struct.unpack("<" + ("2f" if len(raw) == 8 else "3f"), raw))
+        # HTC stores Dimensions as unsigned integer scene units, not IEEE-754 floats.
+        return list(struct.unpack("<" + ("2I" if len(raw) == 8 else "3I"), raw))
     if name in VEC3 and len(raw) == 12:
         return list(struct.unpack("<3f", raw))
     if name in VEC4 and len(raw) == 16:

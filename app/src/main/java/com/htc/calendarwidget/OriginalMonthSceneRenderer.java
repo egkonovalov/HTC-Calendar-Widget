@@ -142,7 +142,9 @@ public final class OriginalMonthSceneRenderer {
                     ? OriginalMonthSceneGeometry.centerY(day.row) : m10Model.centerY(day.row);
 
             if (day.today && todayPlate != null) {
-                drawCentered(canvas, todayPlate, cx, cy, 69f, 102f);
+                drawCentered(canvas, todayPlate, cx, cy,
+                        m10Model == null ? 69f : m10Model.todayPlateWidth(),
+                        m10Model == null ? 102f : m10Model.todayPlateHeight());
             }
 
             paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
@@ -176,8 +178,8 @@ public final class OriginalMonthSceneRenderer {
             if (day.hasEvents) {
                 Bitmap marker = day.today ? eventGreen : eventGrey;
                 if (marker != null) {
-                    // Use the dynamic-image control's original M10 position relative
-                    // to its Calendar_Item parent; retain the measured 20x20 artwork size.
+                    // Use the dynamic-image control's original M10 position and integer Dimensions
+                    // relative to its Calendar_Item parent.
                     float markerCenterX = cx + (m10Model == null
                             ? 22.5f : m10Model.eventIndicatorOffsetX());
                     float markerCenterY = cy + (m10Model == null

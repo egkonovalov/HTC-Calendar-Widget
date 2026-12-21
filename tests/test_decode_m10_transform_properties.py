@@ -17,6 +17,8 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(decode_value("StringID", struct.pack("<i", 24)), 24)
         self.assertEqual(decode_value("Color", struct.pack("<4f", 0.5, 0.5, 0.5, 1.0)),
                          [0.5, 0.5, 0.5, 1.0])
+        self.assertEqual(decode_value("Dimensions", struct.pack("<II", 20, 20)), [20, 20])
+        self.assertEqual(decode_value("Dimensions", struct.pack("<II", 69, 102)), [69, 102])
 
     def test_timeline_marker_records(self):
         raw = bytearray(struct.pack("<I", 2))
@@ -75,6 +77,11 @@ class M10TransformDecodeTests(unittest.TestCase):
                          and item["cell_owner_name"] == "Calendar_Item_01")
         self.assertEqual(indicator["scene_properties"]["Image Stub Name"],
                          "dynamicimage_calendar_indicator")
+        self.assertEqual(indicator["transform_properties"]["Dimensions"], [20, 20])
+        today = next(item for item in result["controls"]
+                     if item["control_name"] == "dynamicimage.calendar_today"
+                     and item["cell_owner_name"] == "Calendar_Item_01")
+        self.assertEqual(today["transform_properties"]["Dimensions"], [69, 102])
         second_day = next(item for item in result["controls"]
                           if item["control_name"] == "textlabel.calendar_day_b"
                           and item["cell_owner_name"] == "Calendar_Item_02")
