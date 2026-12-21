@@ -58,7 +58,8 @@ if [[ "${INSTALL_OK}" != "1" ]]; then
   exit 1
 fi
 
-adb shell pm grant com.htc.calendarwidget android.permission.READ_CALENDAR
+# Keep rendering smoke independent of optional Calendar Provider IPC. Event-provider
+# integration needs a separate test with a stable provider and seeded calendar data.
 # Launch a foreground Activity, not a BroadcastReceiver: Android imposes a hard
 # ~60s PendingResult deadline even when goAsync() is used. Software emulators
 # can legitimately need longer to inflate the 42-cell RemoteViews tree.
