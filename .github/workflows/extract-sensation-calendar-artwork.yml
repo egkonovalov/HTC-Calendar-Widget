@@ -38,12 +38,13 @@ jobs:
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
           cp extracted/icon_calendar.png app/src/main/res/drawable-nodpi/htc_calendar_icon.png
+          cp extracted/icon_calendar.png app/src/main/res/drawable-nodpi/htc_calendar_4x1_icon.png
           file app/src/main/res/drawable-nodpi/htc_calendar_icon.png
       - name: Commit extracted artwork to port branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/res/drawable-nodpi/htc_calendar_icon.png
+          git add app/src/main/res/drawable-nodpi/htc_calendar_icon.png app/src/main/res/drawable-nodpi/htc_calendar_4x1_icon.png
           if ! git diff --cached --quiet; then
             git commit -m "Add original HTC Sensation calendar page artwork"
             git push origin HEAD:feature/true-htc-original-port
@@ -56,4 +57,5 @@ jobs:
             archive-list.txt
             extracted/
             app/src/main/res/drawable-nodpi/htc_calendar_icon.png
+            app/src/main/res/drawable-nodpi/htc_calendar_4x1_icon.png
           if-no-files-found: error
