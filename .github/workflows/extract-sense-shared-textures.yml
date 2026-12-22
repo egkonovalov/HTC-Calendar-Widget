@@ -1,0 +1,81 @@
+name: Extract original HTC Sense shared textures
+on:
+  push:
+    branches:
+      - feature/true-htc-original-port
+    paths:
+      - .github/workflows/extract-sense-shared-textures.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/true-htc-original-port
+      - name: Download HTC Sense resource package
+        run: |
+          curl -fL --retry 3 'https://raw.githubusercontent.com/MiCode/patchrom_sensation/ics/stockrom/system/framework/com.htc.resources.apk' -o com.htc.resources.apk
+          sha256sum com.htc.resources.apk
+      - name: Extract exact M10 texture references
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          targets = {
+              "common_divider_double.9.png",
+              "common_panel_gradient.png",
+              "common_widget_btn_4x1_rest.png",
+              "common_header.png",
+              "common_footer.png",
+              "common_header_btn_focus.png",
+              "common_header_btn_press.png",
+              "common_header_btn_rest.png",
+              "common_panel.9.png",
+              "calendar_btn_focus.png",
+              "calendar_btn_press.png",
+              "calendar_calendar_icon.png",
+              "calendar_4x1_icon.png",
+              "calender_header2.png",
+          }
+          outdir = Path("app/src/main/res/drawable-nodpi")
+          outdir.mkdir(parents=True, exist_ok=True)
+          found = set()
+          with zipfile.ZipFile("com.htc.resources.apk") as z:
+              for name in z.namelist():
+                  base = Path(name).name
+                  if base in targets and name.lower().endswith(".png"):
+                      data = z.read(name)
+                      dest = outdir / ("htc_sense_" + base.replace(".9.png", "_9.png").replace(".png", ".png"))
+                      dest.write_bytes(data)
+                      found.add(base)
+                      print(f"{name} -> {dest} ({len(data)} bytes)")
+          missing = sorted(targets - found)
+          print("FOUND:", ", ".join(sorted(found)))
+          print("NOT FOUND:", ", ".join(missing))
+          Path("docs").mkdir(exist_ok=True)
+          Path("docs/HTC_SENSE_TEXTURE_EXTRACTION.txt").write_text(
+              "Source: MiCode/patchrom_sensation, branch ics, stockrom/system/framework/com.htc.resources.apk\\n"
+              + "Exact M10 basename matches extracted: " + ", ".join(sorted(found)) + "\\n"
+              + "Not present in this package: " + ", ".join(missing) + "\\n",
+              encoding="utf-8")
+          PY
+      - name: Commit recovered textures and inventory
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/htc_sense_*.png docs/HTC_SENSE_TEXTURE_EXTRACTION.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Recover original HTC Sense shared M10 textures"
+            git push origin HEAD:feature/true-htc-original-port
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Sense-original-shared-textures
+          path: |
+            com.htc.resources.apk
+            app/src/main/res/drawable-nodpi/htc_sense_*.png
+            docs/HTC_SENSE_TEXTURE_EXTRACTION.txt
+          if-no-files-found: error
