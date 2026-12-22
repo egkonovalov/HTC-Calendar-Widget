@@ -20,6 +20,13 @@ RELATED_TOKENS = (
     "divider", "btn_focus", "btn_press", "day_focus",
     "day_press", "scrollbar_handle_vertical",
 )
+RESTORE_EXACT_TEXTURES = {
+    "common_divider_double.9.png",
+    "common_panel_gradient.png",
+    "common_widget_btn_4x1_rest.png",
+    "scrollbar_handle_vertical.9.png",
+}
+
 SCENE_IMAGE_NAMES = (
     "calendar_4x1_icon.png",
     "calendar_btn_focus.png",
@@ -241,18 +248,26 @@ def main() -> int:
             related.append((package["name"], path, size, digest))
         package_checks.append((package, len(data), hashlib.sha256(data).hexdigest()))
         for name, item in matches.items():
+            payload = item.pop("payload")
             target = args.output / package["name"].replace(".apk", "") / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(item.pop("payload"))
+            target.write_bytes(payload)
             item["local_path"] = str(target)
             found[name].append((package["name"], item))
+            # Preserve exact-basename M10 textures byte-for-byte as APK assets.
+            if name.lower() in {value.lower() for value in RESTORE_EXACT_TEXTURES}:
+                restored = Path("app/src/main/assets/original-textures") / name
+                restored.parent.mkdir(parents=True, exist_ok=True)
+                if restored.exists() and restored.read_bytes() != payload:
+                    raise RuntimeError(f"Conflicting exact texture candidates for {name}")
+                restored.write_bytes(payload)
 
     lines = [
         "# HTC Sense framework/Rosie resource cross-check",
         "",
         f"Reference ROM source: MiCode/patchrom_sensation commit {REFERENCE_COMMIT}.",
         "All reference packages are pinned by Git blob SHA-1 and exact byte length before inspection.",
-        "Candidates are copied to a build-only evidence directory. They are not packaged into the port automatically because exact ROM provenance and visual compatibility with the supplied Calendar APK must be verified.",
+        "All candidates are copied to a build-only evidence directory. Four exact-basename M10 references are additionally packaged byte-for-byte as original-textures assets; similarly named candidates are never substituted.",
         "",
         "## Package verification",
         "",
@@ -294,7 +309,7 @@ def main() -> int:
     ]
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text("\n".join(lines), encoding="utf-8")
-    print(f"reference_packages={len(package_checks)} matched_names={len(found)} missing_names={len(missing)}")
+    print(f"reference_packages={len(package_checks)} matched_names={len(found)} missing_names={len(missing)} exact_textures_packaged={sum(1 for name in found if name in {value.lower() for value in RESTORE_EXACT_TEXTURES})}")
     for name in missing:
         print("UNRESOLVED: " + name)
     return 0
