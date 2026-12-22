@@ -1,0 +1,40 @@
+name: Extract HTC Sensation Calendar artwork
+on:
+  push:
+    branches:
+      - feature/true-htc-original-port
+    paths:
+      - .github/workflows/extract-sensation-calendar-artwork.yml
+  workflow_dispatch:
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download public HTC Sensation Calendar.apk
+        run: |
+          curl -fL --retry 3 'https://raw.githubusercontent.com/MiCode/patchrom_sensation/ics/stockrom/system/app/Calendar.apk' -o Calendar.apk
+          sha256sum Calendar.apk
+          unzip -l Calendar.apk > archive-list.txt
+          grep -Ei 'calendar.*(icon|png)|icon.*calendar|calendar.*drawable' archive-list.txt | head -100 || true
+      - name: Extract calendar PNG resources
+        run: |
+          mkdir -p extracted
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          z=zipfile.ZipFile('Calendar.apk')
+          for n in z.namelist():
+              low=n.lower()
+              if low.endswith('.png') and ('calendar' in low or 'icon' in low):
+                  out=Path('extracted')/Path(n).name
+                  out.write_bytes(z.read(n))
+                  print(n, '->', out, out.stat().st_size)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Sensation-Calendar-artwork
+          path: |
+            Calendar.apk
+            archive-list.txt
+            extracted/
+          if-no-files-found: error
