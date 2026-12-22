@@ -18,7 +18,8 @@ jobs:
       - name: Download HTC Sense resource package
         run: |
           curl -fL --retry 3 'https://raw.githubusercontent.com/MiCode/patchrom_sensation/ics/stockrom/system/framework/com.htc.resources.apk' -o com.htc.resources.apk
-          sha256sum com.htc.resources.apk
+          curl -fL --retry 3 'https://raw.githubusercontent.com/MiCode/patchrom_sensation/ics/stockrom/system/framework/framework-res.apk' -o framework-res.apk
+          sha256sum com.htc.resources.apk framework-res.apk
       - name: Extract exact M10 texture references
         run: |
           python3 - <<'PY'
@@ -52,6 +53,16 @@ jobs:
                       dest.write_bytes(data)
                       found.add(base)
                       print(f"{name} -> {dest} ({len(data)} bytes)")
+          framework_target = "scrollbar_handle_vertical.9.png"
+          framework_found = False
+          with zipfile.ZipFile("framework-res.apk") as z:
+              for name in z.namelist():
+                  if Path(name).name == framework_target and name.lower().endswith(".png"):
+                      data = z.read(name)
+                      dest = outdir / "htc_sense_scrollbar_handle_vertical_9.png"
+                      dest.write_bytes(data)
+                      framework_found = True
+                      print(f"{name} -> {dest} ({len(data)} bytes)")
           missing = sorted(targets - found)
           print("FOUND:", ", ".join(sorted(found)))
           print("NOT FOUND:", ", ".join(missing))
@@ -59,7 +70,8 @@ jobs:
           Path("docs/HTC_SENSE_TEXTURE_EXTRACTION.txt").write_text(
               "Source: MiCode/patchrom_sensation, branch ics, stockrom/system/framework/com.htc.resources.apk\\n"
               + "Exact M10 basename matches extracted: " + ", ".join(sorted(found)) + "\\n"
-              + "Not present in this package: " + ", ".join(missing) + "\\n",
+              + "Not present in this package: " + ", ".join(missing) + "\\n"
+              + "Exact framework-res match: " + (framework_target if framework_found else "not found") + "\\n",
               encoding="utf-8")
           PY
       - name: Commit recovered textures and inventory
@@ -76,6 +88,7 @@ jobs:
           name: HTC-Sense-original-shared-textures
           path: |
             com.htc.resources.apk
+            framework-res.apk
             app/src/main/res/drawable-nodpi/htc_sense_*.png
             docs/HTC_SENSE_TEXTURE_EXTRACTION.txt
           if-no-files-found: error
