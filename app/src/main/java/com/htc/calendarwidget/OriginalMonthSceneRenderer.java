@@ -57,12 +57,12 @@ public final class OriginalMonthSceneRenderer {
 
     /**
      * Rebuild the dynamic tear-off page shown in the original HTC header.
-     * The APK's launcher icon is the matching 72x72 paper/ring base but has a
-     * sample day printed on it; cover only that sample date and paint the
-     * current month/day into the original scene's two separate text slots.
+     * The previously working three-calendar build contains dedicated HTC flip-calendar
+     * artwork. Use that exact asset as the page base instead of reusing the
+     * unrelated launcher icon from the original package.
      */
     public Bitmap renderTearoffIcon(Context context, String monthLabel, int dayOfMonth) {
-        Bitmap source = decode(context, R.drawable.htc_calendar_icon);
+        Bitmap source = decode(context, R.drawable.htc_flip_calendar);
         if (source == null) return null;
 
         // The source icon is the original HTC page artwork, including its folded
