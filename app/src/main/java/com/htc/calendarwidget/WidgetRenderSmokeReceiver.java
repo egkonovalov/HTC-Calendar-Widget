@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.util.Log;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
@@ -58,19 +59,32 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
         }
         writeStatus(context, "SCENE_OK");
 
-        writeStatus(context, "WIDGET_BUILDING");
+        long stageStarted = SystemClock.elapsedRealtime();
+        writeStatus(context, "WIDGET_BUILD_START");
         RemoteViews widgetViews = new CalendarWidgetProvider().buildRemoteViews(context, 0);
+        logStage("WIDGET_BUILD_DONE", stageStarted);
+        stageStarted = SystemClock.elapsedRealtime();
+        writeStatus(context, "REMOTE_VIEWS_APPLY_START");
         FrameLayout root = new FrameLayout(context);
         View widget = widgetViews.apply(context, root);
         root.addView(widget);
+        logStage("REMOTE_VIEWS_APPLY_DONE", stageStarted);
         float density = context.getResources().getDisplayMetrics().density;
         int width = Math.round(360f * density);
         int height = Math.round(445f * density);
+        stageStarted = SystemClock.elapsedRealtime();
+        writeStatus(context, "MEASURE_LAYOUT_START");
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, width, height);
+        logStage("MEASURE_LAYOUT_DONE", stageStarted);
+        stageStarted = SystemClock.elapsedRealtime();
+        writeStatus(context, "ROOT_DRAW_START");
         Bitmap fullWidget = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(fullWidget));
+        logStage("ROOT_DRAW_DONE", stageStarted);
+        stageStarted = SystemClock.elapsedRealtime();
+        writeStatus(context, "SAVE_PREVIEW_START");
         File widgetPreview = new File(context.getCacheDir(), "htc-widget-smoke.png");
         try (FileOutputStream stream = new FileOutputStream(widgetPreview)) {
             if (!fullWidget.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
@@ -78,12 +92,19 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
             }
         }
 
+        logStage("SAVE_PREVIEW_DONE", stageStarted);
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
         Log.i(TAG, "RENDER_SMOKE_OK " + bitmap.getWidth() + "x" + bitmap.getHeight()
                 + " widget=" + width + "x" + height
                 + " showLunar=" + showLunar
                 + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar));
         writeStatus(context, "DONE");
+    }
+
+    private static void logStage(String stage, long startedAt) throws Exception {
+        long elapsed = SystemClock.elapsedRealtime() - startedAt;
+        Log.i(TAG, stage + " elapsedMs=" + elapsed);
+        Log.i(TAG, stage);
     }
 
     static void writeStatus(Context context, String status) throws Exception {
