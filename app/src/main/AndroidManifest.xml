@@ -14,13 +14,6 @@
         android:icon="@android:drawable/ic_menu_my_calendar">
 
         <activity
-            android:name=".WidgetRenderSmokeActivity"
-            android:enabled="${smokeActivityEnabled}"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
-
-        <activity
             android:name=".EventPermissionActivity"
             android:exported="true">
             <intent-filter>

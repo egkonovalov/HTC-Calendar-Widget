@@ -40,7 +40,7 @@ if [[ "${SYSTEM_READY}" != "1" ]]; then
 fi
 
 INSTALL_OK=0
-for attempt in $(seq 1 3); do
+for attempt in $(seq 1 5); do
   if adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1; then
     INSTALL_OK=1
     break
@@ -49,25 +49,36 @@ for attempt in $(seq 1 3); do
   adb shell service check package >> "${LOG}" 2>&1 || true
   adb reconnect device >/dev/null 2>&1 || true
   adb wait-for-device
-  sleep 8
+  sleep 10
 done
 if [[ "${INSTALL_OK}" != "1" ]]; then
   echo "APK installation failed after retries; collecting emulator diagnostics" | tee -a "${LOG}"
-  adb shell dumpsys package >> "${LOG}" 2>&1 || true
+  adb shell dumpsys package com.htc.calendarwidget >> "${LOG}" 2>&1 || true
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
 
-# Keep rendering smoke independent of optional Calendar Provider IPC. Event-provider
-# integration needs a separate test with a stable provider and seeded calendar data.
-# Launch a foreground Activity, not a BroadcastReceiver: Android imposes a hard
-# ~60s PendingResult deadline even when goAsync() is used. Software emulators
-# can legitimately need longer to inflate the 42-cell RemoteViews tree.
-adb shell am start -W -n com.htc.calendarwidget/.WidgetRenderSmokeActivity >> "${LOG}" 2>&1
+RESOLVED="$(adb shell cmd package resolve-activity --brief com.htc.calendarwidget/.WidgetRenderSmokeActivity 2>&1 | tr -d '\r' || true)"
+echo "Resolved smoke activity: ${RESOLVED}" | tee -a "${LOG}"
+if ! grep -q 'com.htc.calendarwidget/.WidgetRenderSmokeActivity' <<< "${RESOLVED}"; then
+  echo "Debug APK does not expose WidgetRenderSmokeActivity" | tee -a "${LOG}"
+  adb shell dumpsys package com.htc.calendarwidget >> "${LOG}" 2>&1 || true
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
+
+# Keep rendering smoke independent of optional Calendar Provider IPC.
+START_OUTPUT="$(adb shell am start -W -n com.htc.calendarwidget/.WidgetRenderSmokeActivity 2>&1 | tr -d '\r' || true)"
+echo "${START_OUTPUT}" | tee -a "${LOG}"
+if ! grep -q 'Status: ok' <<< "${START_OUTPUT}"; then
+  echo "Smoke Activity could not be started" | tee -a "${LOG}"
+  adb logcat -b all -d >> "${LOG}" 2>&1 || true
+  exit 1
+fi
+
 STATUS=""
 for attempt in $(seq 1 300); do
-  STATUS="$(adb shell run-as com.htc.calendarwidget cat \
-      /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke-status.txt 2>/dev/null | tr -d '\r' || true)"
+  STATUS="$(adb shell run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke-status.txt 2>/dev/null | tr -d '\r' || true)"
   if [[ "${STATUS}" == "DONE" ]]; then
     break
   fi
@@ -85,10 +96,8 @@ if [[ "${STATUS}" != "DONE" ]]; then
   exit 1
 fi
 
-adb exec-out run-as com.htc.calendarwidget cat \
-  /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > "${IMAGE}"
-adb exec-out run-as com.htc.calendarwidget cat \
-  /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke.png > "${WIDGET_IMAGE}"
+adb exec-out run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-render-smoke.png > "${IMAGE}"
+adb exec-out run-as com.htc.calendarwidget cat /data/user/0/com.htc.calendarwidget/cache/htc-widget-smoke.png > "${WIDGET_IMAGE}"
 python3 - "${IMAGE}" "${WIDGET_IMAGE}" <<'PY'
 import pathlib, sys
 signature = bytes.fromhex("89504e470d0a1a0a")
