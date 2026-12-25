@@ -61,14 +61,48 @@ public final class OriginalMonthWindow {
         return monthAt(CURRENT_SLOT);
     }
 
+    /** Original MonthViewWidget uses FxListViewEvent type 30 for selection. */
+    public static final int EVENT_SELECTION = 30;
+    public static final int MIN_SELECTION_DISTANCE = 250;
+
     /**
-     * Mirrors the original list's swipe acceptance rule: ignore a displacement
-     * within 250 index units; otherwise use the sign to choose the month.
+     * Decodes the original MonthViewWidget$3 selection branch.
+     * Event type 30 is accepted only when |selectedIndex-currentIndex| > 250.
+     * A lower selected index selects MonthData[0], a higher one MonthData[2].
      */
-    public static int directionForSelection(int selectedIndex, int currentIndex) {
+    public static Selection resolveSelection(
+            int eventType, int selectedIndex, int currentIndex) {
+        if (eventType != EVENT_SELECTION) return Selection.ignored();
         long distance = Math.abs((long) selectedIndex - currentIndex);
-        if (distance <= 250L) return 0;
-        return selectedIndex < currentIndex ? -1 : 1;
+        if (distance <= MIN_SELECTION_DISTANCE) return Selection.ignored();
+        return selectedIndex < currentIndex
+                ? new Selection(true, -1, PREVIOUS_SLOT)
+                : new Selection(true, 1, NEXT_SLOT);
+    }
+
+    /** Compatibility helper for callers that only need the direction. */
+    public static int directionForSelection(int selectedIndex, int currentIndex) {
+        Selection selection = resolveSelection(
+                EVENT_SELECTION, selectedIndex, currentIndex);
+        return selection.accepted ? selection.direction : 0;
+    }
+
+    public static final class Selection {
+        public final boolean accepted;
+        /** -1 = previous month, +1 = next month, 0 = ignored. */
+        public final int direction;
+        /** Index in the original three-entry MonthData array. */
+        public final int monthDataSlot;
+
+        private Selection(boolean accepted, int direction, int monthDataSlot) {
+            this.accepted = accepted;
+            this.direction = direction;
+            this.monthDataSlot = monthDataSlot;
+        }
+
+        private static Selection ignored() {
+            return new Selection(false, 0, CURRENT_SLOT);
+        }
     }
 
     private static void checkSlot(int slot) {
