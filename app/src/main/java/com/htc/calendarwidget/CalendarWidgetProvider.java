@@ -100,9 +100,15 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     // Package-private for the debug smoke test: inflate the exact launcher RemoteViews tree.
     RemoteViews buildRemoteViews(Context context, int widgetId) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Calendar shown = Calendar.getInstance();
-        shown.set(Calendar.DAY_OF_MONTH, 1);
-        shown.add(Calendar.MONTH, prefs.getInt(offsetKey(widgetId), 0));
+        // Keep the original HTC three-month sliding window as the month
+        // navigation model; the current widget displays its centre slot.
+        OriginalMonthWindow monthWindow = OriginalMonthWindow.around(Calendar.getInstance());
+        int monthOffset = prefs.getInt(offsetKey(widgetId), 0);
+        int monthDirection = monthOffset < 0 ? -1 : 1;
+        for (int step = 0; step < Math.abs(monthOffset); step++) {
+            monthWindow.move(monthDirection);
+        }
+        Calendar shown = monthWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
 
         int weekStart = getWeekStartDay(context);
         LocalDate today = LocalDate.now();
