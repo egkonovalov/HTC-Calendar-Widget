@@ -8,7 +8,10 @@ and reports aligned IEEE-754 candidates without assigning semantic meaning.
 from __future__ import annotations
 import argparse, json, math, struct
 from pathlib import Path
-from tools.decode_m10_transform_properties import inspect_scene
+
+# When executed as "python tools/analyze_m10_keyframes.py", Python places the
+# tools directory (not the repository root package) on sys.path.
+from decode_m10_transform_properties import inspect_scene
 
 def float_candidates(raw: bytes):
     found = []
