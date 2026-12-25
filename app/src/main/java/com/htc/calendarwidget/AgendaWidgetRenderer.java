@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -37,7 +38,7 @@ final class AgendaWidgetRenderer {
 
     private static void updateList(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
-        views.setImageViewResource(R.id.agenda_tearoff, R.drawable.htc_calendar_icon);
+        views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
         views.setTextViewText(R.id.agenda_title, "Agenda");
         views.setTextViewText(R.id.agenda_subtitle,
                 new SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(new Date()));
@@ -67,7 +68,7 @@ final class AgendaWidgetRenderer {
 
     private static void updateCompact(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_compact_widget);
-        views.setImageViewResource(R.id.compact_tearoff, R.drawable.htc_calendar_icon);
+        views.setImageViewBitmap(R.id.compact_tearoff, buildTearoff(context));
 
         if (!hasCalendarPermission(context)) {
             views.setTextViewText(R.id.compact_day, "Календарь");
@@ -94,6 +95,15 @@ final class AgendaWidgetRenderer {
         }
         attachOpenIntent(context, views, R.id.compact_root, 30000 + id);
         manager.updateAppWidget(id, views);
+    }
+
+    private static android.graphics.Bitmap buildTearoff(Context context) {
+        Calendar today = Calendar.getInstance();
+        Locale locale = Locale.getDefault();
+        String month = new SimpleDateFormat("MMM", locale).format(today.getTime())
+                .replace(".", "").toUpperCase(locale);
+        return new OriginalMonthSceneRenderer().renderTearoffIcon(
+                context, month, today.get(Calendar.DAY_OF_MONTH));
     }
 
     private static boolean hasCalendarPermission(Context context) {
