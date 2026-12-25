@@ -117,6 +117,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         Locale locale = Locale.getDefault();
         views.setTextViewText(R.id.month_title,
                 new SimpleDateFormat("MMM yyyy", locale).format(shown.getTime()));
+        // Use the actual M10 header control's font ID and RGBA color when the
+        // generated scene model is present; retain the existing visual fallback otherwise.
+        OriginalM10HeaderStyle.apply(context, views, R.id.month_title);
         OriginalMonthSceneRenderer sceneRenderer = new OriginalMonthSceneRenderer();
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
         HtcLunarCalendar lunarCalendar = showLunar ? HtcLunarCalendar.fromAssets(context) : null;
@@ -131,7 +134,6 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.calendar_tearoff,
                 sceneRenderer.renderTearoffIcon(context, iconMonth, iconDate.get(Calendar.DAY_OF_MONTH)));
 
-        
         // The HTC port's calendar labels are Russian regardless of the phone's UI locale.
         // DateFormatSymbols uses Calendar's 1=Sunday ... 7=Saturday indexing.
         String[] russianWeekdays = new DateFormatSymbols(new Locale("ru", "RU")).getShortWeekdays();
