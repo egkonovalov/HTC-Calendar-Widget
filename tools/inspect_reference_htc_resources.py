@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import urllib.error
 import urllib.request
+import time
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -214,8 +216,28 @@ def download_package(package: dict) -> bytes:
     request = urllib.request.Request(
         package["url"], headers={"User-Agent": "HTC-Calendar-Widget-port-audit/1.0"}
     )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        data = response.read()
+    # GitHub's raw-content backend can briefly return 503 when the shared
+    # runner pool is busy. Retry only transient transport/server failures;
+    # pinned size and Git blob checks below still reject altered content.
+    last_error = None
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                data = response.read()
+            break
+        except urllib.error.HTTPError as error:
+            last_error = error
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 5:
+                raise
+        except urllib.error.URLError as error:
+            last_error = error
+            if attempt == 5:
+                raise
+        delay = min(30, 2 ** (attempt + 1))
+        print(f'{package["name"]}: transient download error ({last_error}); retrying in {delay}s', flush=True)
+        time.sleep(delay)
+    else:
+        raise RuntimeError(f'{package["name"]}: download failed after retries: {last_error}')
     if len(data) != package["size"]:
         raise RuntimeError(
             f'{package["name"]}: size mismatch {len(data)} != {package["size"]}'
