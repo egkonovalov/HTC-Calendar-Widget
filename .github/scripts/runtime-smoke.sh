@@ -67,11 +67,14 @@ if ! grep -q 'com.htc.calendarwidget/.WidgetRenderSmokeActivity' <<< "${RESOLVED
   exit 1
 fi
 
-# Keep rendering smoke independent of optional Calendar Provider IPC.
-START_OUTPUT="$(adb shell am start -W -n com.htc.calendarwidget/.WidgetRenderSmokeActivity 2>&1 | tr -d '\r' || true)"
+# Do not use am start -W: its ActivityManager wait can time out on slow emulators
+# even when the Activity is eventually launched. The renderer has its own status file.
+START_OUTPUT="$(adb shell am start -n com.htc.calendarwidget/.WidgetRenderSmokeActivity 2>&1 | tr -d '\r' || true)"
 echo "${START_OUTPUT}" | tee -a "${LOG}"
-if ! grep -q 'Status: ok' <<< "${START_OUTPUT}"; then
-  echo "Smoke Activity could not be started" | tee -a "${LOG}"
+if grep -Eq 'Error:|Exception|does not exist|unable to resolve' <<< "${START_OUTPUT}" ||
+   ! grep -q 'Starting: Intent' <<< "${START_OUTPUT}"; then
+  echo "Smoke Activity launch command failed" | tee -a "${LOG}"
+  adb shell dumpsys activity activities >> "${LOG}" 2>&1 || true
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
@@ -92,6 +95,7 @@ done
 if [[ "${STATUS}" != "DONE" ]]; then
   echo "Smoke Activity did not finish within 300 seconds (last status: ${STATUS:-none})" | tee -a "${LOG}"
   adb shell run-as com.htc.calendarwidget ls -l cache >> "${LOG}" 2>&1 || true
+  adb shell dumpsys activity activities >> "${LOG}" 2>&1 || true
   adb logcat -b all -d >> "${LOG}" 2>&1 || true
   exit 1
 fi
