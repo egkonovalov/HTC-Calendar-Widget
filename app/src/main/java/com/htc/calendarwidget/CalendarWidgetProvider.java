@@ -58,7 +58,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 thread.setDaemon(true);
                 return thread;
             });
-    private static final long MONTH_ANIMATION_FRAME_DELAY_MS = 16L;
+    // The recovered M10 timeline runs at 30 fps; advance one source frame per update.
+    private static final long MONTH_ANIMATION_FRAME_DELAY_MS = 1000L / 30L;
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
