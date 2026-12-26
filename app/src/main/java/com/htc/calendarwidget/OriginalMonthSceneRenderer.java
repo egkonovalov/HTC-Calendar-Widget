@@ -48,7 +48,7 @@ public final class OriginalMonthSceneRenderer {
         Bitmap bitmap = Bitmap.createBitmap(OUTPUT_WIDTH, OUTPUT_HEIGHT, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(OUTPUT_WIDTH / (float) WIDTH, OUTPUT_HEIGHT / (float) HEIGHT);
-        drawCellSurface(canvas);
+        drawCellSurface(context, canvas);
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
         drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols, showLunar, m10Model);
         drawSceneDividers(canvas);
@@ -167,10 +167,36 @@ public final class OriginalMonthSceneRenderer {
         return frame;
     }
 
-    private void drawCellSurface(Canvas canvas) {
-        // The HTC preview uses an individually shaded surface in every date
-        // cell, not one continuous gradient across the complete month grid.
-        // Keep the original 7x6 M10 pitch and shade each cell independently.
+    private void drawCellSurface(Context context, Canvas canvas) {
+        // Use the exact HTC Sense 3D widget panel texture when it is available.
+        // The resource is staged byte-for-byte from New Desire Launcher by CI.
+        Bitmap originalPanel = decodeNamed(context, "htc_new_desire_s3cal_panel");
+        if (originalPanel != null) {
+            Paint layerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(originalPanel, null, new RectF(0f, 0f, WIDTH, HEIGHT), layerPaint);
+
+            // Original HTC scene exports the six vertical separators as individual
+            // 3px textures. Their names encode the source M10 x-coordinates.
+            String[] vertical = {"77", "150", "223", "296", "368", "440"};
+            for (String x : vertical) {
+                Bitmap line = decodeNamed(context, "htc_new_desire_s3cal_vline_" + x);
+                if (line == null) continue;
+                float left = Float.parseFloat(x) - 1.5f;
+                canvas.drawBitmap(line, null,
+                        new RectF(left, 0f, left + 3f, HEIGHT), layerPaint);
+            }
+            Bitmap horizontal = decodeNamed(context, "htc_new_desire_s3cal_hline");
+            if (horizontal != null) {
+                for (int row = 1; row < OriginalMonthSceneGeometry.ROWS; row++) {
+                    float top = row * OriginalMonthSceneGeometry.ROW_PITCH - 1.5f;
+                    canvas.drawBitmap(horizontal, null,
+                            new RectF(0f, top, WIDTH, top + 3f), layerPaint);
+                }
+            }
+            return;
+        }
+
+        // Compatibility fallback for older extraction artifacts.
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(null);
         for (int row = 0; row < OriginalMonthSceneGeometry.ROWS; row++) {
@@ -188,6 +214,11 @@ public final class OriginalMonthSceneRenderer {
             }
         }
         paint.setShader(null);
+    }
+
+    private static Bitmap decodeNamed(Context context, String name) {
+        int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+        return id == 0 ? null : decode(context, id);
     }
 
     private void drawDateLayers(Context context, Canvas canvas,
