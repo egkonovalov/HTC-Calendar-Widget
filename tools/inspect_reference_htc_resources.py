@@ -34,10 +34,28 @@ RESTORE_EXACT_TEXTURES = {
     "common_panel_gradient.png",
     "common_widget_btn_4x1_rest.png",
     "scrollbar_handle_vertical.9.png",
+    "calendar_day_focus.png",
+    "calendar_day_press.png",
+    "calendar_today.png",
+    "calendar_green_indicator.png",
+    "calendar_grey_indicator.png",
+}
+
+RESTORE_WIDGET_TEXTURES = {
+    "calendar_day_focus.png": "htc_calendar_day_focus.png",
+    "calendar_day_press.png": "htc_calendar_day_press.png",
+    "calendar_today.png": "htc_calendar_today.png",
+    "calendar_green_indicator.png": "htc_calendar_green_indicator.png",
+    "calendar_grey_indicator.png": "htc_calendar_grey_indicator.png",
 }
 
 SCENE_IMAGE_NAMES = (
     "calendar_4x1_icon.png",
+    "calendar_day_focus.png",
+    "calendar_day_press.png",
+    "calendar_today.png",
+    "calendar_green_indicator.png",
+    "calendar_grey_indicator.png",
     "calendar_btn_focus.png",
     "calendar_btn_press.png",
     "calendar_calendar_icon.png",
@@ -297,6 +315,13 @@ def main() -> int:
                 if restored.exists() and restored.read_bytes() != payload:
                     raise RuntimeError(f"Conflicting exact texture candidates for {name}")
                 restored.write_bytes(payload)
+            widget_name = RESTORE_WIDGET_TEXTURES.get(name.lower())
+            if package["name"] == "htccalendarwidgets3d.apk" and widget_name:
+                drawable = Path("app/src/main/res/drawable-nodpi") / widget_name
+                drawable.parent.mkdir(parents=True, exist_ok=True)
+                if drawable.exists() and drawable.read_bytes() != payload:
+                    print(f"Replacing non-reference drawable with pinned HTC artwork: {widget_name}", flush=True)
+                drawable.write_bytes(payload)
 
     lines = [
         "# HTC Sense framework/Rosie resource cross-check",
