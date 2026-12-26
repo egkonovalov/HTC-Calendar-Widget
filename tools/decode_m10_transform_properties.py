@@ -90,6 +90,9 @@ def decode_markers(raw: bytes):
     return markers
 
 def decode_value(name: str | None, raw: bytes):
+    if name == "Keyframes":
+        # Codec not confirmed: retain exact payload bytes.
+        return {"raw_hex": raw.hex(), "size": len(raw)}
     if name == "Markers":
         return decode_markers(raw)
     if name in ("Name", "String"):
@@ -139,8 +142,12 @@ def read_property_entries(data: bytes, parent: dict):
         children = node["children"]
         id_node = next((x for x in children
                         if x["tag"] == 0x7c898026 and x["flags"] == 2 and x["size"] == 4), None)
+        # Complex values can be container records or use a non-scalar tag.
+        # Keep their raw payload rather than silently dropping the property.
         value_node = next((x for x in children
-                           if x["tag"] == 0x0e4a4722 and x["flags"] == 2), None)
+                           if x is not id_node and x["tag"] == 0x0e4a4722), None)
+        if value_node is None:
+            value_node = next((x for x in children if x is not id_node), None)
         if id_node is None or value_node is None:
             continue
         pid = struct.unpack_from("<I", data, id_node["payload_start"])[0]
@@ -150,7 +157,10 @@ def read_property_entries(data: bytes, parent: dict):
         entry = {"property_id": "0x%08x" % pid,
                  "name": name or "unknown",
                  "value": decoded,
-                 "raw_size": len(raw)}
+                 "raw_size": len(raw),
+                 "value_tag": "0x%08x" % value_node["tag"],
+                 "value_flags": value_node["flags"],
+                 "value_child_count": len(value_node["children"])}
         if name is None:
             unknown.append(entry)
         else:
