@@ -65,7 +65,8 @@ public final class OriginalMonthSceneRenderer {
     public Bitmap renderTearoffIcon(Context context, String monthLabel, int dayOfMonth) {
         // New Desire Launcher contains the original HTC tear-off page artwork
         // without a sample date. Print the live month/day directly on that page.
-        Bitmap source = decode(context, R.drawable.htc_new_desire_cal_icon);
+        Bitmap source = decodeNamed(context, "htc_new_desire_s3cal_icon");
+        if (source == null) source = decodeNamed(context, "htc_new_desire_cal_icon");
         if (source != null) {
             final int size = 84;
             Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
