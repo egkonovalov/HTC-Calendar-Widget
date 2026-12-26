@@ -50,6 +50,21 @@ public final class OriginalMonthListAnimation {
         return Y[lower] + (Y[lower + 1] - Y[lower]) * fraction;
     }
 
+    /**
+     * Returns the exact M10 list-item displacement from the on-screen marker.
+     * Positive direction selects the next (higher-index) slot; negative selects previous.
+     */
+    public static float transitionDelta(float progress, int direction) {
+        if (direction != -1 && direction != 1) {
+            throw new IllegalArgumentException("direction must be -1 or +1");
+        }
+        float t = Math.max(0f, Math.min(1f, progress));
+        float frame = direction > 0
+                ? ONSCREEN_FIRST - t * ONSCREEN_FIRST
+                : ONSCREEN_FIRST + t * (OFFSCREEN_LAST - ONSCREEN_FIRST);
+        return sampleY(frame) - keyframeY(ONSCREEN_FIRST);
+    }
+
     /** Returns the exact decoded Y value at one of the 21 source samples. */
     public static float keyframeY(int frame) {
         if (frame < OFFSCREEN_FIRST || frame > OFFSCREEN_LAST) {
