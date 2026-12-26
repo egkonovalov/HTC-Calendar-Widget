@@ -51,6 +51,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 return thread;
             });
     private static final Set<String> EVENT_REFRESHES = ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> ACTIVE_MONTH_ANIMATIONS = ConcurrentHashMap.newKeySet();
+    private static final ExecutorService MONTH_ANIMATION_EXECUTOR =
+            Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "htc-month-list-animation");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static final long MONTH_ANIMATION_FRAME_DELAY_MS = 16L;
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -69,11 +77,13 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         if (ACT_PREV.equals(action) || ACT_NEXT.equals(action)) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
-            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID
+                    && ACTIVE_MONTH_ANIMATIONS.add(id)) {
+                android.content.BroadcastReceiver.PendingResult pending = goAsync();
+                Context app = context.getApplicationContext();
                 int delta = ACT_NEXT.equals(action) ? 1 : -1;
-                prefs.edit().putInt(offsetKey(id), prefs.getInt(offsetKey(id), 0) + delta).apply();
-                update(context, AppWidgetManager.getInstance(context), id);
+                MONTH_ANIMATION_EXECUTOR.execute(
+                        () -> animateMonthChange(app, id, delta, pending));
             }
             return;
         }
@@ -100,10 +110,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     // Package-private for the debug smoke test: inflate the exact launcher RemoteViews tree.
     RemoteViews buildRemoteViews(Context context, int widgetId) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return buildRemoteViews(context, widgetId, prefs.getInt(offsetKey(widgetId), 0), null);
+    }
+
+    private RemoteViews buildRemoteViews(Context context, int widgetId,
+                                         int monthOffset, Bitmap sceneOverride) {
         // Keep the original HTC three-month sliding window as the month
         // navigation model; the current widget displays its centre slot.
         OriginalMonthWindow monthWindow = OriginalMonthWindow.around(Calendar.getInstance());
-        int monthOffset = prefs.getInt(offsetKey(widgetId), 0);
         int monthDirection = monthOffset < 0 ? -1 : 1;
         for (int step = 0; step < Math.abs(monthOffset); step++) {
             monthWindow.move(monthDirection);
@@ -131,8 +145,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         HtcLunarCalendar lunarCalendar = showLunar ? HtcLunarCalendar.fromAssets(context) : null;
         HtcLunarSymbols lunarSymbols = showLunar ? HtcLunarSymbols.fromAssets(context) : null;
         // Render the recovered M10 month composition; RemoteViews cells remain independent hit targets.
-        views.setImageViewBitmap(R.id.calendar_scene_bitmap,
-                sceneRenderer.render(context, cells, lunarCalendar, lunarSymbols));
+        Bitmap monthScene = sceneOverride != null ? sceneOverride
+                : sceneRenderer.render(context, cells, lunarCalendar, lunarSymbols);
+        views.setImageViewBitmap(R.id.calendar_scene_bitmap, monthScene);
         // The tear-off badge shows today's date, even while browsing another month.
         Calendar iconDate = Calendar.getInstance();
         String iconMonth = new SimpleDateFormat("MMM", locale).format(iconDate.getTime())
@@ -208,6 +223,68 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             views.addView(R.id.calendar_click_targets, row);
         }
         return views;
+    }
+
+    private void animateMonthChange(Context context, int widgetId, int direction,
+                                     android.content.BroadcastReceiver.PendingResult pending) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try {
+            int currentOffset = prefs.getInt(offsetKey(widgetId), 0);
+            int targetOffset = currentOffset + direction;
+            OriginalMonthSceneRenderer renderer = new OriginalMonthSceneRenderer();
+            Bitmap current = renderMonthBitmap(context, currentOffset);
+            Bitmap adjacent = renderMonthBitmap(context, targetOffset);
+            Bitmap firstFrame = renderer.renderMonthListChangeFrame(
+                    current, adjacent, 0f, direction);
+
+            // Commit the destination month before rebuilding date hit targets;
+            // the first visible frame still shows the outgoing page in place.
+            prefs.edit().putInt(offsetKey(widgetId), targetOffset).apply();
+            manager.updateAppWidget(widgetId,
+                    buildRemoteViews(context, widgetId, targetOffset, firstFrame));
+
+            for (int frame = 1; frame <= 10; frame++) {
+                Bitmap bitmap = renderer.renderMonthListChangeFrame(
+                        current, adjacent, frame / 10f, direction);
+                RemoteViews partial = new RemoteViews(
+                        context.getPackageName(), R.layout.widget_placeholder);
+                partial.setImageViewBitmap(R.id.calendar_scene_bitmap, bitmap);
+                manager.partiallyUpdateAppWidget(widgetId, partial);
+                if (frame < 10) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            update(context, manager, widgetId);
+        } catch (RuntimeException error) {
+            android.util.Log.w("HtcCalendarWidget",
+                    "Original month-list animation failed; applying final month", error);
+            update(context, manager, widgetId);
+        } finally {
+            ACTIVE_MONTH_ANIMATIONS.remove(widgetId);
+            if (pending != null) pending.finish();
+        }
+    }
+
+    private Bitmap renderMonthBitmap(Context context, int monthOffset) {
+        OriginalMonthWindow monthWindow = OriginalMonthWindow.around(Calendar.getInstance());
+        int direction = monthOffset < 0 ? -1 : 1;
+        for (int step = 0; step < Math.abs(monthOffset); step++) {
+            monthWindow.move(direction);
+        }
+        Calendar shown = monthWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
+        int weekStart = getWeekStartDay(context);
+        LocalDate today = LocalDate.now();
+        List<OriginalMonthGrid.DayCell> cells = OriginalMonthGrid.build(
+                shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, null);
+        Set<LocalDate> eventDates = readCachedEventDays(context, cells);
+        cells = OriginalMonthGrid.build(
+                shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, eventDates);
+        boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
+        HtcLunarCalendar lunarCalendar = showLunar ? HtcLunarCalendar.fromAssets(context) : null;
+        HtcLunarSymbols lunarSymbols = showLunar ? HtcLunarSymbols.fromAssets(context) : null;
+        return new OriginalMonthSceneRenderer().render(
+                context, cells, lunarCalendar, lunarSymbols);
     }
 
     static int eventIndicatorForDay(boolean today, boolean hasEvents) {
