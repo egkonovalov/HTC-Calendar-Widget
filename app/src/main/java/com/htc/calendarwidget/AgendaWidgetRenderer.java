@@ -37,6 +37,10 @@ final class AgendaWidgetRenderer {
     }
 
     private static void updateList(Context context, AppWidgetManager manager, int id) {
+        manager.updateAppWidget(id, buildListRemoteViews(context, id));
+    }
+
+    static RemoteViews buildListRemoteViews(Context context, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
         views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
         views.setTextViewText(R.id.agenda_title, "Календарь");
@@ -63,10 +67,14 @@ final class AgendaWidgetRenderer {
             }
         }
         attachOpenIntent(context, views, R.id.agenda_root, 20000 + id);
-        manager.updateAppWidget(id, views);
+        return views;
     }
 
     private static void updateCompact(Context context, AppWidgetManager manager, int id) {
+        manager.updateAppWidget(id, buildCompactRemoteViews(context, id));
+    }
+
+    static RemoteViews buildCompactRemoteViews(Context context, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_compact_widget);
         views.setImageViewBitmap(R.id.compact_tearoff, buildTearoff(context));
 
@@ -94,7 +102,7 @@ final class AgendaWidgetRenderer {
             }
         }
         attachOpenIntent(context, views, R.id.compact_root, 30000 + id);
-        manager.updateAppWidget(id, views);
+        return views;
     }
 
     private static android.graphics.Bitmap buildTearoff(Context context) {
