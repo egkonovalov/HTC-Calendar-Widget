@@ -12,7 +12,7 @@ class AnimatedPropertyTests(unittest.TestCase):
     def test_decodes_vector3_keyframes(self):
         payload = (
             struct.pack("<ii3f", 0, 1, 10.0, 20.0, 0.0) +
-            struct.pack("<ii3f", 10, 480, 10.0, 20.0, 60.0)
+            struct.pack("<ii3f", 10, 490, 10.0, 20.0, 60.0)
         )
         raw = b"".join([
             record(0x7c8d30e7, b"TYPE"),
@@ -24,7 +24,7 @@ class AnimatedPropertyTests(unittest.TestCase):
         self.assertEqual(decoded["keyframe_count"], 2)
         self.assertEqual(decoded["record_stride"], 20)
         self.assertEqual(decoded["keyframes"][0]["frame"], 0)
-        self.assertEqual(decoded["keyframes"][1]["auxiliary_word"], 480)
+        self.assertEqual(decoded["keyframes"][1]["span_frames"], 490)
         self.assertEqual(decoded["keyframes"][1]["value"], [10.0, 20.0, 60.0])
 
     def test_rejects_component_mismatch(self):
