@@ -129,7 +129,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         List<OriginalMonthGrid.DayCell> cells = OriginalMonthGrid.build(
                 shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, null);
         Set<LocalDate> eventDates = readCachedEventDays(context, cells);
-        scheduleEventRefresh(context, cells);
+        if (sceneOverride == null) scheduleEventRefresh(context, cells);
         cells = OriginalMonthGrid.build(
                 shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), weekStart, today, eventDates);
 
@@ -253,6 +253,16 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 manager.partiallyUpdateAppWidget(widgetId, partial);
                 if (frame < 10) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
             }
+            OriginalMonthWindow targetWindow = OriginalMonthWindow.around(Calendar.getInstance());
+            int monthDirection = targetOffset < 0 ? -1 : 1;
+            for (int step = 0; step < Math.abs(targetOffset); step++) {
+                targetWindow.move(monthDirection);
+            }
+            Calendar targetMonth = targetWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
+            List<OriginalMonthGrid.DayCell> targetCells = OriginalMonthGrid.build(
+                    targetMonth.get(Calendar.YEAR), targetMonth.get(Calendar.MONTH),
+                    getWeekStartDay(context), LocalDate.now(), null);
+            scheduleEventRefresh(context, targetCells);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             update(context, manager, widgetId);
