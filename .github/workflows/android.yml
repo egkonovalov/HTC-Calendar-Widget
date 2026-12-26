@@ -121,6 +121,18 @@ jobs:
         run: python3 tools/decode_m10_transform_properties.py app/src/main/assets/original-scenes --report docs/M10_TRANSFORM_PROPERTIES.md --json docs/M10_TRANSFORM_PROPERTIES.json
       - name: Validate original M10 transform and texture ownership mapping
         run: python3 -m unittest tests/test_decode_m10_transform_properties.py
+      - name: Decode animated transform keyframes from original M10 scenes
+        run: |
+          python3 tools/analyze_m10_animated_properties.py app/src/main/assets/original-scenes --report docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.md --json docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.json
+          python3 -m unittest tests/test_analyze_m10_animated_properties.py
+      - name: Upload original M10 animated transform keyframes
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-original-M10-animated-transform-keyframes
+          path: |
+            docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.md
+            docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.json
+          if-no-files-found: error
       - name: Preserve original M10 keyframe payloads for animation reconstruction
         run: python3 tools/analyze_m10_keyframes.py app/src/main/assets/original-scenes --report docs/M10_KEYFRAME_PAYLOADS.md --json docs/M10_KEYFRAME_PAYLOADS.json
       - name: Upload original M10 keyframe payload inventory
