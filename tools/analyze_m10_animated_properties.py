@@ -2,8 +2,8 @@
 """Decode animated transform-property payloads embedded in original HTC M10 scenes.
 
 The outer property wrapper and keyframe record layout are validated against the
-original scenes. The second 32-bit word in each keyframe is preserved verbatim;
-its semantics are not assigned until confirmed from native code.
+original scenes. The second 32-bit word is a frame span: non-final spans reach
+the next keyframe, and the final span reaches TimelineDuration=500.
 """
 from __future__ import annotations
 
