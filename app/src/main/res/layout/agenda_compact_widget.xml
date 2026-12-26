@@ -9,7 +9,7 @@
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@drawable/htc_sense_common_widget_btn_4x1_rest">
+        android:background="@drawable/htc_new_desire_s3cal4_base">
         <ImageView
             android:id="@+id/compact_tearoff"
             android:layout_width="88dp"
