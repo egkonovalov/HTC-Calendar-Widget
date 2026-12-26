@@ -101,6 +101,15 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
         Log.i(TAG, "HIT_TARGETS_OK dates=" + dayTargets + " previous=true next=true");
         writeStatus(context, "HIT_TARGETS_OK");
 
+        // Exercise the other two real provider layouts as well. These builders
+        // use the same production code as AppWidgetProvider.onUpdate().
+        smokeAgendaVariant(context, AgendaWidgetRenderer.buildListRemoteViews(context, 41001),
+                R.id.agenda_root, R.id.agenda_tearoff, R.id.agenda_items,
+                360, 445, "AGENDA_LIST");
+        smokeAgendaVariant(context, AgendaWidgetRenderer.buildCompactRemoteViews(context, 41002),
+                R.id.compact_root, R.id.compact_tearoff, R.id.compact_title,
+                360, 88, "AGENDA_COMPACT");
+
         float density = context.getResources().getDisplayMetrics().density;
         int width = Math.round(360f * density);
         int height = Math.round(445f * density);
@@ -131,6 +140,37 @@ public final class WidgetRenderSmokeReceiver extends BroadcastReceiver {
                 + " showLunar=" + showLunar
                 + " lunar=" + lunarSymbols.labelFor(today, lunarCalendar));
         writeStatus(context, "DONE");
+    }
+
+
+    private static void smokeAgendaVariant(Context context, RemoteViews views,
+                                           int rootId, int tearoffId, int contentId,
+                                           int widthDp, int heightDp, String label) throws Exception {
+        FrameLayout parent = new FrameLayout(context);
+        View widget = views.apply(context, parent);
+        parent.addView(widget);
+        View root = widget.findViewById(rootId);
+        View tearoff = widget.findViewById(tearoffId);
+        View content = widget.findViewById(contentId);
+        if (root == null || !root.isClickable()) {
+            throw new IllegalStateException(label + " root click handler is missing");
+        }
+        if (tearoff == null || content == null) {
+            throw new IllegalStateException(label + " required views are missing");
+        }
+        float density = context.getResources().getDisplayMetrics().density;
+        int width = Math.round(widthDp * density);
+        int height = Math.round(heightDp * density);
+        parent.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        parent.layout(0, 0, width, height);
+        Bitmap preview = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        parent.draw(new Canvas(preview));
+        if (preview.getWidth() != width || preview.getHeight() != height) {
+            throw new IllegalStateException(label + " preview dimensions are invalid");
+        }
+        Log.i(TAG, label + "_OK size=" + width + "x" + height + " clickable=true");
+        writeStatus(context, label + "_OK");
     }
 
     private static int countClickableViewsWithId(View view, int id) {
