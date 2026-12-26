@@ -13,4 +13,22 @@ public class CalendarWidgetProviderTest {
         assertEquals(R.drawable.htc_calendar_green_indicator,
                 CalendarWidgetProvider.eventIndicatorForDay(true, true));
     }
+
+    @Test
+    public void previousControlRoutesToPreviousMonth() {
+        assertEquals(-1, CalendarWidgetProvider.directionForAction(
+                CalendarWidgetProvider.ACT_PREV));
+    }
+
+    @Test
+    public void nextControlRoutesToNextMonth() {
+        assertEquals(1, CalendarWidgetProvider.directionForAction(
+                CalendarWidgetProvider.ACT_NEXT));
+    }
+
+    @Test
+    public void unrelatedBroadcastDoesNotChangeMonth() {
+        assertEquals(0, CalendarWidgetProvider.directionForAction("com.example.UNRELATED"));
+        assertEquals(0, CalendarWidgetProvider.directionForAction(null));
+    }
 }
