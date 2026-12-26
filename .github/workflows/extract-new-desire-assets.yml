@@ -8,63 +8,63 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Download New Desire Launcher APK from release
+      - name: Download New Desire Launcher APK
         run: |
           set -euo pipefail
           curl -fL --retry 3 \
             "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
             -o new-desire-launcher.apk
           sha256sum new-desire-launcher.apk
-      - name: Install apktool
+      - name: Install decoder and image tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool
-      - name: Decode APK and collect HTC calendar source resources
+          sudo apt-get install -y apktool python3-pil
+      - name: Decode and preserve every resource
         run: |
           set -euo pipefail
           apktool d -f new-desire-launcher.apk -o decoded
-          mkdir -p extracted/res extracted/assets
+          mkdir -p extracted
+          cp -a decoded/res extracted/res
+          if [ -d decoded/assets ]; then cp -a decoded/assets extracted/assets; fi
           cp decoded/AndroidManifest.xml extracted/ 2>/dev/null || true
           cp decoded/apktool.yml extracted/ 2>/dev/null || true
-
-          # Exact launcher calendar widget previews and calendar-specific textures.
-          find decoded/res/drawable-nodpi -maxdepth 1 -type f \
-            | grep -Ei '/(cal_|s3wp_htccalendarwidgets3d_|wp_preview_calendar)' \
-            | while read -r f; do
-                mkdir -p "extracted/$(dirname "$f")"
-                cp "$f" "extracted/$f"
-              done
-
-          # Preserve the decoded layout and resource declarations so widget preview
-          # names can be traced to their owning launcher resources and classes.
-          for d in decoded/res/layout decoded/res/layout-land decoded/res/xml decoded/res/values; do
-            if [ -d "$d" ]; then
-              mkdir -p "extracted/$(dirname "$d")"
-              cp -a "$d" "extracted/$(dirname "$d")/"
-            fi
-          done
-
-          # Keep calendar-related assets outside res as well.
-          if [ -d decoded/assets ]; then
-            find decoded/assets -type f \
-              | grep -Ei 'calendar|agenda|tear|flip|widget|mode10|m10' \
-              | while read -r f; do
-                  mkdir -p "extracted/$(dirname "$f")"
-                  cp "$f" "extracted/$f"
-                done
-          fi
-
+          cp decoded/resources.arsc extracted/ 2>/dev/null || true
+          cp decoded/original/AndroidManifest.xml extracted/ 2>/dev/null || true
+          python3 - <<'PY'
+          import os, hashlib
+          from PIL import Image
+          root='extracted'
+          with open(root+'/RESOURCE_INVENTORY.tsv','w',encoding='utf-8') as out:
+              out.write('path\ttype\tsize_bytes\tsha256\tdimensions\n')
+              for base, dirs, files in os.walk(root):
+                  dirs.sort()
+                  for name in sorted(files):
+                      p=os.path.join(base,name)
+                      rel=os.path.relpath(p,root)
+                      if rel == 'RESOURCE_INVENTORY.tsv': continue
+                      data=open(p,'rb').read()
+                      dims=''
+                      try:
+                          im=Image.open(p)
+                          dims=f'{im.width}x{im.height} {im.mode}'
+                      except Exception:
+                          pass
+                      typ='image' if dims else ('xml' if name.endswith('.xml') else 'other')
+                      out.write(f'{rel}\t{typ}\t{len(data)}\t{hashlib.sha256(data).hexdigest()}\t{dims}\n')
+          PY
           find extracted -type f | sort > extracted/FILELIST.txt
-          test "$(find extracted -type f | wc -l)" -gt 1
-      - name: Upload extracted resources
+          echo "Total decoded resource files: $(find extracted -type f | wc -l)"
+          echo "Drawable files: $(find extracted/res -type f | grep -E '/drawable[^/]*/' | wc -l)"
+          echo "Image inventory rows: $(awk -F '\t' '$2=="image"{n++} END{print n+0}' extracted/RESOURCE_INVENTORY.tsv)"
+          test -s extracted/RESOURCE_INVENTORY.tsv
+      - name: Upload complete decoded resources
         uses: actions/upload-artifact@v4
         with:
-          name: new-desire-original-htc-resources
+          name: new-desire-complete-decoded-resources
           path: extracted/
           retention-days: 30
