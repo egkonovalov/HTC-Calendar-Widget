@@ -13,7 +13,7 @@
             android:layout_height="62dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/htc_calendar_header">
+            android:background="@drawable/htc_sense_common_main_panel_navbar">
             <ImageView
                 android:id="@+id/agenda_tearoff"
                 android:layout_width="72dp"
@@ -35,6 +35,7 @@
                 android:layout_width="36dp"
                 android:layout_height="match_parent"
                 android:gravity="center"
+                android:background="@drawable/htc_sense_common_panel_navbar_button_rest"
                 android:text="›"
                 android:textColor="#FFF4F5F6"
                 android:textSize="32sp" />
