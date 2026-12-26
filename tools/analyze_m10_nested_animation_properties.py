@@ -9,6 +9,9 @@ import argparse
 import json
 import struct
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tools.decode_m10_transform_properties import PROPERTY_ID_NAMES
 from tools.extract_m10_control_hierarchy import records, flatten, PROPERTY_TAG, decode_property_bag
