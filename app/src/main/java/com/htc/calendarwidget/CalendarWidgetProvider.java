@@ -125,11 +125,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                                          int monthOffset, Bitmap sceneOverride) {
         // Keep the original HTC three-month sliding window as the month
         // navigation model; the current widget displays its centre slot.
-        OriginalMonthWindow monthWindow = OriginalMonthWindow.around(Calendar.getInstance());
-        int monthDirection = monthOffset < 0 ? -1 : 1;
-        for (int step = 0; step < Math.abs(monthOffset); step++) {
-            monthWindow.move(monthDirection);
-        }
+        OriginalMonthWindow monthWindow = OriginalMonthWindow.atOffset(
+                Calendar.getInstance(), monthOffset);
         Calendar shown = monthWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
 
         int weekStart = getWeekStartDay(context);
@@ -261,11 +258,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 manager.partiallyUpdateAppWidget(widgetId, partial);
                 if (frame < 10) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
             }
-            OriginalMonthWindow targetWindow = OriginalMonthWindow.around(Calendar.getInstance());
-            int monthDirection = targetOffset < 0 ? -1 : 1;
-            for (int step = 0; step < Math.abs(targetOffset); step++) {
-                targetWindow.move(monthDirection);
-            }
+            OriginalMonthWindow targetWindow = OriginalMonthWindow.atOffset(
+                    Calendar.getInstance(), targetOffset);
             Calendar targetMonth = targetWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
             List<OriginalMonthGrid.DayCell> targetCells = OriginalMonthGrid.build(
                     targetMonth.get(Calendar.YEAR), targetMonth.get(Calendar.MONTH),
@@ -285,11 +279,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     }
 
     private Bitmap renderMonthBitmap(Context context, int monthOffset) {
-        OriginalMonthWindow monthWindow = OriginalMonthWindow.around(Calendar.getInstance());
-        int direction = monthOffset < 0 ? -1 : 1;
-        for (int step = 0; step < Math.abs(monthOffset); step++) {
-            monthWindow.move(direction);
-        }
+        OriginalMonthWindow monthWindow = OriginalMonthWindow.atOffset(
+                Calendar.getInstance(), monthOffset);
         Calendar shown = monthWindow.monthAt(OriginalMonthWindow.CURRENT_SLOT);
         int weekStart = getWeekStartDay(context);
         LocalDate today = LocalDate.now();
