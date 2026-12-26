@@ -22,6 +22,13 @@ RELATED_TOKENS = (
     "divider", "btn_focus", "btn_press", "day_focus",
     "day_press", "scrollbar_handle_vertical",
 )
+RESTORE_RELATED_TEXTURES = {
+    ("com.htc.resources.apk", "res/drawable-hdpi/common_main_panel_navbar.9.png"):
+        "htc_sense_common_main_panel_navbar.9.png",
+    ("com.htc.resources.apk", "res/drawable-hdpi/common_panel_navbar_button_rest.9.png"):
+        "htc_sense_common_panel_navbar_button_rest.9.png",
+}
+
 RESTORE_EXACT_TEXTURES = {
     "common_divider_double.9.png",
     "common_panel_gradient.png",
@@ -268,6 +275,13 @@ def main() -> int:
             related_dir.mkdir(parents=True, exist_ok=True)
             (related_dir / Path(path).name).write_bytes(payload)
             related.append((package["name"], path, size, digest))
+            restored_name = RESTORE_RELATED_TEXTURES.get((package["name"], path))
+            if restored_name:
+                restored = Path("app/src/main/res/drawable-nodpi") / restored_name
+                restored.parent.mkdir(parents=True, exist_ok=True)
+                if restored.exists() and restored.read_bytes() != payload:
+                    raise RuntimeError(f"Conflicting exact HTC framework texture: {restored_name}")
+                restored.write_bytes(payload)
         package_checks.append((package, len(data), hashlib.sha256(data).hexdigest()))
         for name, item in matches.items():
             payload = item.pop("payload")
