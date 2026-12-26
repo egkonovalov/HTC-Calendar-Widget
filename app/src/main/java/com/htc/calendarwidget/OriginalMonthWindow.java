@@ -37,6 +37,20 @@ public final class OriginalMonthWindow {
                 date.get(Calendar.YEAR), date.get(Calendar.MONTH));
     }
 
+    /**
+     * Creates the original three-slot window centred on a month offset from the
+     * supplied date. This is the same offset calculation used by widget taps.
+     */
+    public static OriginalMonthWindow atOffset(Calendar date, int monthOffset) {
+        OriginalMonthWindow window = around(date);
+        if (monthOffset == 0) return window;
+        int direction = monthOffset < 0 ? -1 : 1;
+        for (int step = 0; step < Math.abs(monthOffset); step++) {
+            window.move(direction);
+        }
+        return window;
+    }
+
     /** Returns a defensive copy of one of the three month values. */
     public Calendar monthAt(int slot) {
         checkSlot(slot);
