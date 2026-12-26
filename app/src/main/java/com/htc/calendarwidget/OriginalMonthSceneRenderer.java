@@ -13,6 +13,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Portable raster renderer for the original HTC 4x4 month scene.
