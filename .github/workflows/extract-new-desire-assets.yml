@@ -22,9 +22,8 @@ jobs:
           sha256sum new-desire-launcher.apk
       - name: Install apktool
         run: |
-          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/latest/download/apktool.jar -o apktool.jar
-          printf '#!/bin/sh\nexec java -jar "$GITHUB_WORKSPACE/apktool.jar" "$@"\n' > apktool
-          chmod +x apktool
+          sudo apt-get update
+          sudo apt-get install -y apktool
       - name: Decode APK and collect HTC calendar resources
         run: |
           ./apktool d -f new-desire-launcher.apk -o decoded
