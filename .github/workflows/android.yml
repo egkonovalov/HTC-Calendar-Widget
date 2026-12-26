@@ -44,6 +44,7 @@ jobs:
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
           cp build/new-desire-assets/decoded/res/drawable-nodpi/cal_icon.png app/src/main/res/drawable-nodpi/htc_new_desire_cal_icon.png
+          cp build/new-desire-assets/decoded/res/drawable-nodpi/cal_next.png app/src/main/res/drawable-nodpi/htc_new_desire_cal_next.png
       - name: Install Android resource-table tools
         run: sudo apt-get update && sudo apt-get install -y aapt
       - name: Dump original HTC resource table without framework decoding
