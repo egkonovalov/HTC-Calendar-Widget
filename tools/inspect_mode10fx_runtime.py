@@ -27,6 +27,13 @@ TARGETS = [
     "_ZN6fusion2fx8controls11FxTextInput15GetTypeIdStaticEv",
     "_ZN6fusion2fx9FxControl6OnLoadERKNS_3MapINS_13StringEncodedINS_13UTF16EncodingEEES5_EE",
     "_ZN6fusion2fx18ControlInformation4LoadERNS_12MemoryStreamEPNS_6mode104NodeE",
+    "_ZN6fusion2fx17FxTimelineControl9GetMarkerERKNS_13StringEncodedINS_13UTF16EncodingEEE",
+    "_ZN6fusion2fx17FxTimelineControl14ContainsMarkerERKNS_13StringEncodedINS_13UTF16EncodingEEE",
+    "_ZN6fusion2fx17FxTimelineControl10PlayMarkerERKNS_6mode106MarkerENS2_12PlaybackMode4EnumERKNS_9RealFloatEbSA_NS2_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl10PlayMarkerERKNS_13StringEncodedINS_13UTF16EncodingEEENS_6mode1012PlaybackMode4EnumERKNS_9RealFloatEbSC_NS7_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl20PlayWithNameInternalERKNS_13StringEncodedINS_13UTF16EncodingEEERKNS_9RealFloatES9_NS_6mode1012PlaybackMode4EnumES9_bS9_NSA_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl16SetFrameInternalERKNS_9RealFloatE",
+    "_ZN6fusion2fx17FxTimelineControl23EventListenerController14UpdateTimelineEPNS_6mode108TimelineERKNS_9RealFloatES8_S8_S8_",
 ]
 
 def run(args: list[str], path: str) -> str:
