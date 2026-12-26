@@ -129,15 +129,7 @@ public final class OriginalMonthSceneRenderer {
         float t = Math.max(0f, Math.min(1f, progress));
         // Higher list indices are below the current item. The selected month
         // enters from the corresponding side as the current slot leaves.
-        float sourceFrame = direction > 0
-                ? OriginalMonthListAnimation.ONSCREEN_FIRST
-                    - t * OriginalMonthListAnimation.ONSCREEN_FIRST
-                : OriginalMonthListAnimation.ONSCREEN_FIRST
-                    + t * (OriginalMonthListAnimation.OFFSCREEN_LAST
-                    - OriginalMonthListAnimation.ONSCREEN_FIRST);
-        float sceneDelta = OriginalMonthListAnimation.sampleY(sourceFrame)
-                - OriginalMonthListAnimation.keyframeY(
-                        OriginalMonthListAnimation.ONSCREEN_FIRST);
+        float sceneDelta = OriginalMonthListAnimation.transitionDelta(t, direction);
         float deltaY = sceneDelta * (current.getHeight() / (float) HEIGHT);
         int width = current.getWidth();
         int height = current.getHeight();
