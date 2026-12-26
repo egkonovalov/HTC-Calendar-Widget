@@ -107,6 +107,52 @@ public final class OriginalMonthSceneRenderer {
         return result;
     }
 
+    /**
+     * Render one frame of the original three-slot vertical month-list motion.
+     * @param current month currently on screen
+     * @param adjacent previous month for -1, next month for +1
+     * @param progress 0..1 from the on-screen marker to the off-screen marker
+     * @param direction -1 for previous month, +1 for next month
+     */
+    public Bitmap renderMonthListChangeFrame(Bitmap current, Bitmap adjacent,
+                                             float progress, int direction) {
+        if (current == null || adjacent == null) {
+            throw new IllegalArgumentException("Both month bitmaps are required");
+        }
+        if (current.getWidth() != adjacent.getWidth()
+                || current.getHeight() != adjacent.getHeight()) {
+            throw new IllegalArgumentException("Month bitmaps must have equal dimensions");
+        }
+        if (direction != -1 && direction != 1) {
+            throw new IllegalArgumentException("direction must be -1 or +1");
+        }
+        float t = Math.max(0f, Math.min(1f, progress));
+        // Higher list indices are below the current item. The selected month
+        // enters from the corresponding side as the current slot leaves.
+        float sourceFrame = direction > 0
+                ? OriginalMonthListAnimation.ONSCREEN_FIRST
+                    - t * OriginalMonthListAnimation.ONSCREEN_FIRST
+                : OriginalMonthListAnimation.ONSCREEN_FIRST
+                    + t * (OriginalMonthListAnimation.OFFSCREEN_LAST
+                    - OriginalMonthListAnimation.ONSCREEN_FIRST);
+        float sceneDelta = OriginalMonthListAnimation.sampleY(sourceFrame)
+                - OriginalMonthListAnimation.keyframeY(
+                        OriginalMonthListAnimation.ONSCREEN_FIRST);
+        float deltaY = sceneDelta * (current.getHeight() / (float) HEIGHT);
+        int width = current.getWidth();
+        int height = current.getHeight();
+        Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(frame);
+        canvas.save();
+        canvas.clipRect(0, 0, width, height);
+        float adjacentY = direction > 0 ? deltaY + height : deltaY - height;
+        Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(adjacent, 0f, adjacentY, framePaint);
+        canvas.drawBitmap(current, 0f, deltaY, framePaint);
+        canvas.restore();
+        return frame;
+    }
+
     private void drawCellSurface(Canvas canvas) {
         paint.setShader(new LinearGradient(0, 0, 0, HEIGHT,
                 new int[]{0xFF303030, 0xFF1A1A1A, 0xFF050505},
