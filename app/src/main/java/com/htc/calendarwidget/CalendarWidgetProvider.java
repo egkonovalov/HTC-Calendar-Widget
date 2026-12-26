@@ -215,9 +215,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 long millis = day.date.atStartOfDay(ZoneId.systemDefault())
                         .toInstant().toEpochMilli();
                 Intent openDay = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(hasCalendarTimeActivity
-                                ? CalendarDayUris.calendarTime(millis)
-                                : CalendarDayUris.dayEventsList(millis)));
+                        Uri.parse(CalendarDayUris.forDate(millis, hasCalendarTimeActivity)));
                 openDay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 PendingIntent dayIntent = PendingIntent.getActivity(
                         context, widgetId * 100 + day.index, openDay,
