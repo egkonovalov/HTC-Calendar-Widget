@@ -1,38 +1,44 @@
 # HTC Calendar Widget — Android 9–16 port
 
-Standalone Android widget project targeting Android 9–16, based on analysis of the original HTC Calendar package.
+A standalone Android widget port based on the original HTC Calendar / Sense package.
 
-## Compatibility target
-- Minimum Android: 9 (API 28).
-- Compile SDK / target SDK: 36 (Android 16).
-- Calendar data is read through the public Android Calendar Provider after the user grants calendar permission.
-- Release output is intentionally unsigned so the device owner can sign it.
+## Build and compatibility
 
-## Original HTC widget modes identified
-1. Month view — original provider `.MonthViewWidget`, 4×4.
-2. Agenda list — original provider `.AgendaListWidget`, 4×4.
-3. Compact agenda — original provider `.AgendaWidget`, 4×1.
+- Minimum Android: 9 (API 28); compile/target SDK: 36 (Android 16).
+- Release APK is built unsigned so the device owner can sign it.
+- Calendar data is read through Android's public Calendar Provider after calendar permission is granted.
+- CI builds the APK, runs JVM regression tests, and installs/launches the widget in Android emulator smoke tests.
 
-## Important status: original scene port is not complete
+## Three original widget modes
 
-The source APK uses HTC Rosie and HTC Fusion FX runtime components. Those classes are not part of modern Android. The current Android implementation is a compatibility scaffold using standard AppWidget and Calendar Provider APIs; it is **not yet a faithful port of the original HTC 3D scenes**.
+The original package exposes three widgets and all three providers are registered:
 
-The original scene payloads are proprietary `.m10` binaries. Their outer header has been inspected, but the scene graph, transforms, materials and embedded texture payloads have not yet been decoded. No generic layout should be described as the completed original widget.
+1. **Month view** — original provider MonthViewWidget, 4×4: portable 42-cell month renderer, original M10-derived geometry and date-control placement, HTC artwork for today/event markers and tear-off page, Russian weekday labels, month navigation and date-specific calendar intents.
+2. **Agenda list** — original provider AgendaListWidget, 4×4: reads upcoming events from Calendar Provider and groups them by day.
+3. **Compact agenda** — original provider AgendaWidget, 4×1: displays the next event.
 
-The original APK's SHA-256, package metadata, scene inventory and extraction procedure are recorded in:
-- [Original APK source intake](docs/ORIGINAL_APK_SOURCE_INTAKE.md)
-- [Original APK asset inventory](docs/original-apk-inventory.json)
-- [M10 decoder research](docs/M10_DECODER_RESEARCH.md)
+The agenda widgets are functional Android compatibility renderers; their current layouts are not yet pixel-identical reproductions of the original Fusion scenes.
 
-The source binary itself must be present locally as `htccalendarwidgets3d.apk` before running:
-```bash
-python3 tools/extract_original_htc_assets.py htccalendarwidgets3d.apk
-```
-This copies the original PNG assets and M10/R10 scene files byte-for-byte into the working tree. It does not decode M10.
+## Original HTC scene research and implementation status
 
-## CI build
+The original M10 scene containers, control hierarchy, month-grid geometry, image references, and sampled transform keyframes have been decoded and checked against the original DEX behavior. The month widget uses those recovered 7×6 coordinates and the original three-month navigation model. Date clicks preserve the selected local date when opening the Calendar app.
 
-GitHub Actions runs JVM regression tests and builds:
-`app/build/outputs/apk/release/app-release-unsigned.apk`
+The proprietary HTC Rosie/Fusion runtime is not part of Android 9–16. Its native libraries depend on old private Android interfaces, so the project uses a portable RemoteViews/bitmap host rather than claiming to run the original Fusion engine.
 
-The artifact is named `HTC-Calendar-Widget-Android-9-16-unsigned`. A successful CI build confirms that the current scaffold compiles; it does **not** mean the original HTC scene engine has been ported.
+**Remaining fidelity work:** several M10-referenced textures are supplied by HTC framework/Rosie packages rather than the calendar APK and are still unresolved; the month renderer recreates some panel/divider surfaces. The exact original per-day flip interaction is not fully reproduced. The month widget has a working portable month-slide animation based on recovered list-item position samples, but that is not a complete Fusion timeline implementation.
+
+## Source records
+
+- Original APK source intake: docs/ORIGINAL_APK_SOURCE_INTAKE.md
+- Original APK asset inventory: docs/original-apk-inventory.json
+- M10 decoder research: docs/M10_DECODER_RESEARCH.md
+- CI artifacts include decoded scene hierarchy, transforms/keyframes, original visual previews, DEX traces, and resource cross-check reports.
+
+## CI output
+
+GitHub Actions builds the unsigned release APK at:
+app/build/outputs/apk/release/app-release-unsigned.apk
+
+Artifact name: HTC-Calendar-Widget-Android-9-16-unsigned.
+
+A successful emulator smoke test confirms install/launch/render on that API level; it does not replace visual and interaction testing on the target RugOne Xever 7.
