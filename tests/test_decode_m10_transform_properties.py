@@ -14,6 +14,9 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(property_id("StringID"), 0x08050c89)
         self.assertEqual(property_id("Color"), 0x0cfa2224)
         self.assertEqual(decode_value("String", b""), "")
+        keyframe_bytes = bytes.fromhex("010203040506")
+        self.assertEqual(decode_value("Keyframes", keyframe_bytes),
+                         {"raw_hex": "010203040506", "size": 6})
         self.assertEqual(decode_value("StringID", struct.pack("<i", 24)), 24)
         self.assertEqual(decode_value("Color", struct.pack("<4f", 0.5, 0.5, 0.5, 1.0)),
                          [0.5, 0.5, 0.5, 1.0])
