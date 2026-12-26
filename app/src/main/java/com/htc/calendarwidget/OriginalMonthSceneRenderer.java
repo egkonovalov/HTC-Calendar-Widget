@@ -228,9 +228,12 @@ public final class OriginalMonthSceneRenderer {
                                 HtcLunarSymbols lunarSymbols,
                                 boolean showLunar,
                                 OriginalM10SceneModel m10Model) {
-        Bitmap todayPlate = decode(context, R.drawable.htc_calendar_today);
-        Bitmap eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
-        Bitmap eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
+        Bitmap todayPlate = decodeNamed(context, "htc_new_desire_s3cal_today");
+        if (todayPlate == null) todayPlate = decode(context, R.drawable.htc_calendar_today);
+        Bitmap eventGreen = decodeNamed(context, "htc_new_desire_s3cal_ind_green");
+        if (eventGreen == null) eventGreen = decode(context, R.drawable.htc_calendar_green_indicator);
+        Bitmap eventGrey = decodeNamed(context, "htc_new_desire_s3cal_ind_grey");
+        if (eventGrey == null) eventGrey = decode(context, R.drawable.htc_calendar_grey_indicator);
 
         paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
