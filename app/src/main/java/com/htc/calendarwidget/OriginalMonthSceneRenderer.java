@@ -62,34 +62,57 @@ public final class OriginalMonthSceneRenderer {
      * unrelated launcher icon from the original package.
      */
     public Bitmap renderTearoffIcon(Context context, String monthLabel, int dayOfMonth) {
-        Bitmap source = decode(context, R.drawable.htc_flip_calendar);
-        if (source == null) return null;
+        // New Desire Launcher contains the original HTC tear-off page artwork
+        // without a sample date. Print the live month/day directly on that page.
+        Bitmap source = decode(context, R.drawable.htc_new_desire_cal_icon);
+        if (source != null) {
+            final int size = 84;
+            Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(result);
+            Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(source, null, new RectF(0f, 0f, size, size), pagePaint);
 
-        // The source icon is the original HTC page artwork, including its folded
-        // lower-right corner. Repaint only the printed sample date; never cover
-        // the folded corner as the previous prototype did.
+            // The paper itself is already angled in the HTC source artwork.
+            // Match that angle for the printed month and date.
+            canvas.save();
+            canvas.rotate(14f, 42f, 42f);
+            Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setColor(Color.WHITE);
+            textPaint.setTextSize(7.5f);
+            textPaint.setShadowLayer(0.8f, 0.3f, 0.5f, 0x99000000);
+            canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                    42f, 27f, textPaint);
+            textPaint.clearShadowLayer();
+            textPaint.setColor(0xFF101820);
+            textPaint.setTextSize(dayOfMonth >= 10 ? 23f : 25f);
+            textPaint.setShadowLayer(0.5f, 0.2f, 0.3f, 0x55000000);
+            canvas.drawText(Integer.toString(dayOfMonth), 40f, 60f, textPaint);
+            canvas.restore();
+            return result;
+        }
+
+        // Compatibility fallback for builds where the extracted source art is absent.
+        Bitmap fallback = decode(context, R.drawable.htc_flip_calendar);
+        if (fallback == null) return null;
         final int size = 84;
         Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(result);
         canvas.translate(6f, 6f);
         canvas.rotate(14f, 36f, 36f);
-
         Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         pagePaint.setShadowLayer(3.5f, 1.5f, 2.5f, 0x99000000);
-        canvas.drawBitmap(source, 0f, 0f, pagePaint);
+        canvas.drawBitmap(fallback, 0f, 0f, pagePaint);
         pagePaint.clearShadowLayer();
-
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(Color.WHITE);
         textPaint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(new RectF(11.5f, 33.5f, 53.5f, 64f),
-                1.8f, 1.8f, textPaint);
+        canvas.drawRoundRect(new RectF(11.5f, 33.5f, 53.5f, 64f), 1.8f, 1.8f, textPaint);
         textPaint.setStyle(Paint.Style.STROKE);
         textPaint.setStrokeWidth(0.65f);
         textPaint.setColor(0xFF85898D);
-        canvas.drawRoundRect(new RectF(11.5f, 33.5f, 53.5f, 64f),
-                1.8f, 1.8f, textPaint);
-
+        canvas.drawRoundRect(new RectF(11.5f, 33.5f, 53.5f, 64f), 1.8f, 1.8f, textPaint);
         textPaint.setStyle(Paint.Style.FILL);
         textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
@@ -99,9 +122,7 @@ public final class OriginalMonthSceneRenderer {
         textPaint.setColor(0xFF101820);
         textPaint.setTextSize(dayOfMonth >= 10 ? 27f : 30f);
         canvas.drawText(Integer.toString(dayOfMonth), 32f, 59f, textPaint);
-
-        // Restore the untouched original page curl above the newly drawn date.
-        canvas.drawBitmap(source, new Rect(48, 40, 72, 72),
+        canvas.drawBitmap(fallback, new Rect(48, 40, 72, 72),
                 new RectF(48f, 40f, 72f, 72f),
                 new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
         return result;
