@@ -16,6 +16,7 @@ jobs:
     steps:
       - name: Download New Desire Launcher APK from release
         run: |
+          set -euo pipefail
           curl -fL --retry 3 \
             "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
             -o new-desire-launcher.apk
@@ -24,21 +25,41 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y apktool
-      - name: Decode APK and collect HTC calendar resources
+      - name: Decode APK and collect HTC calendar source resources
         run: |
+          set -euo pipefail
           apktool d -f new-desire-launcher.apk -o decoded
-          mkdir -p extracted
-          find decoded/res -type f | grep -Ei 'calendar|agenda|tear|flip|widget|header|panel|navbar|divider|day_focus|day_press|indicator' | while read f; do
-            mkdir -p "extracted/$(dirname "$f")"
-            cp "$f" "extracted/$f"
-          done
-          if [ -d decoded/assets ]; then
-            find decoded/assets -type f | grep -Ei 'calendar|agenda|tear|flip|widget|header|panel|navbar|divider' | while read f; do
-              mkdir -p "extracted/$(dirname "$f")"
-              cp "$f" "extracted/$f"
-            done
-          fi
+          mkdir -p extracted/res extracted/assets
+          cp decoded/AndroidManifest.xml extracted/ 2>/dev/null || true
           cp decoded/apktool.yml extracted/ 2>/dev/null || true
+
+          # Exact launcher calendar widget previews and calendar-specific textures.
+          find decoded/res/drawable-nodpi -maxdepth 1 -type f \
+            | grep -Ei '/(cal_|s3wp_htccalendarwidgets3d_|wp_preview_calendar)' \
+            | while read -r f; do
+                mkdir -p "extracted/$(dirname "$f")"
+                cp "$f" "extracted/$f"
+              done
+
+          # Preserve the decoded layout and resource declarations so widget preview
+          # names can be traced to their owning launcher resources and classes.
+          for d in decoded/res/layout decoded/res/layout-land decoded/res/xml decoded/res/values; do
+            if [ -d "$d" ]; then
+              mkdir -p "extracted/$(dirname "$d")"
+              cp -a "$d" "extracted/$(dirname "$d")/"
+            fi
+          done
+
+          # Keep calendar-related assets outside res as well.
+          if [ -d decoded/assets ]; then
+            find decoded/assets -type f \
+              | grep -Ei 'calendar|agenda|tear|flip|widget|mode10|m10' \
+              | while read -r f; do
+                  mkdir -p "extracted/$(dirname "$f")"
+                  cp "$f" "extracted/$f"
+                done
+          fi
+
           find extracted -type f | sort > extracted/FILELIST.txt
           test "$(find extracted -type f | wc -l)" -gt 1
       - name: Upload extracted resources
