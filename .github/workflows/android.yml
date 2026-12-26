@@ -35,7 +35,7 @@ jobs:
       - name: Download original New Desire calendar artwork
         uses: actions/download-artifact@v4
         with:
-          name: new-desire-original-htc-resources
+          name: new-desire-complete-decoded-resources
           path: build/new-desire-assets
           repository: ${{ github.repository }}
           run-id: ${{ steps.new-desire-run.outputs.run_id }}
@@ -43,8 +43,22 @@ jobs:
       - name: Install exact New Desire tear-off artwork
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
-          cp build/new-desire-assets/decoded/res/drawable-nodpi/cal_icon.png app/src/main/res/drawable-nodpi/htc_new_desire_cal_icon.png
-          cp build/new-desire-assets/decoded/res/drawable-nodpi/cal_next.png app/src/main/res/drawable-nodpi/htc_new_desire_cal_next.png
+          src=build/new-desire-assets/res/drawable-nodpi
+          dst=app/src/main/res/drawable-nodpi
+          mkdir -p "$dst"
+          # Original HTC Calendar widget artwork: page, header, panels, grid,
+          # event markers, navigation and the compact 4x1 agenda header.
+          cp "$src/cal_icon.png" "$dst/htc_new_desire_cal_icon.png"
+          cp "$src/cal_next.png" "$dst/htc_new_desire_cal_next.png"
+          for name in s3cal_icon s3cal_top s3cal_panel s3cal4_base s3cal_footer s3cal_hline s3cal_today s3cal_ind_green s3cal_ind_grey s3cal_vline_77 s3cal_vline_150 s3cal_vline_223 s3cal_vline_296 s3cal_vline_368 s3cal_vline_440 cal_header cal_header_sk_graphite cal_header_sk_steel cal_header_sk_matte cal_header_sk_aluminum cal_header_sk_concrete cal_sub_header cal_footer cal_today cal_indicator_today cal_indicator_gray cal_list cal_divider cp_btn_today; do
+            [ ! -f "$src/$name.png" ] || cp "$src/$name.png" "$dst/htc_new_desire_$name.png"
+          done
+          cp "$src/s3wp_htccalendarwidgets3d_monthview.png" "$dst/htc_new_desire_monthview_reference.png"
+          cp "$src/s3wp_htccalendarwidgets3d_agendalist.png" "$dst/htc_new_desire_agendalist_reference.png"
+          cp "$src/s3wp_htccalendarwidgets3d_agendaview.png" "$dst/htc_new_desire_agendaview_reference.png"
+          cp "$src/wp_preview_calendar_monthview_full.png" "$dst/htc_new_desire_monthview_preview.png"
+          cp "$src/wp_preview_calendar_agenda_full.png" "$dst/htc_new_desire_agenda_preview.png"
+          cp "$src/wp_preview_calendar_quarter.jpg" "$dst/htc_new_desire_agenda_compact_preview.jpg"
       - name: Install Android resource-table tools
         run: sudo apt-get update && sudo apt-get install -y aapt
       - name: Dump original HTC resource table without framework decoding
