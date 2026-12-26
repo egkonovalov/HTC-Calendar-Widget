@@ -63,14 +63,20 @@ def decode_animated_property(name: str, raw_hex: str):
     frames = []
     for i in range(count):
         item = payload[i * stride:(i + 1) * stride]
-        frame, auxiliary = struct.unpack_from("<ii", item)
+        frame, span_frames = struct.unpack_from("<ii", item)
         values = struct.unpack_from("<" + "f" * components, item, 8)
         if not all(math.isfinite(x) for x in values):
             raise ValueError("non-finite keyframe value")
-        frames.append({"frame": frame, "auxiliary_word": auxiliary,
+        frames.append({"frame": frame, "span_frames": span_frames,
                        "value": list(values)})
     if [x["frame"] for x in frames] != sorted(x["frame"] for x in frames):
         raise ValueError("keyframe frames are not monotonic")
+    for current, following in zip(frames, frames[1:]):
+        if current["frame"] + current["span_frames"] != following["frame"]:
+            raise ValueError("keyframe span does not reach the next keyframe")
+    terminal_frame = frames[-1]["frame"] + frames[-1]["span_frames"]
+    if terminal_frame != 500:
+        raise ValueError(f"final keyframe span ends at {terminal_frame}, expected 500")
     return {
         "wrapper_type_id": records[0][1].hex(),
         "wrapper_auxiliary": struct.unpack("<I", records[1][1])[0],
@@ -78,7 +84,7 @@ def decode_animated_property(name: str, raw_hex: str):
         "keyframe_count": count,
         "record_stride": stride,
         "value_components": components,
-        "keyframes": frames,
+        "terminal_frame": terminal_frame,\n        "keyframes": frames,
     }
 
 def inspect(path: Path):
@@ -117,8 +123,9 @@ def main():
     lines = [
         "# Original HTC M10 animated transform properties", "",
         "Decoded keyframe records embedded in animated transform properties. "
-        "The second 32-bit word is retained as auxiliary metadata; it is not "
-        "labelled as an interpolation enum without native-code confirmation.", ""
+        "The second 32-bit word is interpreted as the span in frames. Every "
+        "non-final span reaches the next keyframe, and the final span reaches "
+        "frame 500, matching TimelineDuration=500.", ""
     ]
     for scene in results:
         lines += [f'## {scene["scene"]}', "",
@@ -130,7 +137,7 @@ def main():
                 f'- Native class: {item["native_class"]}; node: {item["node_offset"]}',
                 f'- Keyframes: {item["keyframe_count"]}; stride: {item["record_stride"]} bytes; '
                 f'value components: {item["value_components"]}',
-                f'- Auxiliary words: {sorted(set(k["auxiliary_word"] for k in keys))}',
+                f'- Keyframe spans (frames): {sorted(set(k["span_frames"] for k in keys))}; terminal frame: {item["terminal_frame"]}',
                 f'- Frame range: {keys[0]["frame"]}–{keys[-1]["frame"]}',
                 f'- First value: {keys[0]["value"]}',
                 f'- Last value: {keys[-1]["value"]}', ""
