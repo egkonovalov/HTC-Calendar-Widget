@@ -39,9 +39,9 @@ final class AgendaWidgetRenderer {
     private static void updateList(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
         views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
-        views.setTextViewText(R.id.agenda_title, "Agenda");
+        views.setTextViewText(R.id.agenda_title, "Календарь");
         views.setTextViewText(R.id.agenda_subtitle,
-                new SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(new Date()));
+                new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("ru", "RU")).format(new Date()));
         views.removeAllViews(R.id.agenda_items);
 
         if (!hasCalendarPermission(context)) {
@@ -120,7 +120,7 @@ final class AgendaWidgetRenderer {
 
     private static void addDayHeader(Context context, RemoteViews parent, LocalDate date) {
         RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.agenda_day_header);
-        Locale locale = Locale.getDefault();
+        Locale locale = new Locale("ru", "RU");
         Date value = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
         header.setTextViewText(R.id.agenda_day_week,
                 new SimpleDateFormat("EEEE", locale).format(value));
@@ -205,7 +205,7 @@ final class AgendaWidgetRenderer {
         if (days == 1) return "Завтра:";
         if (days == -1) return "Вчера:";
         Date value = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
-        return new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(value) + ":";
+        return new SimpleDateFormat("EEEE, d MMMM", new Locale("ru", "RU")).format(value) + ":";
     }
 
     private static final class Event {
