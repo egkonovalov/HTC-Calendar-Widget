@@ -1,0 +1,50 @@
+name: Extract New Desire Launcher HTC assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/extract-new-desire-assets.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download New Desire Launcher APK from release
+        run: |
+          curl -fL --retry 3 \
+            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
+            -o new-desire-launcher.apk
+          sha256sum new-desire-launcher.apk
+      - name: Install apktool
+        run: |
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/latest/download/apktool.jar -o apktool.jar
+          printf '#!/bin/sh\nexec java -jar "$GITHUB_WORKSPACE/apktool.jar" "$@"\n' > apktool
+          chmod +x apktool
+      - name: Decode APK and collect HTC calendar resources
+        run: |
+          ./apktool d -f new-desire-launcher.apk -o decoded
+          mkdir -p extracted
+          find decoded/res -type f | grep -Ei 'calendar|agenda|tear|flip|widget|header|panel|navbar|divider|day_focus|day_press|indicator' | while read f; do
+            mkdir -p "extracted/$(dirname "$f")"
+            cp "$f" "extracted/$f"
+          done
+          if [ -d decoded/assets ]; then
+            find decoded/assets -type f | grep -Ei 'calendar|agenda|tear|flip|widget|header|panel|navbar|divider' | while read f; do
+              mkdir -p "extracted/$(dirname "$f")"
+              cp "$f" "extracted/$f"
+            done
+          fi
+          cp decoded/apktool.yml extracted/ 2>/dev/null || true
+          find extracted -type f | sort > extracted/FILELIST.txt
+          test "$(find extracted -type f | wc -l)" -gt 1
+      - name: Upload extracted resources
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-original-htc-resources
+          path: extracted/
+          retention-days: 30
