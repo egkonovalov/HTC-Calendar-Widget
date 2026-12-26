@@ -11,6 +11,10 @@ on:
       - fix/tearoff-header-sizing
   workflow_dispatch:
 
+permissions:
+  actions: read
+  contents: read
+
 concurrency:
   group: htc-calendar-${{ github.ref }}
   cancel-in-progress: true
