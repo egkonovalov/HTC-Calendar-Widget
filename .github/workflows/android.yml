@@ -131,6 +131,16 @@ jobs:
             docs/M10_KEYFRAME_PAYLOADS.md
             docs/M10_KEYFRAME_PAYLOADS.json
           if-no-files-found: error
+      - name: Inventory nested M10 animation properties
+        run: python3 tools/analyze_m10_nested_animation_properties.py app/src/main/assets/original-scenes --report docs/M10_NESTED_ANIMATION_PROPERTIES.md --json docs/M10_NESTED_ANIMATION_PROPERTIES.json
+      - name: Upload nested M10 animation property inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-Calendar-nested-M10-animation-properties
+          path: |
+            docs/M10_NESTED_ANIMATION_PROPERTIES.md
+            docs/M10_NESTED_ANIMATION_PROPERTIES.json
+          if-no-files-found: error
       - name: Export normalized original HTC month scene model
         run: |
           python3 tools/export_m10_android_scene_model.py docs/M10_TRANSFORM_PROPERTIES.json
