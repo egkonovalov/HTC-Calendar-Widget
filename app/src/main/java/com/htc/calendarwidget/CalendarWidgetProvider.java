@@ -40,8 +40,8 @@ import java.text.DateFormatSymbols;
  * Original raster artwork is extracted byte-for-byte from the source APK by CI.
  */
 public class CalendarWidgetProvider extends AppWidgetProvider {
-    private static final String ACT_PREV = "com.htc.calendarwidget.PREV";
-    private static final String ACT_NEXT = "com.htc.calendarwidget.NEXT";
+    static final String ACT_PREV = "com.htc.calendarwidget.PREV";
+    static final String ACT_NEXT = "com.htc.calendarwidget.NEXT";
     private static final String PREFS = "calendar";
     private static final long EVENT_CACHE_TTL_MS = 15L * 60L * 1000L;
     private static final ExecutorService EVENT_EXECUTOR =
@@ -70,20 +70,27 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    /** Maps the actual RemoteViews broadcast actions to month offsets. */
+    static int directionForAction(String action) {
+        if (ACT_NEXT.equals(action)) return 1;
+        if (ACT_PREV.equals(action)) return -1;
+        return 0;
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String action = intent.getAction();
-        if (ACT_PREV.equals(action) || ACT_NEXT.equals(action)) {
+        int direction = directionForAction(action);
+        if (direction != 0) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID
                     && ACTIVE_MONTH_ANIMATIONS.add(id)) {
                 android.content.BroadcastReceiver.PendingResult pending = goAsync();
                 Context app = context.getApplicationContext();
-                int delta = ACT_NEXT.equals(action) ? 1 : -1;
                 MONTH_ANIMATION_EXECUTOR.execute(
-                        () -> animateMonthChange(app, id, delta, pending));
+                        () -> animateMonthChange(app, id, direction, pending));
             }
             return;
         }
@@ -198,7 +205,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         // The original widget loads lunar tables only when the system lunar
         // calendar option is enabled. Keep that gate here as well: parsing both
         // JSON tables on every ordinary widget refresh is wasted work and can
-        // delay RemoteViews construction on slower Android/OEM devices.
+        // delay RemoteViews construction on slower Android/OEM builds.
         for (int rowIndex = 0; rowIndex < OriginalMonthGrid.ROWS; rowIndex++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_row);
             for (int column = 0; column < OriginalMonthGrid.COLUMNS; column++) {
