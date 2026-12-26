@@ -84,7 +84,8 @@ def decode_animated_property(name: str, raw_hex: str):
         "keyframe_count": count,
         "record_stride": stride,
         "value_components": components,
-        "terminal_frame": terminal_frame,\n        "keyframes": frames,
+        "terminal_frame": terminal_frame,
+        "keyframes": frames,
     }
 
 def inspect(path: Path):
