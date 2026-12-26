@@ -152,3 +152,32 @@ equivalent to the original Fusion widget. A faithful port still needs either:
 
 Do not label a bitmap renderer as a complete original Fusion port. Do not infer
 event semantics from numeric event IDs beyond the DEX branches documented above.
+
+
+## 8. Recovered month-list item motion
+
+A later decode of the animated transform payload in
+`Calendar_4x4_ListItem.m10` found a real `Position` track owned by
+`ListItemAnimations_month`, beneath `TBListItem_Calendar_month`. The
+42 date-cell controls are children of this animated group.
+
+The parent list-item markers are:
+
+- `offscreen_first` at frame 0
+- `onscreen_first` at frame 10
+- `offscreen_last` at frame 20
+
+The decoded Y samples move from -377.5 through 247.5 to 871.5; X remains
+227.5 and Z remains 0. The final sample holds through frame 500. These are
+dense source keyframes, not a curve estimated from a screenshot.
+
+The Android port now uses this original track to animate month navigation as
+a vertical three-slot list transition. Higher selected indices enter from
+below; lower selected indices enter from above. The frame cadence is a
+compatibility choice for RemoteViews, not a claim about Fusion's original
+refresh rate.
+
+This recovers the month list-item movement. It does not establish a 3D paper
+curl: the original month widget's navigation is a virtualized list, and the
+date button's `up_to_down` / `down_to_up` markers remain separate press and
+release states.
