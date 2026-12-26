@@ -24,9 +24,9 @@ RELATED_TOKENS = (
 )
 RESTORE_RELATED_TEXTURES = {
     ("com.htc.resources.apk", "res/drawable-hdpi/common_main_panel_navbar.9.png"):
-        "htc_sense_common_main_panel_navbar.9.png",
+        "htc_sense_common_main_panel_navbar.png",
     ("com.htc.resources.apk", "res/drawable-hdpi/common_panel_navbar_button_rest.9.png"):
-        "htc_sense_common_panel_navbar_button_rest.9.png",
+        "htc_sense_common_panel_navbar_button_rest.png",
 }
 
 RESTORE_EXACT_TEXTURES = {
