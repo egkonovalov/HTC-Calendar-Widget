@@ -45,6 +45,8 @@ TARGETS = [
     "_ZN6fusion6mode106Camera18RegisterPropertiesEv",
     "_ZN6fusion6mode105Light18RegisterPropertiesEv",
     "_ZN6fusion6mode104Mask18RegisterPropertiesEv",
+    "_ZN6fusion6mode1011Interpolate11GetFunctionENS1_8FunctionE",
+    "_ZN6fusion6mode1011Interpolate5TweenENS_9RealFloatES2_S2_S2_NS1_8FunctionE",
     "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
     "_ZN6fusion6mode1012PropertyList8RegisterEjPNS0_8PropertyE",
     "_ZN6fusion6mode1012PropertyList11GetPropertyEj",
