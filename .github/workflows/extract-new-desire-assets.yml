@@ -26,7 +26,7 @@ jobs:
           sudo apt-get install -y apktool
       - name: Decode APK and collect HTC calendar resources
         run: |
-          ./apktool d -f new-desire-launcher.apk -o decoded
+          apktool d -f new-desire-launcher.apk -o decoded
           mkdir -p extracted
           find decoded/res -type f | grep -Ei 'calendar|agenda|tear|flip|widget|header|panel|navbar|divider|day_focus|day_press|indicator' | while read f; do
             mkdir -p "extracted/$(dirname "$f")"
