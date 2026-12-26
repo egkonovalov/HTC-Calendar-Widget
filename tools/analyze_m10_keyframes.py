@@ -55,7 +55,7 @@ def main():
                 f'- Node: {item["node_offset"]}', f'- Bytes: {item["size"]}',
                 f'- Raw hex: {item["hex"]}', f'- Aligned float32 candidates: {item["float32_aligned_candidates"]}', ""]
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text("\\n".join(lines), encoding="utf-8")
+    args.report.write_text("\n".join(lines), encoding="utf-8")
     print(f'scenes={len(results)} keyframe_payloads={sum(x["keyframe_payload_count"] for x in results)}')
     print(f'wrote {args.report} and {args.json}')
 
