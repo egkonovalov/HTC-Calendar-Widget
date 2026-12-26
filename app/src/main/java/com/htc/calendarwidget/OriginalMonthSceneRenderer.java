@@ -51,7 +51,7 @@ public final class OriginalMonthSceneRenderer {
         drawCellSurface(context, canvas);
         boolean showLunar = HtcLunarCalendarSettings.shouldShow(context);
         drawDateLayers(context, canvas, cells, lunarCalendar, lunarSymbols, showLunar, m10Model);
-        drawSceneDividers(canvas);
+        drawSceneDividers(context, canvas);
         return bitmap;
     }
 
@@ -306,8 +306,19 @@ public final class OriginalMonthSceneRenderer {
         paint.clearShadowLayer();
     }
 
-    private void drawSceneDividers(Canvas canvas) {
+    private void drawSceneDividers(Context context, Canvas canvas) {
         paint.setShader(null);
+        if (decodeNamed(context, "htc_new_desire_s3cal_panel") != null) {
+            // Original HTC panel already carries the surface treatment and
+            // separator artwork. Only retain the thin outer metal keyline.
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1f);
+            paint.setColor(0xFF777777);
+            canvas.drawRoundRect(new RectF(0.8f, 0.8f, WIDTH - 0.8f, HEIGHT - 0.8f),
+                    4f, 4f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            return;
+        }
         paint.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT);
         paint.setStrokeWidth(1f);
         paint.setColor(0x665F5F5F);
