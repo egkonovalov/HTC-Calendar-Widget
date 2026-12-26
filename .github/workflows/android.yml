@@ -8,6 +8,7 @@ on:
       - reference/gray-event-corners
       - feature/htc-calendar-android-9-16-port
       - feature/true-htc-original-port
+      - fix/tearoff-header-sizing
   workflow_dispatch:
 
 concurrency:
