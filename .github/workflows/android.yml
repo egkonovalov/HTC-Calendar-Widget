@@ -20,6 +20,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Locate latest successful New Desire Launcher extraction
+        id: new-desire-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/extract-new-desire-assets.yml/runs?branch=${GITHUB_REF_NAME}&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          test -n "$run_id" && test "$run_id" != "null"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - name: Download original New Desire calendar artwork
+        uses: actions/download-artifact@v4
+        with:
+          name: new-desire-original-htc-resources
+          path: build/new-desire-assets
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.new-desire-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install exact New Desire tear-off artwork
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp build/new-desire-assets/decoded/res/drawable-nodpi/cal_icon.png app/src/main/res/drawable-nodpi/htc_new_desire_cal_icon.png
       - name: Install Android resource-table tools
         run: sudo apt-get update && sudo apt-get install -y aapt
       - name: Dump original HTC resource table without framework decoding
