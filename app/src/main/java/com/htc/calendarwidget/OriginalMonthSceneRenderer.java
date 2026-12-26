@@ -146,10 +146,25 @@ public final class OriginalMonthSceneRenderer {
     }
 
     private void drawCellSurface(Canvas canvas) {
-        paint.setShader(new LinearGradient(0, 0, 0, HEIGHT,
-                new int[]{0xFF303030, 0xFF1A1A1A, 0xFF050505},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, WIDTH, HEIGHT, paint);
+        // The HTC preview uses an individually shaded surface in every date
+        // cell, not one continuous gradient across the complete month grid.
+        // Keep the original 7x6 M10 pitch and shade each cell independently.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(null);
+        for (int row = 0; row < OriginalMonthSceneGeometry.ROWS; row++) {
+            for (int col = 0; col < OriginalMonthSceneGeometry.COLUMNS; col++) {
+                float left = col * OriginalMonthSceneGeometry.COLUMN_PITCH;
+                float top = row * OriginalMonthSceneGeometry.ROW_PITCH;
+                float right = Math.min(WIDTH, left + OriginalMonthSceneGeometry.COLUMN_PITCH);
+                float bottom = Math.min(HEIGHT, top + OriginalMonthSceneGeometry.ROW_PITCH);
+                int lift = (row == 0 ? 5 : 0) + ((col & 1) == 0 ? 1 : 0);
+                paint.setShader(new LinearGradient(left, top, left, bottom,
+                        new int[]{0xFF303030 + (lift << 16) + (lift << 8) + lift,
+                                  0xFF1B1B1B, 0xFF080808},
+                        new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRect(left, top, right, bottom, paint);
+            }
+        }
         paint.setShader(null);
     }
 
@@ -253,7 +268,7 @@ public final class OriginalMonthSceneRenderer {
             if (row == OriginalMonthSceneGeometry.ROWS) y = HEIGHT - 0.5f;
             canvas.drawLine(0, y, WIDTH, y, paint);
         }
-        paint.setColor(0xFF090909);
+        paint.setColor(0xFF080808);
         paint.setStrokeWidth(1f);
         for (int col = 1; col < OriginalMonthSceneGeometry.COLUMNS; col++) {
             float x = col * OriginalMonthSceneGeometry.COLUMN_PITCH;
@@ -263,6 +278,18 @@ public final class OriginalMonthSceneRenderer {
             float y = row * OriginalMonthSceneGeometry.ROW_PITCH;
             canvas.drawLine(0, y + 1f, WIDTH, y + 1f, paint);
         }
+        // The source preview has a narrow metallic outer lip and a dark inner
+        // keyline around the complete grid, matching the Sense panel edge.
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1f);
+        paint.setColor(0xFF777777);
+        canvas.drawRoundRect(new RectF(0.8f, 0.8f, WIDTH - 0.8f, HEIGHT - 0.8f),
+                10f, 10f, paint);
+        paint.setStrokeWidth(1f);
+        paint.setColor(0xFF050505);
+        canvas.drawRoundRect(new RectF(2f, 2f, WIDTH - 2f, HEIGHT - 2f),
+                8.5f, 8.5f, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     private static Bitmap decode(Context context, int resource) {
