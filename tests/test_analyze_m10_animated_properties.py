@@ -11,7 +11,7 @@ def record(tag, payload):
 class AnimatedPropertyTests(unittest.TestCase):
     def test_decodes_vector3_keyframes(self):
         payload = (
-            struct.pack("<ii3f", 0, 1, 10.0, 20.0, 0.0) +
+            struct.pack("<ii3f", 0, 10, 10.0, 20.0, 0.0) +
             struct.pack("<ii3f", 10, 490, 10.0, 20.0, 60.0)
         )
         raw = b"".join([
