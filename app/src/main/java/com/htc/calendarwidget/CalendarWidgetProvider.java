@@ -247,14 +247,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             manager.updateAppWidget(widgetId,
                     buildRemoteViews(context, widgetId, targetOffset, firstFrame));
 
-            for (int frame = 1; frame <= 10; frame++) {
+            for (int frame = 1; frame <= OriginalMonthListAnimation.OFFSCREEN_LAST; frame++) {
                 Bitmap bitmap = renderer.renderMonthListChangeFrame(
-                        current, adjacent, frame / 10f, direction);
+                        current, adjacent, frame / (float) OriginalMonthListAnimation.OFFSCREEN_LAST, direction);
                 RemoteViews partial = new RemoteViews(
                         context.getPackageName(), R.layout.widget_placeholder);
                 partial.setImageViewBitmap(R.id.calendar_scene_bitmap, bitmap);
                 manager.partiallyUpdateAppWidget(widgetId, partial);
-                if (frame < 10) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
+                if (frame < OriginalMonthListAnimation.OFFSCREEN_LAST) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
             }
             OriginalMonthWindow targetWindow = OriginalMonthWindow.atOffset(
                     Calendar.getInstance(), targetOffset);
