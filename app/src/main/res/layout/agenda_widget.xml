@@ -30,7 +30,7 @@
                 android:paddingStart="7dp"
                 android:text="Календарь"
                 android:textColor="#FFF0F2F4"
-                android:textSize="20sp"
+                android:textSize="24sp"
                 android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:singleLine="true" />
