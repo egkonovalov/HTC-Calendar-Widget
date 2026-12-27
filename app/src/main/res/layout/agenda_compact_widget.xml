@@ -17,7 +17,7 @@
             android:padding="2dp"
             android:scaleType="fitCenter"
             android:contentDescription="HTC calendar" />
-        <View
+        <ImageView
             android:id="@+id/compact_color_bar"
             android:layout_width="3dp"
             android:layout_height="match_parent"
