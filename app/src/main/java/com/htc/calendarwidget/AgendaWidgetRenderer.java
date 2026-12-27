@@ -233,7 +233,6 @@ final class AgendaWidgetRenderer {
                 int endDayIndex = cursor.getColumnIndex(CalendarContract.Instances.END_DAY);
                 ZoneId zone = ZoneId.systemDefault();
                 long todayJulianDay = LocalDate.now(zone).toEpochDay() + 2440588L;
-                long todayUtcJulianDay = LocalDate.now(ZoneOffset.UTC).toEpochDay() + 2440588L;
                 while (cursor.moveToNext() && result.size() < limit) {
                     long startMillis = beginIndex >= 0 ? cursor.getLong(beginIndex) : begin;
                     long endMillis = endIndex >= 0 ? cursor.getLong(endIndex) : startMillis;
@@ -253,8 +252,7 @@ final class AgendaWidgetRenderer {
                     if (allDay) {
                         time = "Весь день";
                     } else if ((endMillis - startMillis) / 86400000L > 0L
-                            && !((allDay ? todayUtcJulianDay : todayJulianDay) >= startDay
-                                    && (allDay ? todayUtcJulianDay : todayJulianDay) <= endDay)) {
+                            && !(todayJulianDay >= startDay && todayJulianDay <= endDay)) {
                         // Match the original agenda's date-range branch for multi-day events.
                         int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME;
                         flags |= android.text.format.DateFormat.is24HourFormat(context)
