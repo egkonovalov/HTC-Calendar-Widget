@@ -232,7 +232,8 @@ final class AgendaWidgetRenderer {
                     long endDay = endDayIndex >= 0 ? cursor.getLong(endDayIndex) : startDay;
                     if (title == null || title.trim().isEmpty()) title = "Событие";
 
-                    LocalDate date = Instant.ofEpochMilli(startMillis)\n                            .atZone(allDay ? ZoneOffset.UTC : zone).toLocalDate();
+                    LocalDate date = Instant.ofEpochMilli(startMillis)
+                            .atZone(allDay ? ZoneOffset.UTC : zone).toLocalDate();
                     String time;
                     if (allDay) {
                         time = "Весь день";
