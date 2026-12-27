@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
+import android.provider.Settings;
 import android.text.format.DateUtils;
 import android.widget.RemoteViews;
 
@@ -100,7 +101,7 @@ final class AgendaWidgetRenderer {
                 views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
             } else {
                 Event event = events.get(0);
-                views.setTextViewText(R.id.compact_day, countdownLabel(event.beginMillis));
+                views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
                 views.setTextViewText(R.id.compact_location, event.location);
                 views.setTextViewText(R.id.compact_time, event.time);
@@ -270,6 +271,31 @@ final class AgendaWidgetRenderer {
      * whole minutes; show singular/plural resource equivalents and the localized
      * Today label when no positive minutes remain.
      */
+    /**
+     * Port of HTC AgendaWidget.getDateString(): use the system short-date
+     * pattern and prefix the localized Today label only for the current day.
+     */
+    private static String formatOriginalEventDate(Context context, long millis) {
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        java.util.Calendar target = java.util.Calendar.getInstance();
+        target.setTimeInMillis(millis);
+        String pattern = Settings.System.getString(
+                context.getContentResolver(), "date_format_short");
+        String formatted;
+        if (pattern != null && !pattern.trim().isEmpty()) {
+            formatted = android.text.format.DateFormat.format(pattern, millis).toString();
+        } else {
+            formatted = DateFormat.getDateInstance(DateFormat.SHORT, Locale.getDefault())
+                    .format(new Date(millis));
+        }
+        if (today.get(java.util.Calendar.YEAR) == target.get(java.util.Calendar.YEAR)
+                && today.get(java.util.Calendar.DAY_OF_YEAR)
+                == target.get(java.util.Calendar.DAY_OF_YEAR)) {
+            return "Сегодня, " + formatted;
+        }
+        return formatted;
+    }
+
     private static String countdownLabel(long beginMillis) {
         long totalMinutes = (long) Math.ceil(
                 (beginMillis - System.currentTimeMillis()) / 60000.0d);
