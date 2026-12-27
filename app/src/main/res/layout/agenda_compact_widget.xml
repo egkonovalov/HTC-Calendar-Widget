@@ -16,7 +16,7 @@
             android:layout_height="match_parent"
             android:scaleType="fitCenter"
             android:contentDescription="HTC calendar" />
-        <View
+        <TextView
             android:id="@+id/compact_color_bar"
             android:layout_width="3dp"
             android:layout_height="match_parent"
