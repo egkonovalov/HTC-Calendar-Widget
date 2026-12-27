@@ -99,7 +99,7 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 
 - Inspected the original `AgendaWidget$UIHandler`: it updates a dedicated countdown label for timed appointments and uses a separate date label for other event categories. The countdown is not part of the date string.
 - Added a dedicated `compact_countdown` line to the 4x1 compatibility layout. Timed events show the rounded-up hours/minutes countdown; all-day events leave this line empty.
-- Countdown formatting follows the recovered HTC method's minute-ceiling and “Today” fallback behavior, with Russian grammatical plural forms.
+- Countdown formatting follows the recovered HTC method's minute-ceiling behavior, with Russian grammatical plural forms and the localized “Сейчас:” label when the event has begun.
 - The compact event date now follows the system `date_format_short` setting and prefixes “Сегодня” only when the event falls on the current local calendar day, matching the original `getDateString()` decision.
 - The date is no longer replaced by the countdown; both fields remain distinct as in the original scene.
 - Calendar-selection dialog now strips its internal empty-selection sentinel when reopened, so a user can select calendars again after previously choosing none.
