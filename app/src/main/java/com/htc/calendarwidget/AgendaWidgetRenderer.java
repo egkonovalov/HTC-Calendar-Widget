@@ -172,8 +172,15 @@ final class AgendaWidgetRenderer {
 
     private static List<Event> readEvents(Context context, int limit) {
         List<Event> result = new ArrayList<>();
-        long begin = System.currentTimeMillis();
-        long end = begin + 90L * 24L * 60L * 60L * 1000L;
+        Calendar queryStart = Calendar.getInstance();
+        queryStart.set(Calendar.HOUR_OF_DAY, 0);
+        queryStart.set(Calendar.MINUTE, 0);
+        queryStart.set(Calendar.SECOND, 0);
+        queryStart.set(Calendar.MILLISECOND, 0);
+        long begin = queryStart.getTimeInMillis();
+        Calendar queryEnd = (Calendar) queryStart.clone();
+        queryEnd.add(Calendar.DAY_OF_YEAR, 60);
+        long end = queryEnd.getTimeInMillis();
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(uri, begin);
         ContentUris.appendId(uri, end);
@@ -226,6 +233,7 @@ final class AgendaWidgetRenderer {
                 int endDayIndex = cursor.getColumnIndex(CalendarContract.Instances.END_DAY);
                 ZoneId zone = ZoneId.systemDefault();
                 long todayJulianDay = LocalDate.now(zone).toEpochDay() + 2440588L;
+                long todayUtcJulianDay = LocalDate.now(ZoneOffset.UTC).toEpochDay() + 2440588L;
                 while (cursor.moveToNext() && result.size() < limit) {
                     long startMillis = beginIndex >= 0 ? cursor.getLong(beginIndex) : begin;
                     long endMillis = endIndex >= 0 ? cursor.getLong(endIndex) : startMillis;
@@ -245,17 +253,18 @@ final class AgendaWidgetRenderer {
                     if (allDay) {
                         time = "Весь день";
                     } else if ((endMillis - startMillis) / 86400000L > 0L
-                            && !(todayJulianDay >= startDay && todayJulianDay <= endDay)) {
+                            && !((allDay ? todayUtcJulianDay : todayJulianDay) >= startDay
+                                    && (allDay ? todayUtcJulianDay : todayJulianDay) <= endDay)) {
                         // Match the original agenda's date-range branch for multi-day events.
                         int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME;
                         flags |= android.text.format.DateFormat.is24HourFormat(context)
                                 ? DateUtils.FORMAT_24HOUR : DateUtils.FORMAT_12HOUR;
                         time = DateUtils.formatDateRange(context, startMillis, endMillis, flags);
                     } else {
-                        java.text.DateFormat formatter =
-                                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
-                        time = formatter.format(new Date(startMillis)) + " – "
-                                + formatter.format(new Date(endMillis));
+                        DateFormat formatter = android.text.format.DateFormat.getTimeFormat(context);
+                        String startText = formatter.format(new Date(startMillis));
+                        time = startMillis == endMillis ? startText
+                                : startText + " - " + formatter.format(new Date(endMillis));
                     }
                     result.add(new Event(date, title, time,
                             location == null ? "" : location,
