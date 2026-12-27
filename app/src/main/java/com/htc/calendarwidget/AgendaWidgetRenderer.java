@@ -101,7 +101,9 @@ final class AgendaWidgetRenderer {
             // first upcoming instance just as the original handler falls back
             // when its selected appointment can no longer be resolved.
             List<Event> events = readEvents(context, 18);
-            Event selectedEvent = findSelectedEvent(context, events);
+            // Resolve the stored instance independently of the first page of
+            // upcoming events; selected appointments may be much farther down.
+            Event selectedEvent = findSelectedEvent(context);
             if (selectedEvent == null) {
                 // Port of HTC AgendaWidget's queryTodayOnly() fallback:
                 // if the stored event cannot be resolved, show an instance
@@ -205,17 +207,24 @@ final class AgendaWidgetRenderer {
         parent.addView(R.id.agenda_items, row);
     }
 
-    private static Event findSelectedEvent(Context context, List<Event> events) {
+    private static Event findSelectedEvent(Context context) {
         android.content.SharedPreferences prefs =
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long selectedId = prefs.getLong(SELECTED_EVENT_ID, -1L);
         if (selectedId < 0L) return null;
         long selectedBegin = prefs.getLong(SELECTED_EVENT_BEGIN, -1L);
         long selectedCalendar = prefs.getLong(SELECTED_EVENT_CALENDAR_ID, -1L);
-        for (Event event : events) {
+        if (selectedBegin < 0L) return null;
+
+        // Instances expands recurring events. Query a small window around the
+        // stored occurrence and constrain by event/calendar IDs, so the lookup
+        // is not affected by the agenda's 18-row display limit or recurrence.
+        List<Event> matches = readEvents(context, 100, 3, selectedId,
+                selectedCalendar, selectedBegin);
+        for (Event event : matches) {
             if (event.eventId == selectedId
                     && (selectedCalendar < 0L || event.calendarId == selectedCalendar)
-                    && (selectedBegin < 0L || event.beginMillis == selectedBegin)) {
+                    && event.beginMillis == selectedBegin) {
                 return event;
             }
         }
@@ -228,15 +237,23 @@ final class AgendaWidgetRenderer {
 
     /** Read a local-midnight window, matching the original HTC agenda's day query. */
     private static List<Event> readEvents(Context context, int limit, int windowDays) {
+        return readEvents(context, limit, windowDays, -1L, -1L, -1L);
+    }
+
+    private static List<Event> readEvents(Context context, int limit, int windowDays,
+                                          long eventId, long calendarId, long anchorMillis) {
         List<Event> result = new ArrayList<>();
         Calendar queryStart = Calendar.getInstance();
+        if (anchorMillis >= 0L) queryStart.setTimeInMillis(anchorMillis);
         queryStart.set(Calendar.HOUR_OF_DAY, 0);
         queryStart.set(Calendar.MINUTE, 0);
         queryStart.set(Calendar.SECOND, 0);
         queryStart.set(Calendar.MILLISECOND, 0);
+        if (anchorMillis >= 0L) queryStart.add(Calendar.DAY_OF_YEAR, -1);
         long begin = queryStart.getTimeInMillis();
         Calendar queryEnd = (Calendar) queryStart.clone();
-        queryEnd.add(Calendar.DAY_OF_YEAR, Math.max(1, windowDays));
+        queryEnd.add(Calendar.DAY_OF_YEAR, Math.max(1, windowDays)
+                + (anchorMillis >= 0L ? 2 : 0));
         long end = queryEnd.getTimeInMillis();
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(uri, begin);
@@ -253,25 +270,36 @@ final class AgendaWidgetRenderer {
                 CalendarContract.Instances.START_DAY,
                 CalendarContract.Instances.END_DAY
         };
-        String selection = null;
-        String[] selectionArgs = null;
+        List<String> selectionParts = new ArrayList<>();
+        List<String> selectionValues = new ArrayList<>();
+        if (eventId >= 0L) {
+            selectionParts.add(CalendarContract.Instances.EVENT_ID + "=?");
+            selectionValues.add(Long.toString(eventId));
+        }
         java.util.Set<String> selected = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getStringSet(SELECTED_CALENDARS, null);
         if (selected != null && !selected.isEmpty()) {
             if (selected.contains("__none__")) {
-                selection = "1=0";
+                selectionParts.add("1=0");
             } else {
                 StringBuilder placeholders = new StringBuilder();
-                selectionArgs = new String[selected.size()];
-                int i = 0;
-                for (String calendarId : selected) {
+                for (String selectedId : selected) {
                     if (placeholders.length() > 0) placeholders.append(",");
                     placeholders.append("?");
-                    selectionArgs[i++] = calendarId;
+                    selectionValues.add(selectedId);
                 }
-                selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
+                selectionParts.add(CalendarContract.Instances.CALENDAR_ID
+                        + " IN (" + placeholders + ")");
             }
         }
+        if (calendarId >= 0L) {
+            selectionParts.add(CalendarContract.Instances.CALENDAR_ID + "=?");
+            selectionValues.add(Long.toString(calendarId));
+        }
+        String selection = selectionParts.isEmpty() ? null
+                : android.text.TextUtils.join(" AND ", selectionParts);
+        String[] selectionArgs = selectionValues.isEmpty() ? null
+                : selectionValues.toArray(new String[0]);
         try (Cursor cursor = context.getContentResolver().query(
                 uri.build(), projection, selection, selectionArgs,
                 CalendarContract.Instances.START_DAY + " ASC, "
