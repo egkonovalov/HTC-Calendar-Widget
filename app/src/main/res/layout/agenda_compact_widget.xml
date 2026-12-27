@@ -23,7 +23,8 @@
             android:layout_height="match_parent"
             android:layout_marginTop="13dp"
             android:layout_marginBottom="13dp"
-            android:background="#FF3486C8" />
+            android:background="#FF3486C8"
+        android:contentDescription="@null" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
