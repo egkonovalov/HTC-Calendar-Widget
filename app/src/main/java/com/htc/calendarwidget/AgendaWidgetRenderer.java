@@ -325,8 +325,8 @@ final class AgendaWidgetRenderer {
                     String location = locationIndex >= 0 ? cursor.getString(locationIndex) : null;
                     int color = colorIndex >= 0 ? cursor.getInt(colorIndex) : DEFAULT_EVENT_COLOR;
                     boolean allDay = allDayIndex >= 0 && cursor.getInt(allDayIndex) != 0;
-                    long eventId = eventIdIndex >= 0 ? cursor.getLong(eventIdIndex) : -1L;
-                    long calendarId = calendarIdIndex >= 0 ? cursor.getLong(calendarIdIndex) : -1L;
+                    long rowEventId = eventIdIndex >= 0 ? cursor.getLong(eventIdIndex) : -1L;
+                    long rowCalendarId = calendarIdIndex >= 0 ? cursor.getLong(calendarIdIndex) : -1L;
                     long startDay = startDayIndex >= 0 ? cursor.getLong(startDayIndex) : 0L;
                     long endDay = endDayIndex >= 0 ? cursor.getLong(endDayIndex) : startDay;
                     if (title == null || title.trim().isEmpty()) title = "Событие";
@@ -352,7 +352,7 @@ final class AgendaWidgetRenderer {
                     result.add(new Event(date, title, time,
                             location == null ? "" : location,
                             color == 0 ? DEFAULT_EVENT_COLOR : color,
-                            allDay, startMillis, eventId, calendarId, startDay, endDay));
+                            allDay, startMillis, rowEventId, rowCalendarId, startDay, endDay));
                 }
             }
         } catch (SecurityException ignored) {
