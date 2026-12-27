@@ -10,6 +10,8 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
+import android.text.format.DateUtils;
+import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
 import java.text.DateFormat;
@@ -163,18 +165,30 @@ final class AgendaWidgetRenderer {
                 CalendarContract.Instances.END,
                 CalendarContract.Instances.EVENT_LOCATION,
                 "calendar_color",
-                "allDay"
+                CalendarContract.Instances.ALL_DAY,
+                CalendarContract.Instances.EVENT_ID,
+                CalendarContract.Instances.CALENDAR_ID,
+                CalendarContract.Instances.START_DAY,
+                CalendarContract.Instances.END_DAY
         };
         try (Cursor cursor = context.getContentResolver().query(
-                uri.build(), projection, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
+                uri.build(), projection, null, null,
+                CalendarContract.Instances.START_DAY + " ASC, "
+                        + CalendarContract.Instances.BEGIN + " ASC, "
+                        + CalendarContract.Instances.TITLE + " ASC")) {
             if (cursor != null) {
                 int titleIndex = cursor.getColumnIndex(CalendarContract.Instances.TITLE);
                 int beginIndex = cursor.getColumnIndex(CalendarContract.Instances.BEGIN);
                 int endIndex = cursor.getColumnIndex(CalendarContract.Instances.END);
                 int locationIndex = cursor.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION);
                 int colorIndex = cursor.getColumnIndex("calendar_color");
-                int allDayIndex = cursor.getColumnIndex("allDay");
+                int allDayIndex = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY);
+                int eventIdIndex = cursor.getColumnIndex(CalendarContract.Instances.EVENT_ID);
+                int calendarIdIndex = cursor.getColumnIndex(CalendarContract.Instances.CALENDAR_ID);
+                int startDayIndex = cursor.getColumnIndex(CalendarContract.Instances.START_DAY);
+                int endDayIndex = cursor.getColumnIndex(CalendarContract.Instances.END_DAY);
                 ZoneId zone = ZoneId.systemDefault();
+                long todayJulianDay = LocalDate.now(zone).toEpochDay() + 2440588L;
                 while (cursor.moveToNext() && result.size() < limit) {
                     long startMillis = beginIndex >= 0 ? cursor.getLong(beginIndex) : begin;
                     long endMillis = endIndex >= 0 ? cursor.getLong(endIndex) : startMillis;
@@ -182,20 +196,33 @@ final class AgendaWidgetRenderer {
                     String location = locationIndex >= 0 ? cursor.getString(locationIndex) : null;
                     int color = colorIndex >= 0 ? cursor.getInt(colorIndex) : DEFAULT_EVENT_COLOR;
                     boolean allDay = allDayIndex >= 0 && cursor.getInt(allDayIndex) != 0;
+                    long eventId = eventIdIndex >= 0 ? cursor.getLong(eventIdIndex) : -1L;
+                    long calendarId = calendarIdIndex >= 0 ? cursor.getLong(calendarIdIndex) : -1L;
+                    long startDay = startDayIndex >= 0 ? cursor.getLong(startDayIndex) : 0L;
+                    long endDay = endDayIndex >= 0 ? cursor.getLong(endDayIndex) : startDay;
                     if (title == null || title.trim().isEmpty()) title = "Событие";
 
                     LocalDate date = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate();
                     String time;
                     if (allDay) {
                         time = "Весь день";
+                    } else if ((endMillis - startMillis) / 86400000L > 0L
+                            && !(todayJulianDay >= startDay && todayJulianDay <= endDay)) {
+                        // Match the original agenda's date-range branch for multi-day events.
+                        int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME;
+                        flags |= DateFormat.is24HourFormat(context)
+                                ? DateUtils.FORMAT_24HOUR : DateUtils.FORMAT_12HOUR;
+                        time = DateUtils.formatDateRange(context, startMillis, endMillis, flags);
                     } else {
-                        DateFormat formatter = DateFormat.getTimeInstance(DateFormat.SHORT);
+                        java.text.DateFormat formatter =
+                                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
                         time = formatter.format(new Date(startMillis)) + " – "
                                 + formatter.format(new Date(endMillis));
                     }
                     result.add(new Event(date, title, time,
                             location == null ? "" : location,
-                            color == 0 ? DEFAULT_EVENT_COLOR : color));
+                            color == 0 ? DEFAULT_EVENT_COLOR : color,
+                            eventId, calendarId, startDay, endDay));
                 }
             }
         } catch (SecurityException ignored) {
@@ -222,13 +249,22 @@ final class AgendaWidgetRenderer {
         final String time;
         final String location;
         final int color;
+        final long eventId;
+        final long calendarId;
+        final long startDay;
+        final long endDay;
 
-        Event(LocalDate date, String title, String time, String location, int color) {
+        Event(LocalDate date, String title, String time, String location, int color,
+              long eventId, long calendarId, long startDay, long endDay) {
             this.date = date;
             this.title = title;
             this.time = time;
             this.location = location;
             this.color = color;
+            this.eventId = eventId;
+            this.calendarId = calendarId;
+            this.startDay = startDay;
+            this.endDay = endDay;
         }
     }
 }
