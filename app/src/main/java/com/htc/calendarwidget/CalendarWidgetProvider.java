@@ -344,6 +344,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 CalendarContract.AUTHORITY, 0) == null) return;
 
         Context app = context.getApplicationContext();
+        List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
         String key = eventCacheKey(app, queryCells);
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long updatedAt = prefs.getLong(key + "_updated", 0L);
@@ -352,7 +353,6 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         }
         if (!EVENT_REFRESHES.add(key)) return;
 
-        List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
         EVENT_EXECUTOR.execute(() -> {
             try {
                 Set<LocalDate> eventDays = loadEventDays(app, queryCells);
