@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory New Desire Launcher smali classes related to HTC calendar widgets."""
+"""Inventory New Desire Launcher calendar code, including R8-obfuscated classes."""
 from pathlib import Path
 import re
 import sys
@@ -10,44 +10,48 @@ smali_roots = sorted(p for p in root.glob("smali*") if p.is_dir())
 if not smali_roots:
     raise SystemExit(f"No decoded smali directories under {root}")
 
-terms = re.compile(r"calendar|agenda|widget|fusion|rosie|htc", re.I)
-method_terms = re.compile(r"(?i)(updateAppWidget|onUpdate|onEnabled|onReceive|RemoteViews|AppWidgetProvider|CalendarContract|Instances|EventDays|FxScene|FxListView|setText|setImage|Intent;)")
+signals = re.compile(
+    r"(?i)(htccalendarwidgets3d|monthview|agendalist|agendaview|s3cal_|"
+    r"CalendarContract|READ_CALENDAR|calendar_start_weekday|"
+    r"content://com\\.android\\.calendar|EventDays|Instances|"
+    r"calendar_displayName|calendar_color|eventLocation)"
+)
+class_re = re.compile(r"^\\.class\\s+[^\\n]*?\\s+(L[^;]+;)", re.M)
 classes = []
 for base in smali_roots:
     for file in base.rglob("*.smali"):
-        try:
-            data = file.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        data = file.read_text(encoding="utf-8", errors="replace")
+        if not signals.search(data):
             continue
-        match = re.search(r"^\.class\s+[^\n]*?\s+(L[^;]+;)", data, re.M)
-        if not match:
-            continue
-        descriptor = match.group(1)
-        if not terms.search(descriptor + " " + str(file)):
-            continue
-        methods = []
+        match = class_re.search(data)
+        descriptor = match.group(1) if match else file.stem
+        hits = []
+        current = None
         for line in data.splitlines():
-            if line.startswith(".method ") and method_terms.search(line):
-                methods.append(line.strip())
-        classes.append((descriptor, file, methods))
-
-manifest = root / "AndroidManifest.xml"
-manifest_text = manifest.read_text(encoding="utf-8", errors="replace") if manifest.exists() else ""
-manifest_lines = [line.strip() for line in manifest_text.splitlines()
-                  if re.search(r"(?i)calendar|agenda|widget|fusion|rosie|receiver|provider", line)]
+            if line.startswith(".method "):
+                current = line.strip()
+            if signals.search(line):
+                hits.append((current or "(class/static data)", line.strip()))
+        classes.append((descriptor, file.relative_to(root), hits))
 
 out.parent.mkdir(parents=True, exist_ok=True)
 with out.open("w", encoding="utf-8") as f:
-    f.write("# New Desire Launcher — HTC widget code inventory\n\n")
-    f.write(f"- Decoded smali roots: {len(smali_roots)}\n")
-    f.write(f"- Matching classes: {len(classes)}\n")
-    f.write("- Source: decoded launcher DEX, not resource-name inference.\n\n")
-    f.write("## Manifest declarations\n\n")
-    f.write("\n".join(f"- {line}" for line in manifest_lines) or "- No matching declarations found in decoded manifest.")
-    f.write("\n\n## Matching classes and relevant methods\n\n")
-    for descriptor, file, methods in sorted(classes):
-        f.write(f"### {descriptor}\n\n")
-        f.write(f"- File: {file}\n")
-        f.write("\n".join(f"  - {method}" for method in methods) or "- No selected lifecycle/data methods matched.")
-        f.write("\n\n")
-print(f"Wrote {out}; {len(classes)} matching classes from {len(smali_roots)} smali roots")
+    f.write("# New Desire Launcher — HTC calendar code inventory\\n\\n")
+    f.write(f"- Decoded smali roots: {len(smali_roots)}\\n")
+    f.write(f"- Classes containing calendar/widget evidence: {len(classes)}\\n")
+    f.write("- APK is R8-obfuscated; class descriptors are retained exactly as decoded.\\n")
+    f.write("- This is launcher-side calendar integration and widget catalogue evidence, not proof that the launcher embeds the original HTC widget APK implementation.\\n\\n")
+    f.write("## Key findings\\n\\n")
+    f.write("- Lq23 declares three widget catalogue entries for package htccalendarwidgets3d: monthview (4×4), agendalist (4×4), and agendaview (4×1).\\n")
+    f.write("- Lye2 maps package/widget identifiers to launcher catalogue metadata.\\n")
+    f.write("- Lur contains calendar-provider access and CalendarContract.Instances query logic.\\n")
+    f.write("- Lrf contains calendar event parsing/query helpers, including CalendarContract.Instances.\\n")
+    f.write("- Lxp2 and Ldn2 load original s3cal_* drawable assets for launcher-side calendar artwork/preview.\\n")
+    f.write("- No original MonthViewWidget / AgendaListWidget provider class names survive in the launcher's decoded DEX; the APK uses R8-obfuscated names.\\n\\n")
+    f.write("## Classes and matching bytecode lines\\n\\n")
+    for descriptor, file, hits in sorted(classes, key=lambda x: str(x[1])):
+        f.write(f"### {descriptor} — {file}\\n\\n")
+        for method, line in hits:
+            f.write(f"- {method} — {line}\\n")
+        f.write("\\n")
+print(f"Wrote {out}; {len(classes)} evidence-bearing classes from {len(smali_roots)} smali roots")
