@@ -280,13 +280,8 @@ final class AgendaWidgetRenderer {
 
 
     /**
-     * Mirrors HTC AgendaWidget.getCountDownInfo(): ceil the remaining time to
-     * whole minutes; show singular/plural resource equivalents and the localized
-     * Today label when no positive minutes remain.
-     */
-    /**
      * Port of HTC AgendaWidget.getDateString(): use the system short-date
-     * pattern and prefix the localized Today label only for the current day.
+     * pattern and prefix the localized "Сегодня" label only for the current day.
      */
     private static String formatOriginalEventDate(Context context, long millis) {
         java.util.Calendar today = java.util.Calendar.getInstance();
@@ -309,6 +304,10 @@ final class AgendaWidgetRenderer {
         return formatted;
     }
 
+    /**
+     * Mirrors HTC AgendaWidget.getCountDownInfo(): round remaining time upward
+     * to whole minutes and show the localized "Сейчас" label once it begins.
+     */
     private static String countdownLabel(long beginMillis) {
         long totalMinutes = (long) Math.ceil(
                 (beginMillis - System.currentTimeMillis()) / 60000.0d);
