@@ -106,3 +106,12 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - Exact Fusion label styling and original scene layout are still not fully reproduced; CI/device validation remains pending.
 
 - For all-day events, the UTC instance timestamp is first converted to a `LocalDate`, then reconstructed at local midnight for the visible date label. This avoids a one-day shift in positive UTC offsets while preserving the date selected by the calendar provider.
+
+
+## AgendaList query and time semantics (2026-12-27)
+
+- Compared `AgendaListWidget.renewCursor()` and `getEventDayInfo()` in the extracted original HTC smali.
+- The original list query begins at the current local day boundary and covers 60 Julian days. The compatibility implementation now uses local midnight and a calendar-day addition of 60 days rather than querying from the current minute for 90 fixed 24-hour periods.
+- Timed event labels now use Android's `DateFormat.getTimeFormat(context)`, which follows the device's actual 12/24-hour preference. Equal begin/end timestamps render a single time; otherwise the original hyphen-separated time range is used.
+- All-day events continue to display the localized all-day label. Multi-day timed events retain the date-range branch, while ongoing regular multi-day meetings retain their time-range branch.
+- The Android `CalendarContract.Instances` provider expands recurring instances; this is the modern replacement for the original HTC legacy `Calendar.Instances.CONTENT_BY_DAY_URI` query. Recurrence behavior still needs device-level verification.
