@@ -62,7 +62,6 @@
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_gravity="bottom"
-        android:scaleType="fitXY"
-        android:src="@drawable/htc_sense_common_divider_double_9"
+        android:background="@drawable/htc_sense_common_divider_double_9"
         android:contentDescription="@null" />
 </FrameLayout>
