@@ -7,6 +7,15 @@ This branch contains two different things that must not be confused:
 
 The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, 42 independent date hit targets, and original HTC lunar labels in every date cell. The header remains a RemoteViews layout; full M10 timelines and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
 
+## Original widget implementation recovered from the supplied APK (2026-12-27)
+
+- A framework-independent apktool extraction completed successfully. It produced 91 smali classes from the actual `com.htc.htccalendarwidgets` package, including the original `MonthViewWidget`, `AgendaListWidget`, `AgendaWidget`, `EventLoader`, adapters and calendar-selection classes. The artifact is `original-htc-calendar-decoded-code`, workflow run [#52107599018](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52107599018).
+- Verified original month-cell date arithmetic and the three-slot list model. The compatibility implementation already mirrors the 42-cell grid and selected-date calculation.
+- Verified that the original agenda list filters selected calendars, queries a 60-day Julian-day range, sorts by start day/begin/title, retains event identity and recurrence metadata, and formats long multi-day events differently from ordinary timed events.
+- The compatibility agenda query has now been extended to retain event/calendar IDs and inclusive start/end Julian days, use original sort order, and format multi-day events with localized date/time range and the user's 12/24-hour preference.
+- Remaining agenda gaps are explicit: calendar-selection UI/persistence, full recurrence/change tracking, original compact-widget countdown wording, and Fusion scene rendering. Details are in `docs/ORIGINAL_SMALI_PORT_FINDINGS.md`.
+- The Android build workflow now includes `port/original-new-desire-calendar` in its push branch list. GitHub's API commits made during this session did not launch a new Actions run, so the modified Java source is not yet claimed as build-verified.
+
 ## Lunar calendar extraction and validation (2026-12-13)
 
 - The original `com.htc.htccalendarwidgets.LunarUtils` DEX class has been traced.
