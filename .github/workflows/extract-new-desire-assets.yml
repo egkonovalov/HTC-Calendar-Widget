@@ -18,6 +18,8 @@ jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout port tools
+        uses: actions/checkout@v4
       - name: Download New Desire Launcher APK
         run: |
           set -euo pipefail
