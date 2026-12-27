@@ -104,3 +104,5 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - The date is no longer replaced by the countdown; both fields remain distinct as in the original scene.
 - Calendar-selection dialog now strips its internal empty-selection sentinel when reopened, so a user can select calendars again after previously choosing none.
 - Exact Fusion label styling and original scene layout are still not fully reproduced; CI/device validation remains pending.
+
+- For all-day events, the UTC instance timestamp is first converted to a `LocalDate`, then reconstructed at local midnight for the visible date label. This avoids a one-day shift in positive UTC offsets while preserving the date selected by the calendar provider.
