@@ -72,3 +72,14 @@ Until those blockers are resolved, the branch must remain labelled as a compatib
 ### Header geometry and date labels
 
 The original M10 preview confirms a compact 4x4 scene: a 72dp header with the tear-off badge at left, a 28dp weekday strip, and the 505x624 month grid below. The compatibility layout now uses the original proportions, a 60dp right navigation area, and the original app icon as the dynamic badge base. Weekday names use Android's medium day-name formatter as the original DEX does; the month title uses the abbreviated month plus year. The badge itself also acts as the previous-month touch target, avoiding an extra visible left arrow not present in the recovered scene preview.
+
+
+## Multi-calendar selection port (2026-12-27)
+
+- Added `ManageCalendarsActivity`, a native Android multi-choice calendar selector backed by `CalendarContract.Calendars`.
+- Selection is persisted in the app's `calendar` preferences and can be reset to all visible calendars.
+- AgendaList and compact Agenda queries now apply the selected calendar IDs to `CalendarContract.Instances`.
+- Month-grid event-day markers use the same selection, keeping the three widget variants consistent.
+- Agenda title / compact day label open the selector; the rest of each widget retains its existing calendar-opening behavior.
+- Empty selection is represented explicitly so it does not accidentally revert to showing every calendar.
+- This is a compatibility implementation of the original HTC multi-calendar behavior; it still needs device verification and CI compilation.
