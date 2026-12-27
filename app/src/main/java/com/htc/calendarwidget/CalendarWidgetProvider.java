@@ -344,7 +344,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 CalendarContract.AUTHORITY, 0) == null) return;
 
         Context app = context.getApplicationContext();
-        String key = eventCacheKey(cells);
+        String key = eventCacheKey(app, queryCells);
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long updatedAt = prefs.getLong(key + "_updated", 0L);
         if (updatedAt > 0L && System.currentTimeMillis() - updatedAt < EVENT_CACHE_TTL_MS) {
