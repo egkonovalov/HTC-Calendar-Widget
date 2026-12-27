@@ -74,23 +74,25 @@ public final class OriginalMonthSceneRenderer {
             Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             canvas.drawBitmap(source, null, new RectF(0f, 0f, size, size), pagePaint);
 
-            // The paper itself is already angled in the HTC source artwork.
-            // Match that angle for the printed month and date.
+            // The original M10 header defines the tear-off labels at
+            // month=[68,29] with Droid Sans 14 and day=[50,67] with Droid Sans 43.
+            // The source header artwork is rendered into this 84px tile at 0.7x;
+            // retain those recovered control coordinates instead of eyeballing
+            // independent baselines that drift from the printed page.
+            final float m10Scale = size / 120f;
             canvas.save();
-            canvas.rotate(14f, 42f, 42f);
+            canvas.rotate(14f, size / 2f, size / 2f);
             Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(7.5f);
-            textPaint.setShadowLayer(0.8f, 0.3f, 0.5f, 0x99000000);
+            textPaint.setTextSize(14f * m10Scale);
             canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
-                    42f, 27f, textPaint);
-            textPaint.clearShadowLayer();
-            textPaint.setColor(0xFF101820);
-            textPaint.setTextSize(dayOfMonth >= 10 ? 23f : 25f);
-            textPaint.setShadowLayer(0.5f, 0.2f, 0.3f, 0x55000000);
-            canvas.drawText(Integer.toString(dayOfMonth), 40f, 60f, textPaint);
+                    68f * m10Scale, 29f * m10Scale, textPaint);
+            textPaint.setColor(Color.BLACK);
+            textPaint.setTextSize(43f * m10Scale);
+            canvas.drawText(Integer.toString(dayOfMonth),
+                    50f * m10Scale, 67f * m10Scale, textPaint);
             canvas.restore();
             return result;
         }
