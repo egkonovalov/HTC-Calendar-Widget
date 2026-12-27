@@ -1,10 +1,11 @@
-name: Extract New Desire Launcher HTC assets
+name: Extract New Desire Launcher HTC code and assets
 
 on:
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/extract-new-desire-assets.yml"
+      - "tools/analyze_new_desire_calendar.py"
 
 permissions:
   contents: read
@@ -31,10 +32,21 @@ jobs:
           mkdir -p extracted
           cp -a decoded/res extracted/res
           if [ -d decoded/assets ]; then cp -a decoded/assets extracted/assets; fi
+          # Preserve the actual launcher/widget implementation, not only PNG/XML resources.
+          # Apktool emits one or more smali trees from every classes*.dex.
+          for dir in decoded/smali*; do
+            [ ! -d "$dir" ] || cp -a "$dir" extracted/
+          done
+          if [ -d decoded/lib ]; then cp -a decoded/lib extracted/lib; fi
+          if [ -d decoded/original ]; then cp -a decoded/original extracted/original; fi
           cp decoded/AndroidManifest.xml extracted/ 2>/dev/null || true
           cp decoded/apktool.yml extracted/ 2>/dev/null || true
           cp decoded/resources.arsc extracted/ 2>/dev/null || true
           cp decoded/original/AndroidManifest.xml extracted/ 2>/dev/null || true
+          printf 'smali files: '
+          find extracted -type f -name '*.smali' | wc -l
+          printf 'dex-derived classes: '
+          find extracted -type f -name '*.smali' | grep -E 'Calendar|Widget|Fusion|Rosie' | head -100 || true
           python3 - <<'PY'
           import os, hashlib
           from PIL import Image
@@ -62,7 +74,7 @@ jobs:
           echo "Drawable files: $(find extracted/res -type f | grep -E '/drawable[^/]*/' | wc -l)"
           echo "Image inventory rows: $(awk -F '\t' '$2=="image"{n++} END{print n+0}' extracted/RESOURCE_INVENTORY.tsv)"
           test -s extracted/RESOURCE_INVENTORY.tsv
-      - name: Upload complete decoded resources
+      - name: Upload complete decoded launcher code and resources
         uses: actions/upload-artifact@v4
         with:
           name: new-desire-complete-decoded-resources
