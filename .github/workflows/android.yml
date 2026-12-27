@@ -9,6 +9,7 @@ on:
       - feature/htc-calendar-android-9-16-port
       - feature/true-htc-original-port
       - fix/tearoff-header-sizing
+      - port/original-new-desire-calendar
   workflow_dispatch:
 
 permissions:
