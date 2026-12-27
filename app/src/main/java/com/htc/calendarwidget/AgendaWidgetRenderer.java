@@ -99,7 +99,7 @@ final class AgendaWidgetRenderer {
                 views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
             } else {
                 Event event = events.get(0);
-                views.setTextViewText(R.id.compact_day, relativeDay(event.date));
+                views.setTextViewText(R.id.compact_day, relativeDay(event.date) + " " + countdownLabel(event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
                 views.setTextViewText(R.id.compact_location, event.location);
                 views.setTextViewText(R.id.compact_time, event.time);
@@ -251,7 +251,7 @@ final class AgendaWidgetRenderer {
                     result.add(new Event(date, title, time,
                             location == null ? "" : location,
                             color == 0 ? DEFAULT_EVENT_COLOR : color,
-                            eventId, calendarId, startDay, endDay));
+                            startMillis, eventId, calendarId, startDay, endDay));
                 }
             }
         } catch (SecurityException ignored) {
@@ -260,6 +260,28 @@ final class AgendaWidgetRenderer {
             // Keep the launcher responsive if an OEM provider rejects the query.
         }
         return result;
+    }
+
+
+    private static String countdownLabel(long beginMillis) {
+        long remainingMillis = beginMillis - System.currentTimeMillis();
+        if (remainingMillis <= 0L) return "· Сейчас";
+        long totalMinutes = (remainingMillis + 59999L) / 60000L;
+        long hours = totalMinutes / 60L;
+        long minutes = totalMinutes % 60L;
+        if (hours > 0L && minutes > 0L) return "· через " + hours + " " + russianPlural(hours, "час", "часа", "часов") + " " + minutes + " " + russianPlural(minutes, "минута", "минуты", "минут");
+        if (hours > 0L) return "· через " + hours + " " + russianPlural(hours, "час", "часа", "часов");
+        return "· через " + minutes + " " + russianPlural(minutes, "минута", "минуты", "минут");
+    }
+
+    private static String russianPlural(long value, String one, String few, String many) {
+        long n = Math.abs(value) % 100L;
+        if (n >= 11L && n <= 14L) return many;
+        switch ((int) (n % 10L)) {
+            case 1: return one;
+            case 2: case 3: case 4: return few;
+            default: return many;
+        }
     }
 
     private static String relativeDay(LocalDate date) {
@@ -278,18 +300,20 @@ final class AgendaWidgetRenderer {
         final String time;
         final String location;
         final int color;
+        final long beginMillis;
         final long eventId;
         final long calendarId;
         final long startDay;
         final long endDay;
 
         Event(LocalDate date, String title, String time, String location, int color,
-              long eventId, long calendarId, long startDay, long endDay) {
+              long beginMillis, long eventId, long calendarId, long startDay, long endDay) {
             this.date = date;
             this.title = title;
             this.time = time;
             this.location = location;
             this.color = color;
+            this.beginMillis = beginMillis;
             this.eventId = eventId;
             this.calendarId = calendarId;
             this.startDay = startDay;
