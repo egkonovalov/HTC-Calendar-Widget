@@ -26,18 +26,18 @@ jobs:
       - name: Decode original HTC Calendar APK
         run: |
           set -euo pipefail
-          apktool d -f original/htccalendarwidgets3d.apk -o original-decoded
+          # The APK references an HTC vendor framework absent from GitHub runners.
+          # Decode DEX/smali while leaving binary resources untouched.
+          apktool d -f -r original/htccalendarwidgets3d.apk -o original-decoded
           echo "Smali files: $(find original-decoded -name '*.smali' | wc -l)"
-          echo "Resource files: $(find original-decoded/res -type f | wc -l)"
       - name: Inventory original widget providers and calendar code
         run: python3 tools/analyze_original_calendar_smali.py original-decoded docs/ORIGINAL_HTC_CALENDAR_SMALI_INVENTORY.md
-      - name: Upload original HTC Calendar code and resources
+      - name: Upload original HTC Calendar code
         uses: actions/upload-artifact@v4
         with:
           name: original-htc-calendar-decoded-code
           path: |
             original-decoded/smali*/
             original-decoded/AndroidManifest.xml
-            original-decoded/res/
             docs/ORIGINAL_HTC_CALENDAR_SMALI_INVENTORY.md
           retention-days: 30
