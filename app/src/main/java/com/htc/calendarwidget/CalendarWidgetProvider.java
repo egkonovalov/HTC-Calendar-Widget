@@ -307,14 +307,19 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         return OriginalMonthGrid.normalizeWeekStart(configured);
     }
 
-    private static String eventCacheKey(List<OriginalMonthGrid.DayCell> cells) {
-        return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date;
+    private static String eventCacheKey(Context context, List<OriginalMonthGrid.DayCell> cells) {
+        Set<String> selected = context.getSharedPreferences(
+                AgendaWidgetRenderer.PREFS, Context.MODE_PRIVATE)
+                .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
+        int selectionHash = selected == null ? 0 : selected.hashCode();
+        return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date
+                + "_cal_" + Integer.toHexString(selectionHash);
     }
 
     private Set<LocalDate> readCachedEventDays(
             Context context, List<OriginalMonthGrid.DayCell> cells) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String key = eventCacheKey(cells);
+        String key = eventCacheKey(context, cells);
         Set<String> stored = prefs.getStringSet(key, null);
         Set<LocalDate> result = new HashSet<>();
         if (stored == null) return result;
