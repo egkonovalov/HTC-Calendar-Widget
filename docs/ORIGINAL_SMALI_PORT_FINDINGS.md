@@ -35,11 +35,11 @@ The compatibility port already has the 42-cell grid, system setting lookup, cent
 4. The row builder keeps event identity and change detection, not just a title/time pair.
 5. Date formatting honors the user's 12/24-hour setting. All-day events display the localized all-day label. Multi-day events use a date-range label unless the event is a regular recurring meeting.
 
-The current compatibility agenda uses modern `CalendarContract.Instances.CONTENT_URI`, which is the correct public-API replacement, but it currently omits original selected-calendar filtering, event identity/change tracking, recurrence-aware multi-day formatting, and source/avatar metadata. These are concrete remaining port tasks, not unknowns.
+The compatibility agenda now uses modern `CalendarContract.Instances.CONTENT_URI`, selected-calendar filtering, original sort order, and retains event ID, calendar ID, start/end Julian days, all-day state and color. The original HTC/Facebook source/avatar fields and full row change-tracking behavior are not yet represented. `CalendarContract.Instances` expands recurring instances; recurrence-aware display still needs device verification.
 
 ## Compact agenda behavior confirmed
 
-The original `AgendaWidget` is a separate 4×1 scene with its own date/countdown formatting and UI reset logic. It must not be treated as merely a smaller rendering of the 4×4 agenda list. The compatibility provider exists, but exact original countdown/date wording and the original scene's layout states still need porting.
+The original `AgendaWidget` is a separate 4×1 scene with its own date/countdown formatting and UI reset logic. The compatibility implementation now ports the recovered short-date pattern, Today prefix, minute-ceiling countdown, Russian plural forms and localized “Сейчас:” label. The original handler first calls `HtcCalendar.queryEvent(context, mSelectedId)` and, if that returns null, calls `queryTodayOnly(context, mSelectedId)`; this is selected-event state, not simply the first row of the 4×4 agenda list. The current compatibility widget still chooses from a sorted `CalendarContract.Instances` query and therefore needs a dedicated selection/empty-state parity pass. Exact Fusion layout and scene typography remain unported.
 
 ## Calendar provider compatibility boundary
 
@@ -48,7 +48,7 @@ The original manifest declares READ_CALENDAR and WRITE_CALENDAR and uses the leg
 ## Immediate implementation order
 
 1. Preserve and test the verified month-grid date math and week-start behavior.
-2. Add original calendar-selection persistence/filtering to the two agenda widgets.
-3. Expand event records to retain calendar ID, event ID, start/end Julian days, all-day, recurrence, and event color; apply original multi-day and 12/24-hour formatting.
-4. Bring the compact 4×1 date/countdown behavior into parity with `AgendaWidget`.
-5. Continue replacing Fusion presentation with RemoteViews while using only verified original artwork and M10/R10 properties. Do not call the compatibility port a completed pixel-identical Sense port until the missing external HTC framework textures/runtime effects are resolved.
+2. Calendar selection and persistence are implemented across all three widgets; verify permission and empty-selection behavior on-device.
+3. Event records retain calendar ID, event ID, start/end Julian days, all-day state and color; selected-calendar filtering, original sorting and the recovered multi-day/12/24-hour rules are implemented. Recurrence and OEM provider behavior still need device validation.
+4. Continue compact 4×1 parity: port the original selected-event lookup/fallback state rather than treating the first agenda-list row as the chosen event.
+5. Continue replacing compatibility presentation with the decoded Fusion/M10 scene graph and verified artwork. Do not call the compatibility port a completed pixel-identical Sense port until the scene, textures and runtime effects are resolved.
