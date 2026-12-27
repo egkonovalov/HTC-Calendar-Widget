@@ -181,8 +181,27 @@ final class AgendaWidgetRenderer {
                 CalendarContract.Instances.START_DAY,
                 CalendarContract.Instances.END_DAY
         };
+        String selection = null;
+        String[] selectionArgs = null;
+        java.util.Set<String> selected = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(SELECTED_CALENDARS, null);
+        if (selected != null && !selected.isEmpty()) {
+            if (selected.contains("__none__")) {
+                selection = "1=0";
+            } else {
+                StringBuilder placeholders = new StringBuilder();
+                selectionArgs = new String[selected.size()];
+                int i = 0;
+                for (String calendarId : selected) {
+                    if (placeholders.length() > 0) placeholders.append(",");
+                    placeholders.append("?");
+                    selectionArgs[i++] = calendarId;
+                }
+                selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
+            }
+        }
         try (Cursor cursor = context.getContentResolver().query(
-                uri.build(), projection, null, null,
+                uri.build(), projection, selection, selectionArgs,
                 CalendarContract.Instances.START_DAY + " ASC, "
                         + CalendarContract.Instances.BEGIN + " ASC, "
                         + CalendarContract.Instances.TITLE + " ASC")) {
