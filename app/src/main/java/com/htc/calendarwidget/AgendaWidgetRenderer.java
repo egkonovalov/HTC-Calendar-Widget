@@ -102,7 +102,13 @@ final class AgendaWidgetRenderer {
             // when its selected appointment can no longer be resolved.
             List<Event> events = readEvents(context, 18);
             Event selectedEvent = findSelectedEvent(context, events);
-            if (selectedEvent == null && !events.isEmpty()) selectedEvent = events.get(0);
+            if (selectedEvent == null) {
+                // Port of HTC AgendaWidget's queryTodayOnly() fallback:
+                // if the stored event cannot be resolved, show an instance
+                // occurring today rather than silently jumping to a future day.
+                List<Event> todayEvents = readEvents(context, 18, 1);
+                if (!todayEvents.isEmpty()) selectedEvent = todayEvents.get(0);
+            }
             if (selectedEvent == null) {
                 views.setTextViewText(R.id.compact_day, "Ближайшее событие:");
                 views.setTextViewText(R.id.compact_countdown, "");
@@ -217,6 +223,11 @@ final class AgendaWidgetRenderer {
     }
 
     private static List<Event> readEvents(Context context, int limit) {
+        return readEvents(context, limit, 60);
+    }
+
+    /** Read a local-midnight window, matching the original HTC agenda's day query. */
+    private static List<Event> readEvents(Context context, int limit, int windowDays) {
         List<Event> result = new ArrayList<>();
         Calendar queryStart = Calendar.getInstance();
         queryStart.set(Calendar.HOUR_OF_DAY, 0);
@@ -225,7 +236,7 @@ final class AgendaWidgetRenderer {
         queryStart.set(Calendar.MILLISECOND, 0);
         long begin = queryStart.getTimeInMillis();
         Calendar queryEnd = (Calendar) queryStart.clone();
-        queryEnd.add(Calendar.DAY_OF_YEAR, 60);
+        queryEnd.add(Calendar.DAY_OF_YEAR, Math.max(1, windowDays));
         long end = queryEnd.getTimeInMillis();
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(uri, begin);
