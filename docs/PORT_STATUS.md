@@ -117,3 +117,5 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - The Android `CalendarContract.Instances` provider expands recurring instances; this is the modern replacement for the original HTC legacy `Calendar.Instances.CONTENT_BY_DAY_URI` query. Recurrence behavior still needs device-level verification.
 
 - Fixed the month-grid event-marker query for an explicitly empty calendar selection. The internal `__none__` sentinel now becomes SQL `1=0`, matching the AgendaList query, instead of being passed as a calendar ID.
+
+- Month-grid event-marker cache keys now include a deterministic hash of the selected-calendar set. This prevents an asynchronous refresh started under a previous selection from repopulating a cache entry that the newly selected calendars would read.
