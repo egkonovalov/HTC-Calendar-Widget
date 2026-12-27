@@ -105,7 +105,7 @@ final class AgendaWidgetRenderer {
                 Event event = events.get(0);
                 views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.beginMillis));
                 views.setTextViewText(R.id.compact_countdown,
-                        event.allDay ? "" : countdownLabel(context, event.beginMillis));
+                        event.allDay ? "" : countdownLabel(event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
                 views.setTextViewText(R.id.compact_location, event.location);
                 views.setTextViewText(R.id.compact_time, event.time);
@@ -300,7 +300,7 @@ final class AgendaWidgetRenderer {
         return formatted;
     }
 
-    private static String countdownLabel(Context context, long beginMillis) {
+    private static String countdownLabel(long beginMillis) {
         long totalMinutes = (long) Math.ceil(
                 (beginMillis - System.currentTimeMillis()) / 60000.0d);
         if (totalMinutes <= 0L) return "Сегодня:";
@@ -309,14 +309,25 @@ final class AgendaWidgetRenderer {
         StringBuilder label = new StringBuilder();
         if (hours > 0L) {
             label.append(hours).append(' ')
-                    .append(hours == 1L ? "час" : "часов");
+                    .append(russianPlural(hours, "час", "часа", "часов"));
             if (minutes > 0L) label.append(' ');
         }
         if (minutes > 0L) {
             label.append(minutes).append(' ')
-                    .append(minutes == 1L ? "минута" : "минут");
+                    .append(russianPlural(minutes, "минута", "минуты", "минут"));
         }
         return label.toString();
+    }
+
+
+    private static String russianPlural(long value, String one, String few, String many) {
+        long n = Math.abs(value) % 100L;
+        if (n >= 11L && n <= 14L) return many;
+        switch ((int) (n % 10L)) {
+            case 1: return one;
+            case 2: case 3: case 4: return few;
+            default: return many;
+        }
     }
 
     private static String relativeDay(LocalDate date) {
