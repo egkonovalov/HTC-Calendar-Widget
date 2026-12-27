@@ -27,6 +27,8 @@ import java.util.Locale;
 
 final class AgendaWidgetRenderer {
     private static final int DEFAULT_EVENT_COLOR = 0xFF3486C8;
+    static final String PREFS = "calendar";
+    static final String SELECTED_CALENDARS = "selected_calendar_ids";
 
     private AgendaWidgetRenderer() { }
 
@@ -45,6 +47,7 @@ final class AgendaWidgetRenderer {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
         views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
         views.setTextViewText(R.id.agenda_title, "Календарь");
+        attachCalendarSelectionIntent(context, views, R.id.agenda_title, 40000 + id);
         views.setTextViewText(R.id.agenda_subtitle,
                 new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("ru", "RU")).format(new Date()));
         views.removeAllViews(R.id.agenda_items);
@@ -78,6 +81,7 @@ final class AgendaWidgetRenderer {
     static RemoteViews buildCompactRemoteViews(Context context, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_compact_widget);
         views.setImageViewBitmap(R.id.compact_tearoff, buildTearoff(context));
+        attachCalendarSelectionIntent(context, views, R.id.compact_day, 50000 + id);
 
         if (!hasCalendarPermission(context)) {
             views.setTextViewText(R.id.compact_day, "Календарь");
@@ -118,6 +122,13 @@ final class AgendaWidgetRenderer {
     private static boolean hasCalendarPermission(Context context) {
         return context.checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static void attachCalendarSelectionIntent(Context context, RemoteViews views, int viewId, int requestCode) {
+        Intent select = new Intent(context, ManageCalendarsActivity.class);
+        views.setOnClickPendingIntent(viewId, PendingIntent.getActivity(
+                context, requestCode, select,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
     private static void attachOpenIntent(Context context, RemoteViews views, int rootId, int requestCode) {
