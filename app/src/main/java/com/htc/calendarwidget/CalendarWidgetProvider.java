@@ -390,11 +390,27 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         final int julianOffset = 2440588;
         int gridStart = (int) (firstDate.toEpochDay() + julianOffset);
         int gridEnd = gridStart + dayCount - 1;
+        Set<String> selectedCalendars = context.getSharedPreferences(
+                AgendaWidgetRenderer.PREFS, Context.MODE_PRIVATE)
+                .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
+        String selection = null;
+        String[] selectionArgs = null;
+        if (selectedCalendars != null && !selectedCalendars.isEmpty()) {
+            StringBuilder placeholders = new StringBuilder();
+            selectionArgs = new String[selectedCalendars.size()];
+            int index = 0;
+            for (String calendarId : selectedCalendars) {
+                if (placeholders.length() > 0) placeholders.append(",");
+                placeholders.append("?");
+                selectionArgs[index++] = calendarId;
+            }
+            selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
+        }
         try (Cursor cursor = context.getContentResolver().query(
                 builder.build(),
                 new String[]{CalendarContract.Instances.START_DAY,
                         CalendarContract.Instances.END_DAY},
-                null, null, null)) {
+                selection, selectionArgs, null)) {
             if (cursor != null) {
                 while (cursor.moveToNext()) {
                     int eventStart = cursor.getInt(0);
