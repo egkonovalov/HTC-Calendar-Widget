@@ -13,7 +13,7 @@ The current branch now includes a portable Canvas bitmap renderer for the origin
 - Verified original month-cell date arithmetic and the three-slot list model. The compatibility implementation already mirrors the 42-cell grid and selected-date calculation.
 - Verified that the original agenda list filters selected calendars, queries a 60-day Julian-day range, sorts by start day/begin/title, retains event identity and recurrence metadata, and formats long multi-day events differently from ordinary timed events.
 - The compatibility agenda query has now been extended to retain event/calendar IDs and inclusive start/end Julian days, use original sort order, and format multi-day events with localized date/time range and the user's 12/24-hour preference.
-- Remaining agenda gaps are explicit: calendar-selection UI/persistence, full recurrence/change tracking, original compact-widget countdown wording, and Fusion scene rendering. Details are in `docs/ORIGINAL_SMALI_PORT_FINDINGS.md`.
+- Calendar-selection UI/persistence is now implemented across all three widgets. Agenda queries retain event/calendar IDs, Julian-day boundaries and color, and use the recovered sort/time rules. Remaining agenda work is device verification of recurrence/provider behavior, full HTC/Facebook metadata and change tracking, and matching the compact widget's selected-calendar lookup and empty states. Compact countdown/date formatting has been ported; Fusion scene rendering remains outstanding. Details are in `docs/ORIGINAL_SMALI_PORT_FINDINGS.md`.
 - The Android build workflow now includes `port/original-new-desire-calendar` in its push branch list. GitHub's API commits made during this session did not launch a new Actions run, so the modified Java source is not yet claimed as build-verified.
 
 ## Lunar calendar extraction and validation (2026-12-13)
@@ -92,7 +92,7 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - Kept the existing event time range visible; the countdown supplements rather than replaces it.
 - Recovered the original `drawDate()` behavior: the compact scene's tear-off date is today's uppercase month abbreviation and numeric day.
 - Corrected all-day event date conversion to UTC before deriving the displayed calendar date. CalendarContract stores all-day instance boundaries in UTC; converting them through the device timezone can shift the visible date to the previous day.
-- Still pending: reproduce the exact HTC short-date format and scene typography/layout from the original Fusion scene, then compile and run device/emulator validation.
+- The short-date pattern and Today prefix have since been ported. Remaining work is the original Fusion scene typography/layout, selected-event state parity, and compile/device validation.
 
 
 ## Compact Agenda scene refinement (2026-12-27)
