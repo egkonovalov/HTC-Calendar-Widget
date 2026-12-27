@@ -31,6 +31,9 @@ final class AgendaWidgetRenderer {
     private static final int DEFAULT_EVENT_COLOR = 0xFF3486C8;
     static final String PREFS = "calendar";
     static final String SELECTED_CALENDARS = "selected_calendar_ids";
+    static final String SELECTED_EVENT_ID = "selected_event_id";
+    static final String SELECTED_EVENT_BEGIN = "selected_event_begin";
+    static final String SELECTED_EVENT_CALENDAR_ID = "selected_event_calendar_id";
 
     private AgendaWidgetRenderer() { }
 
@@ -68,7 +71,7 @@ final class AgendaWidgetRenderer {
                         addDayHeader(context, views, event.date);
                         previousDate = event.date;
                     }
-                    addEventRow(context, views, event.title, event.time, event.location, event.color);
+                    addEventRow(context, views, event);
                 }
             }
         }
@@ -93,8 +96,14 @@ final class AgendaWidgetRenderer {
             views.setTextViewText(R.id.compact_time, "");
             views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
         } else {
-            List<Event> events = readEvents(context, 1);
-            if (events.isEmpty()) {
+            // The original HTC 4x1 widget keeps its own selected-event state.
+            // Prefer the event last tapped in the 4x4 list, then fall back to the
+            // first upcoming instance just as the original handler falls back
+            // when its selected appointment can no longer be resolved.
+            List<Event> events = readEvents(context, 18);
+            Event selectedEvent = findSelectedEvent(context, events);
+            if (selectedEvent == null && !events.isEmpty()) selectedEvent = events.get(0);
+            if (selectedEvent == null) {
                 views.setTextViewText(R.id.compact_day, "Ближайшее событие:");
                 views.setTextViewText(R.id.compact_countdown, "");
                 views.setTextViewText(R.id.compact_title, "Нет предстоящих событий");
@@ -102,7 +111,7 @@ final class AgendaWidgetRenderer {
                 views.setTextViewText(R.id.compact_time, "");
                 views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
             } else {
-                Event event = events.get(0);
+                Event event = selectedEvent;
                 views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.allDay
                         ? event.date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                         : event.beginMillis));
@@ -159,6 +168,16 @@ final class AgendaWidgetRenderer {
 
     private static void addEventRow(Context context, RemoteViews parent,
                                     String title, String time, String location, int color) {
+        addEventRow(context, parent, title, time, location, color, null);
+    }
+
+    private static void addEventRow(Context context, RemoteViews parent, Event event) {
+        addEventRow(context, parent, event.title, event.time, event.location, event.color, event);
+    }
+
+    private static void addEventRow(Context context, RemoteViews parent,
+                                    String title, String time, String location, int color,
+                                    Event event) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.agenda_item);
         row.setTextViewText(R.id.event_title, title);
         row.setTextViewText(R.id.event_when, time);
@@ -167,7 +186,34 @@ final class AgendaWidgetRenderer {
         row.setViewVisibility(R.id.event_location,
                 location == null || location.trim().isEmpty()
                         ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (event != null && event.eventId >= 0L) {
+            Intent openEvent = new Intent(context, EventPermissionActivity.class)
+                    .putExtra(EventPermissionActivity.EXTRA_EVENT_ID, event.eventId)
+                    .putExtra(EventPermissionActivity.EXTRA_EVENT_BEGIN, event.beginMillis)
+                    .putExtra(EventPermissionActivity.EXTRA_CALENDAR_ID, event.calendarId);
+            int requestCode = 60000 + (int) (event.eventId & 0x0fffffffL);
+            row.setOnClickPendingIntent(R.id.event_row_root, PendingIntent.getActivity(
+                    context, requestCode, openEvent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         parent.addView(R.id.agenda_items, row);
+    }
+
+    private static Event findSelectedEvent(Context context, List<Event> events) {
+        android.content.SharedPreferences prefs =
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long selectedId = prefs.getLong(SELECTED_EVENT_ID, -1L);
+        if (selectedId < 0L) return null;
+        long selectedBegin = prefs.getLong(SELECTED_EVENT_BEGIN, -1L);
+        long selectedCalendar = prefs.getLong(SELECTED_EVENT_CALENDAR_ID, -1L);
+        for (Event event : events) {
+            if (event.eventId == selectedId
+                    && (selectedCalendar < 0L || event.calendarId == selectedCalendar)
+                    && (selectedBegin < 0L || event.beginMillis == selectedBegin)) {
+                return event;
+            }
+        }
+        return null;
     }
 
     private static List<Event> readEvents(Context context, int limit) {
