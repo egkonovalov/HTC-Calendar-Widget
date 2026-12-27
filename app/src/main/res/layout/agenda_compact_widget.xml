@@ -37,6 +37,13 @@
                 android:textSize="12sp"
                 android:maxLines="1" />
             <TextView
+                android:id="@+id/compact_countdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFBFC4C9"
+                android:textSize="11sp"
+                android:maxLines="1" />
+            <TextView
                 android:id="@+id/compact_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
