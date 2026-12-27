@@ -396,15 +396,20 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         String selection = null;
         String[] selectionArgs = null;
         if (selectedCalendars != null && !selectedCalendars.isEmpty()) {
-            StringBuilder placeholders = new StringBuilder();
-            selectionArgs = new String[selectedCalendars.size()];
-            int index = 0;
-            for (String calendarId : selectedCalendars) {
-                if (placeholders.length() > 0) placeholders.append(",");
-                placeholders.append("?");
-                selectionArgs[index++] = calendarId;
+            if (selectedCalendars.contains("__none__")) {
+                // Match AgendaList's explicit empty-selection behavior.
+                selection = "1=0";
+            } else {
+                StringBuilder placeholders = new StringBuilder();
+                selectionArgs = new String[selectedCalendars.size()];
+                int index = 0;
+                for (String calendarId : selectedCalendars) {
+                    if (placeholders.length() > 0) placeholders.append(",");
+                    placeholders.append("?");
+                    selectionArgs[index++] = calendarId;
+                }
+                selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
             }
-            selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
         }
         try (Cursor cursor = context.getContentResolver().query(
                 builder.build(),
