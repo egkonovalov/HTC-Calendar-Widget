@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -231,7 +232,7 @@ final class AgendaWidgetRenderer {
                     long endDay = endDayIndex >= 0 ? cursor.getLong(endDayIndex) : startDay;
                     if (title == null || title.trim().isEmpty()) title = "Событие";
 
-                    LocalDate date = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate();
+                    LocalDate date = Instant.ofEpochMilli(startMillis)\n                            .atZone(allDay ? ZoneOffset.UTC : zone).toLocalDate();
                     String time;
                     if (allDay) {
                         time = "Весь день";
