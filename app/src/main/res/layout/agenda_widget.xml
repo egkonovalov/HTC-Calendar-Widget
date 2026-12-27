@@ -10,14 +10,15 @@
         android:orientation="vertical">
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="62dp"
+            android:layout_height="60dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="@drawable/htc_sense4_reference_calendar_header_9">
             <ImageView
                 android:id="@+id/agenda_tearoff"
-                android:layout_width="72dp"
-                android:layout_height="62dp"
+                android:layout_width="64dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="3dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="HTC calendar" />
             <TextView
@@ -26,36 +27,40 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:text="Agenda"
-                android:textColor="#FFF4F5F6"
-                android:textSize="23sp"
-                android:fontFamily="sans-serif" />
-            <TextView
-                android:layout_width="36dp"
+                android:paddingStart="7dp"
+                android:text="Календарь"
+                android:textColor="#FFF0F2F4"
+                android:textSize="20sp"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false"
+                android:singleLine="true" />
+            <ImageView
+                android:layout_width="38dp"
                 android:layout_height="match_parent"
-                android:gravity="center"
-                android:background="@drawable/htc_sense_common_panel_navbar_button_rest"
-                android:text="›"
-                android:textColor="#FFF4F5F6"
-                android:textSize="32sp" />
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/htc_new_desire_cal_next"
+                android:background="@drawable/htc_sense4_reference_panel_navbar_button_rest_9"
+                android:contentDescription="@null" />
         </LinearLayout>
         <TextView
             android:id="@+id/agenda_subtitle"
             android:layout_width="match_parent"
-            android:layout_height="27dp"
+            android:layout_height="26dp"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:background="#FF101214"
-            android:textColor="#FFBFC3C7"
-            android:textSize="12sp" />
+            android:background="#E6101214"
+            android:textColor="#FFBFC5CA"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false" />
         <LinearLayout
             android:id="@+id/agenda_items"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:background="#FF17191B" />
+            android:background="#D917191B" />
     </LinearLayout>
 </FrameLayout>
