@@ -74,6 +74,14 @@ jobs:
           echo "Drawable files: $(find extracted/res -type f | grep -E '/drawable[^/]*/' | wc -l)"
           echo "Image inventory rows: $(awk -F '\t' '$2=="image"{n++} END{print n+0}' extracted/RESOURCE_INVENTORY.tsv)"
           test -s extracted/RESOURCE_INVENTORY.tsv
+      - name: Inventory original launcher calendar/widget implementation
+        run: python3 tools/analyze_new_desire_calendar.py extracted docs/NEW_DESIRE_WIDGET_CODE_INVENTORY.md
+      - name: Upload launcher widget code inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-widget-code-inventory
+          path: docs/NEW_DESIRE_WIDGET_CODE_INVENTORY.md
+          retention-days: 30
       - name: Upload complete decoded launcher code and resources
         uses: actions/upload-artifact@v4
         with:
