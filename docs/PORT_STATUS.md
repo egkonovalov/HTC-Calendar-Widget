@@ -83,3 +83,13 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - Agenda title / compact day label open the selector; the rest of each widget retains its existing calendar-opening behavior.
 - Empty selection is represented explicitly so it does not accidentally revert to showing every calendar.
 - This is a compatibility implementation of the original HTC multi-calendar behavior; it still needs device verification and CI compilation.
+
+
+## Compact Agenda countdown and date handling (2026-12-27)
+
+- Recovered the original `AgendaWidget.getCountDownInfo(long)` implementation from the decoded HTC APK. It rounds remaining time upward to whole minutes, splits the result into hours and minutes, uses singular/plural labels, and shows the localized “now” label once the event begins.
+- Ported that behavior into the compact 4x1 widget with Russian hour/minute plural forms and a countdown beside the relative event day.
+- Kept the existing event time range visible; the countdown supplements rather than replaces it.
+- Recovered the original `drawDate()` behavior: the compact scene's tear-off date is today's uppercase month abbreviation and numeric day.
+- Corrected all-day event date conversion to UTC before deriving the displayed calendar date. CalendarContract stores all-day instance boundaries in UTC; converting them through the device timezone can shift the visible date to the previous day.
+- Still pending: reproduce the exact HTC short-date format and scene typography/layout from the original Fusion scene, then compile and run device/emulator validation.
