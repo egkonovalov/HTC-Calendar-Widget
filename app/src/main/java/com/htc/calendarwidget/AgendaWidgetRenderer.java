@@ -100,7 +100,7 @@ final class AgendaWidgetRenderer {
                 views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
             } else {
                 Event event = events.get(0);
-                views.setTextViewText(R.id.compact_day, relativeDay(event.date) + " " + countdownLabel(event.beginMillis));
+                views.setTextViewText(R.id.compact_day, countdownLabel(event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
                 views.setTextViewText(R.id.compact_location, event.location);
                 views.setTextViewText(R.id.compact_time, event.time);
@@ -265,25 +265,28 @@ final class AgendaWidgetRenderer {
     }
 
 
+    /**
+     * Mirrors HTC AgendaWidget.getCountDownInfo(): ceil the remaining time to
+     * whole minutes; show singular/plural resource equivalents and the localized
+     * Today label when no positive minutes remain.
+     */
     private static String countdownLabel(long beginMillis) {
-        long remainingMillis = beginMillis - System.currentTimeMillis();
-        if (remainingMillis <= 0L) return "· Сейчас";
-        long totalMinutes = (remainingMillis + 59999L) / 60000L;
+        long totalMinutes = (long) Math.ceil(
+                (beginMillis - System.currentTimeMillis()) / 60000.0d);
+        if (totalMinutes <= 0L) return "Сегодня:";
         long hours = totalMinutes / 60L;
         long minutes = totalMinutes % 60L;
-        if (hours > 0L && minutes > 0L) return "· через " + hours + " " + russianPlural(hours, "час", "часа", "часов") + " " + minutes + " " + russianPlural(minutes, "минута", "минуты", "минут");
-        if (hours > 0L) return "· через " + hours + " " + russianPlural(hours, "час", "часа", "часов");
-        return "· через " + minutes + " " + russianPlural(minutes, "минута", "минуты", "минут");
-    }
-
-    private static String russianPlural(long value, String one, String few, String many) {
-        long n = Math.abs(value) % 100L;
-        if (n >= 11L && n <= 14L) return many;
-        switch ((int) (n % 10L)) {
-            case 1: return one;
-            case 2: case 3: case 4: return few;
-            default: return many;
+        StringBuilder label = new StringBuilder();
+        if (hours > 0L) {
+            label.append(hours).append(' ')
+                    .append(hours == 1L ? "час" : "часов");
+            if (minutes > 0L) label.append(' ');
         }
+        if (minutes > 0L) {
+            label.append(minutes).append(' ')
+                    .append(minutes == 1L ? "минута" : "минут");
+        }
+        return label.toString();
     }
 
     private static String relativeDay(LocalDate date) {
