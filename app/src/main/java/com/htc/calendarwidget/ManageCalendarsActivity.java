@@ -94,6 +94,7 @@ public final class ManageCalendarsActivity extends Activity {
                 .setNeutralButton("Все", (dialog, which) -> {
                     getSharedPreferences(AgendaWidgetRenderer.PREFS, MODE_PRIVATE).edit()
                             .remove(AgendaWidgetRenderer.SELECTED_CALENDARS).apply();
+                    clearEventDayCache();
                     refreshWidgets();
                     finish();
                 })
@@ -108,11 +109,23 @@ public final class ManageCalendarsActivity extends Activity {
                         getSharedPreferences(AgendaWidgetRenderer.PREFS, MODE_PRIVATE).edit()
                                 .putStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, saved).apply();
                     }
+                    clearEventDayCache();
                     refreshWidgets();
                     finish();
                 })
                 .setOnCancelListener(dialog -> finish())
                 .show();
+    }
+
+
+    private void clearEventDayCache() {
+        android.content.SharedPreferences prefs =
+                getSharedPreferences(AgendaWidgetRenderer.PREFS, MODE_PRIVATE);
+        android.content.SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith("event_days_")) editor.remove(key);
+        }
+        editor.apply();
     }
 
     private void refreshWidgets() {
