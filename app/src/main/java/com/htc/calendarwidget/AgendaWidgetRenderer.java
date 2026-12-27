@@ -87,6 +87,7 @@ final class AgendaWidgetRenderer {
 
         if (!hasCalendarPermission(context)) {
             views.setTextViewText(R.id.compact_day, "Календарь");
+            views.setTextViewText(R.id.compact_countdown, "");
             views.setTextViewText(R.id.compact_title, "Разрешите доступ");
             views.setTextViewText(R.id.compact_location, "Нажмите, чтобы продолжить");
             views.setTextViewText(R.id.compact_time, "");
@@ -95,6 +96,7 @@ final class AgendaWidgetRenderer {
             List<Event> events = readEvents(context, 1);
             if (events.isEmpty()) {
                 views.setTextViewText(R.id.compact_day, "Ближайшее событие:");
+                views.setTextViewText(R.id.compact_countdown, "");
                 views.setTextViewText(R.id.compact_title, "Нет предстоящих событий");
                 views.setTextViewText(R.id.compact_location, "");
                 views.setTextViewText(R.id.compact_time, "");
@@ -102,6 +104,8 @@ final class AgendaWidgetRenderer {
             } else {
                 Event event = events.get(0);
                 views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.beginMillis));
+                views.setTextViewText(R.id.compact_countdown,
+                        event.allDay ? "" : countdownLabel(context, event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
                 views.setTextViewText(R.id.compact_location, event.location);
                 views.setTextViewText(R.id.compact_time, event.time);
@@ -254,7 +258,7 @@ final class AgendaWidgetRenderer {
                     result.add(new Event(date, title, time,
                             location == null ? "" : location,
                             color == 0 ? DEFAULT_EVENT_COLOR : color,
-                            startMillis, eventId, calendarId, startDay, endDay));
+                            allDay, startMillis, eventId, calendarId, startDay, endDay));
                 }
             }
         } catch (SecurityException ignored) {
@@ -296,7 +300,7 @@ final class AgendaWidgetRenderer {
         return formatted;
     }
 
-    private static String countdownLabel(long beginMillis) {
+    private static String countdownLabel(Context context, long beginMillis) {
         long totalMinutes = (long) Math.ceil(
                 (beginMillis - System.currentTimeMillis()) / 60000.0d);
         if (totalMinutes <= 0L) return "Сегодня:";
@@ -331,6 +335,7 @@ final class AgendaWidgetRenderer {
         final String time;
         final String location;
         final int color;
+        final boolean allDay;
         final long beginMillis;
         final long eventId;
         final long calendarId;
@@ -338,12 +343,13 @@ final class AgendaWidgetRenderer {
         final long endDay;
 
         Event(LocalDate date, String title, String time, String location, int color,
-              long beginMillis, long eventId, long calendarId, long startDay, long endDay) {
+              boolean allDay, long beginMillis, long eventId, long calendarId, long startDay, long endDay) {
             this.date = date;
             this.title = title;
             this.time = time;
             this.location = location;
             this.color = color;
+            this.allDay = allDay;
             this.beginMillis = beginMillis;
             this.eventId = eventId;
             this.calendarId = calendarId;
