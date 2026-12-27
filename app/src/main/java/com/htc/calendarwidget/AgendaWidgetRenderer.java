@@ -312,7 +312,7 @@ final class AgendaWidgetRenderer {
     private static String countdownLabel(long beginMillis) {
         long totalMinutes = (long) Math.ceil(
                 (beginMillis - System.currentTimeMillis()) / 60000.0d);
-        if (totalMinutes <= 0L) return "Сегодня:";
+        if (totalMinutes <= 0L) return "Сейчас:";
         long hours = totalMinutes / 60L;
         long minutes = totalMinutes % 60L;
         StringBuilder label = new StringBuilder();
