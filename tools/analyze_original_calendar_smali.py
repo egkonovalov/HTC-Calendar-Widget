@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Create a focused inventory of the original HTC Calendar APK after apktool decode."""
+"""Create a focused inventory of the original HTC Calendar APK after apktool decode.
+
+The decoder uses apktool's -r mode: vendor resource table decoding is skipped,
+but DEX-to-smali decoding remains enabled for the original widget logic.
+"""
 from pathlib import Path
 import re
 import sys
@@ -37,7 +41,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 with out.open("w", encoding="utf-8") as f:
     f.write("# Original HTC Calendar APK — decoded implementation inventory\n\n")
     f.write(f"- Smali roots: {len(smali_roots)}\n- Matching classes: {len(rows)}\n")
-    f.write("- Source: original/htccalendarwidgets3d.apk, decoded with apktool.\n\n")
+    f.write("- Source: original/htccalendarwidgets3d.apk, decoded with apktool -r.\n\n")
     f.write("## Manifest components\n\n")
     f.write("\n".join(f"- {x}" for x in manifest_hits) or "- No text manifest entries matched.\n")
     f.write("\n\n## Calendar classes and methods\n\n")
