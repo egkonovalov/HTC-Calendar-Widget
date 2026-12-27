@@ -307,11 +307,16 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         return OriginalMonthGrid.normalizeWeekStart(configured);
     }
 
-    private static String eventCacheKey(Context context, List<OriginalMonthGrid.DayCell> cells) {
-        Set<String> selected = context.getSharedPreferences(
+    private static Set<String> readSelectedCalendars(Context context) {
+        Set<String> stored = context.getSharedPreferences(
                 AgendaWidgetRenderer.PREFS, Context.MODE_PRIVATE)
                 .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
-        int selectionHash = selected == null ? 0 : selected.hashCode();
+        return stored == null ? null : new HashSet<>(stored);
+    }
+
+    private static String eventCacheKey(List<OriginalMonthGrid.DayCell> cells,
+                                        Set<String> selectedCalendars) {
+        int selectionHash = selectedCalendars == null ? 0 : selectedCalendars.hashCode();
         return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date
                 + "_cal_" + Integer.toHexString(selectionHash);
     }
@@ -319,7 +324,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     private Set<LocalDate> readCachedEventDays(
             Context context, List<OriginalMonthGrid.DayCell> cells) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String key = eventCacheKey(context, cells);
+        String key = eventCacheKey(cells, readSelectedCalendars(context));
         Set<String> stored = prefs.getStringSet(key, null);
         Set<LocalDate> result = new HashSet<>();
         if (stored == null) return result;
@@ -345,7 +350,10 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
         Context app = context.getApplicationContext();
         List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
-        String key = eventCacheKey(app, queryCells);
+        // Snapshot the selection once. The cache key and provider query must use
+        // the same calendar set even if the user changes selection mid-refresh.
+        Set<String> selectedCalendars = readSelectedCalendars(app);
+        String key = eventCacheKey(queryCells, selectedCalendars);
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long updatedAt = prefs.getLong(key + "_updated", 0L);
         if (updatedAt > 0L && System.currentTimeMillis() - updatedAt < EVENT_CACHE_TTL_MS) {
@@ -355,7 +363,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
         EVENT_EXECUTOR.execute(() -> {
             try {
-                Set<LocalDate> eventDays = loadEventDays(app, queryCells);
+                Set<LocalDate> eventDays = loadEventDays(app, queryCells, selectedCalendars);
                 Set<String> serialized = new HashSet<>();
                 for (LocalDate date : eventDays) serialized.add(date.toString());
                 prefs.edit().putStringSet(key, serialized)
@@ -377,7 +385,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     }
 
     private Set<LocalDate> loadEventDays(
-            Context context, List<OriginalMonthGrid.DayCell> cells) {
+            Context context, List<OriginalMonthGrid.DayCell> cells,
+            Set<String> selectedCalendars) {
         Set<LocalDate> result = new HashSet<>();
         if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
                 != PackageManager.PERMISSION_GRANTED) return result;
@@ -395,9 +404,6 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         final int julianOffset = 2440588;
         int gridStart = (int) (firstDate.toEpochDay() + julianOffset);
         int gridEnd = gridStart + dayCount - 1;
-        Set<String> selectedCalendars = context.getSharedPreferences(
-                AgendaWidgetRenderer.PREFS, Context.MODE_PRIVATE)
-                .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
         String selection = null;
         String[] selectionArgs = null;
         if (selectedCalendars != null && !selectedCalendars.isEmpty()) {
