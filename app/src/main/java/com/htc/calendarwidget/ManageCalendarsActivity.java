@@ -47,7 +47,10 @@ public final class ManageCalendarsActivity extends Activity {
         Set<String> stored = getSharedPreferences(AgendaWidgetRenderer.PREFS, MODE_PRIVATE)
                 .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
         selectionWasConfigured = stored != null;
-        if (stored != null) selected.addAll(stored);
+        if (stored != null) {
+            selected.addAll(stored);
+            selected.remove("__none__");
+        }
 
         String[] projection = {
                 CalendarContract.Calendars._ID,
