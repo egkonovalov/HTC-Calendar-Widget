@@ -4,7 +4,7 @@
     android:minHeight="66dp"
     android:orientation="horizontal"
     android:background="#FF222426">
-    <View
+    <TextView
         android:id="@+id/event_color_bar"
         android:layout_width="4dp"
         android:layout_height="match_parent"
