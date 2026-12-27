@@ -115,3 +115,5 @@ The original M10 preview confirms a compact 4x4 scene: a 72dp header with the te
 - Timed event labels now use Android's `DateFormat.getTimeFormat(context)`, which follows the device's actual 12/24-hour preference. Equal begin/end timestamps render a single time; otherwise the original hyphen-separated time range is used.
 - All-day events continue to display the localized all-day label. Multi-day timed events retain the date-range branch, while ongoing regular multi-day meetings retain their time-range branch.
 - The Android `CalendarContract.Instances` provider expands recurring instances; this is the modern replacement for the original HTC legacy `Calendar.Instances.CONTENT_BY_DAY_URI` query. Recurrence behavior still needs device-level verification.
+
+- Fixed the month-grid event-marker query for an explicitly empty calendar selection. The internal `__none__` sentinel now becomes SQL `1=0`, matching the AgendaList query, instead of being passed as a calendar ID.
