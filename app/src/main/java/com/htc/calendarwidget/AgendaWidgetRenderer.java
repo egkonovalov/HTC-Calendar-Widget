@@ -11,7 +11,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
 import android.text.format.DateUtils;
-import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
 import java.text.DateFormat;
@@ -210,7 +209,7 @@ final class AgendaWidgetRenderer {
                             && !(todayJulianDay >= startDay && todayJulianDay <= endDay)) {
                         // Match the original agenda's date-range branch for multi-day events.
                         int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME;
-                        flags |= DateFormat.is24HourFormat(context)
+                        flags |= android.text.format.DateFormat.is24HourFormat(context)
                                 ? DateUtils.FORMAT_24HOUR : DateUtils.FORMAT_12HOUR;
                         time = DateUtils.formatDateRange(context, startMillis, endMillis, flags);
                     } else {
