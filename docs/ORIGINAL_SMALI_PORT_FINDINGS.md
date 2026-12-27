@@ -50,5 +50,5 @@ The original manifest declares READ_CALENDAR and WRITE_CALENDAR and uses the leg
 1. Preserve and test the verified month-grid date math and week-start behavior.
 2. Calendar selection and persistence are implemented across all three widgets; verify permission and empty-selection behavior on-device.
 3. Event records retain calendar ID, event ID, start/end Julian days, all-day state and color; selected-calendar filtering, original sorting and the recovered multi-day/12/24-hour rules are implemented. Recurrence and OEM provider behavior still need device validation.
-4. Continue compact 4×1 parity: port the original selected-event lookup/fallback state rather than treating the first agenda-list row as the chosen event.
+4. Compact 4×1 selected-event state is now linked to tapped 4×4 agenda rows; next verify provider-specific event deep links and stale/recurring instance fallback on-device.
 5. Continue replacing compatibility presentation with the decoded Fusion/M10 scene graph and verified artwork. Do not call the compatibility port a completed pixel-identical Sense port until the scene, textures and runtime effects are resolved.
