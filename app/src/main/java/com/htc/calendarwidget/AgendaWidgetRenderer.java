@@ -103,7 +103,7 @@ final class AgendaWidgetRenderer {
                 views.setInt(R.id.compact_color_bar, "setBackgroundColor", DEFAULT_EVENT_COLOR);
             } else {
                 Event event = events.get(0);
-                views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.beginMillis));
+                views.setTextViewText(R.id.compact_day, formatOriginalEventDate(context, event.allDay\n                        ? event.date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()\n                        : event.beginMillis));
                 views.setTextViewText(R.id.compact_countdown,
                         event.allDay ? "" : countdownLabel(event.beginMillis));
                 views.setTextViewText(R.id.compact_title, event.title);
