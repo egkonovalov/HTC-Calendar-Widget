@@ -16,8 +16,8 @@
             android:background="@drawable/htc_sense4_reference_calendar_header_9">
             <ImageView
                 android:id="@+id/agenda_tearoff"
-                android:layout_width="64dp"
-                android:layout_height="58dp"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
                 android:layout_marginStart="3dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="HTC calendar" />
