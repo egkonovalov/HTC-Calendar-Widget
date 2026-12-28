@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           actual="$(sha256sum incoming/weatherclock-unsigned.apk | cut -d' ' -f1)"
           test "$actual" = "$EXPECTED_SHA256"
-          badging="$(aapt dump badging incoming/weatherclock-unsigned.apk)"
+          badging="$($ANDROID_HOME/build-tools/35.0.0/aapt dump badging incoming/weatherclock-unsigned.apk)"
           echo "$badging" | grep -F "package: name='com.htc.widget.weatherclock.experimental'"
       - name: Sign APK with existing calendar repository key (V1 + V2)
         env:
@@ -70,7 +70,7 @@ jobs:
             --out HTC-WeatherClock-Experimental-signed.apk \
             incoming/weatherclock-unsigned.apk
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs HTC-WeatherClock-Experimental-signed.apk
-          aapt dump badging HTC-WeatherClock-Experimental-signed.apk | grep -F "package: name='com.htc.widget.weatherclock.experimental'"
+          $ANDROID_HOME/build-tools/35.0.0/aapt dump badging HTC-WeatherClock-Experimental-signed.apk | grep -F "package: name='com.htc.widget.weatherclock.experimental'"
           rm -f "$RUNNER_TEMP/weatherclock-signing.keystore"
       - name: Calculate signed APK checksum
         run: sha256sum HTC-WeatherClock-Experimental-signed.apk
