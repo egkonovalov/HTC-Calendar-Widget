@@ -26,10 +26,14 @@ jobs:
       - name: Download public WeatherClock artifact
         env:
           ARTIFACT_ID: ${{ inputs.artifact_id }}
+          WEATHERCLOCK_READ_TOKEN: ${{ secrets.WEATHERCLOCK_READ_TOKEN }}
         run: |
           set -euo pipefail
+          test -n "$WEATHERCLOCK_READ_TOKEN"
           mkdir -p incoming
           curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $WEATHERCLOCK_READ_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/egkonovalov/htc-weatherclock-breezy-port/actions/artifacts/${ARTIFACT_ID}/zip" \
             --output incoming/weatherclock-artifact.zip
           unzip -q incoming/weatherclock-artifact.zip -d incoming/unpacked
