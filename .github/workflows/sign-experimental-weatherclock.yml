@@ -1,0 +1,83 @@
+name: Sign experimental HTC WeatherClock APK with calendar signing key
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: "Unsigned WeatherClock Actions artifact ID"
+        required: true
+        default: "18052046986"
+      expected_sha256:
+        description: "Expected SHA-256 of the unsigned APK"
+        required: true
+        default: "f36bce861a3ca4b64897006d7350e1a053e71210c2a9dc9957772a15b6690c06"
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Android build tools
+        uses: android-actions/setup-android@v3
+      - name: Install apksigner and zipalign
+        run: sdkmanager "build-tools;35.0.0"
+      - name: Download public WeatherClock artifact
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p incoming
+          curl --fail --location --silent --show-error \
+            "https://api.github.com/repos/egkonovalov/htc-weatherclock-breezy-port/actions/artifacts/${ARTIFACT_ID}/zip" \
+            --output incoming/weatherclock-artifact.zip
+          unzip -q incoming/weatherclock-artifact.zip -d incoming/unpacked
+          mapfile -t apks < <(find incoming/unpacked -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" incoming/weatherclock-unsigned.apk
+      - name: Verify package identity and unsigned APK checksum
+        env:
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+        run: |
+          set -euo pipefail
+          actual="$(sha256sum incoming/weatherclock-unsigned.apk | cut -d' ' -f1)"
+          test "$actual" = "$EXPECTED_SHA256"
+          badging="$(aapt dump badging incoming/weatherclock-unsigned.apk)"
+          echo "$badging" | grep -F "package: name='com.htc.widget.weatherclock.experimental'"
+      - name: Sign APK with existing calendar repository key (V1 + V2)
+        env:
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY_ALIAS"
+          test -n "$SIGNING_KEY_BASE64"
+          test -n "$SIGNING_KEY_PASSWORD"
+          test -n "$SIGNING_STORE_PASSWORD"
+          umask 077
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/weatherclock-signing.keystore"
+          build-tools/35.0.0/zipalign -c -v 4 incoming/weatherclock-unsigned.apk
+          build-tools/35.0.0/apksigner sign \
+            --ks "$RUNNER_TEMP/weatherclock-signing.keystore" \
+            --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks-pass env:SIGNING_STORE_PASSWORD \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --out HTC-WeatherClock-Experimental-signed.apk \
+            incoming/weatherclock-unsigned.apk
+          build-tools/35.0.0/apksigner verify --verbose --print-certs HTC-WeatherClock-Experimental-signed.apk
+          aapt dump badging HTC-WeatherClock-Experimental-signed.apk | grep -F "package: name='com.htc.widget.weatherclock.experimental'"
+          rm -f "$RUNNER_TEMP/weatherclock-signing.keystore"
+      - name: Calculate signed APK checksum
+        run: sha256sum HTC-WeatherClock-Experimental-signed.apk
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-Experimental-signed
+          path: HTC-WeatherClock-Experimental-signed.apk
+          if-no-files-found: error
+          retention-days: 30
