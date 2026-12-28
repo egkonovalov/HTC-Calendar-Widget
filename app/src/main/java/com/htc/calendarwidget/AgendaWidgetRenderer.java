@@ -199,6 +199,11 @@ final class AgendaWidgetRenderer {
                     .putExtra(EventPermissionActivity.EXTRA_EVENT_ID, event.eventId)
                     .putExtra(EventPermissionActivity.EXTRA_EVENT_BEGIN, event.beginMillis)
                     .putExtra(EventPermissionActivity.EXTRA_CALENDAR_ID, event.calendarId);
+            // Recurring instances share EVENT_ID but have distinct start times.
+            // Include the occurrence in PendingIntent identity so tapping one
+            // row cannot open another occurrence after an identity collision.
+            openEvent.setData(Uri.parse("htccalendar://event/" + event.eventId + "/"
+                    + event.calendarId + "/" + event.beginMillis));
             int requestCode = 60000 + (int) (event.eventId & 0x0fffffffL);
             row.setOnClickPendingIntent(R.id.event_row_root, PendingIntent.getActivity(
                     context, requestCode, openEvent,
