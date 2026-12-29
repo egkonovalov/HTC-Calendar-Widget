@@ -269,7 +269,12 @@ public final class OriginalMonthSceneRenderer {
                     ? (lunarLayout ? -5.5f : 8f)
                     : (lunarLayout ? m10Model.smallDayTextBaselineOffset()
                                    : m10Model.dayTextBaselineOffset());
-            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + dayBaseline, paint);
+            // M10 child-label positions are stored relative to Calendar_Item_01.
+            // Apply the same original local X offset to each repeated cell instance.
+            float dayTextX = cx + (m10Model == null ? 0f
+                    : (lunarLayout ? m10Model.smallDayTextOffsetX()
+                                   : m10Model.dayTextOffsetX()));
+            canvas.drawText(Integer.toString(day.dayOfMonth), dayTextX, cy + dayBaseline, paint);
 
             if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
@@ -280,7 +285,8 @@ public final class OriginalMonthSceneRenderer {
                     // The M10 calendar_day_lunar control is centred at cellY + 33
                     // with a 16-unit Droid Sans line; the baseline includes the M10 control's vertical-centre offset.
                     float lunarBaseline = m10Model == null ? 38.5f : m10Model.lunarTextBaselineOffset();
-                    canvas.drawText(lunarLabel, cx, cy + lunarBaseline, paint);
+                    float lunarTextX = cx + (m10Model == null ? 0f : m10Model.lunarTextOffsetX());
+                    canvas.drawText(lunarLabel, lunarTextX, cy + lunarBaseline, paint);
                     paint.setTextSize(24f);
                 }
             }
