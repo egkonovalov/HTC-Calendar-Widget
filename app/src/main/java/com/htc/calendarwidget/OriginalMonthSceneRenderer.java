@@ -257,7 +257,11 @@ public final class OriginalMonthSceneRenderer {
                         m10Model == null ? 102f : m10Model.todayPlateHeight());
             }
 
-            paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
+            paint.setColor(day.inCurrentMonth
+                    ? (m10Model == null ? Color.WHITE
+                        : m10Model.textColor(lunarLayout
+                            ? "textlabel.calendar_day_s" : "textlabel.calendar_day_b", Color.WHITE))
+                    : 0xFFB7B7B7);
             // The original MonthViewWidget sets each cell timeline to frame 10
             // when lunar mode is active (small date + lunar label), and frame 0
             // otherwise (large date only). Keep those two M10 text states distinct.
@@ -280,7 +284,10 @@ public final class OriginalMonthSceneRenderer {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
                 if (!lunarLabel.isEmpty()) {
                     paint.setTextSize(m10Model == null ? 16f : m10Model.lunarTextSize());
-                    paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
+                    paint.setColor(day.inCurrentMonth
+                            ? (m10Model == null ? Color.WHITE
+                                : m10Model.textColor("textlabel.calendar_day_lunar", Color.WHITE))
+                            : 0xFFB7B7B7);
                     paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
                     // The M10 calendar_day_lunar control is centred at cellY + 33
                     // with a 16-unit Droid Sans line; the baseline includes the M10 control's vertical-centre offset.
