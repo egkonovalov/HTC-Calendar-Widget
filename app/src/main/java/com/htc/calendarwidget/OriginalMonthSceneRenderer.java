@@ -68,29 +68,31 @@ public final class OriginalMonthSceneRenderer {
         Bitmap source = decodeNamed(context, "htc_new_desire_s3cal_icon");
         if (source == null) source = decodeNamed(context, "htc_new_desire_cal_icon");
         if (source != null) {
-            final int size = 84;
-            Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            final int width = 88;
+            final int height = 77;
+            Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(result);
             Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(source, null, new RectF(0f, 0f, size, size), pagePaint);
+            // Preserve the 126:110 proportions of the original HTC paper artwork.
+            canvas.drawBitmap(source, null, new RectF(0f, 0f, width, height), pagePaint);
 
-            // The paper itself is already angled in the HTC source artwork.
-            // Match that angle for the printed month and date.
+            // The source paper is already perspective-tilted; keep the printed
+            // month/date on that same slant without distorting the page bitmap.
             canvas.save();
-            canvas.rotate(14f, 42f, 42f);
+            canvas.rotate(14f, 44f, 38.5f);
             Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(7.5f);
+            textPaint.setTextSize(7.8f);
             textPaint.setShadowLayer(0.8f, 0.3f, 0.5f, 0x99000000);
             canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
-                    42f, 27f, textPaint);
+                    44f, 21f, textPaint);
             textPaint.clearShadowLayer();
             textPaint.setColor(0xFF101820);
             textPaint.setTextSize(dayOfMonth >= 10 ? 23f : 25f);
             textPaint.setShadowLayer(0.5f, 0.2f, 0.3f, 0x55000000);
-            canvas.drawText(Integer.toString(dayOfMonth), 40f, 60f, textPaint);
+            canvas.drawText(Integer.toString(dayOfMonth), 42f, 59f, textPaint);
             canvas.restore();
             return result;
         }
