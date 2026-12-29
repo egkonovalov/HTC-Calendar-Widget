@@ -266,15 +266,15 @@ public final class OriginalMonthSceneRenderer {
                         m10Model == null ? 102f : m10Model.todayPlateHeight());
             }
 
+            // The original MonthViewWidget sets each cell timeline to frame 10
+            // when lunar mode is active (small date + lunar label), and frame 0
+            // otherwise (large date only). Keep those two M10 text states distinct.
+            boolean lunarLayout = showLunar;
             paint.setColor(day.inCurrentMonth
                     ? (m10Model == null ? Color.WHITE
                         : m10Model.textColor(lunarLayout
                             ? "textlabel.calendar_day_s" : "textlabel.calendar_day_b", Color.WHITE))
                     : 0xFFB7B7B7);
-            // The original MonthViewWidget sets each cell timeline to frame 10
-            // when lunar mode is active (small date + lunar label), and frame 0
-            // otherwise (large date only). Keep those two M10 text states distinct.
-            boolean lunarLayout = showLunar;
             paint.setTextSize(m10Model == null
                     ? (lunarLayout ? 22f : 24f)
                     : (lunarLayout ? m10Model.smallDayTextSize() : m10Model.dayTextSize()));
