@@ -40,6 +40,10 @@
                 android:textColor="#FFF0F2F4"
                 android:textSize="20sp"
                 android:fontFamily="sans-serif"
+                android:shadowColor="#80000000"
+                android:shadowDx="0"
+                android:shadowDy="0"
+                android:shadowRadius="1"
                 android:includeFontPadding="false"
                 android:singleLine="true" />
             <ImageView
