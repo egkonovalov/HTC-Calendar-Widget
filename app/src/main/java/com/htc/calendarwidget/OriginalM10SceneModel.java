@@ -164,7 +164,8 @@ public final class OriginalM10SceneModel {
             int red = channel(rgba[0]);
             int green = channel(rgba[1]);
             int blue = channel(rgba[2]);
-            int alpha = channel(rgba[3]);
+            int alpha = Math.max(0, Math.min(255,
+                    Math.round(channel(rgba[3]) * control.opacity)));
             return (alpha << 24) | (red << 16) | (green << 8) | blue;
         }
         return fallback;
