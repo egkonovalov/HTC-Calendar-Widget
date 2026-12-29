@@ -29,9 +29,9 @@ for attempt in $(seq 1 180); do
   # "service check" exits successfully even when a service is absent on some
   # Android releases. Inspect its output, and require both core services plus
   # PackageManager to answer repeatedly before attempting installation.
-  ACTIVITY_SERVICE="$(adb shell service check activity 2>/dev/null | tr -d '\\r' || true)"
-  PACKAGE_SERVICE="$(adb shell service check package 2>/dev/null | tr -d '\\r' || true)"
-  PACKAGE_PATH="$(adb shell pm path android 2>/dev/null | tr -d '\\r' || true)"
+  ACTIVITY_SERVICE="$(adb shell service check activity 2>/dev/null | tr -d '\r' || true)"
+  PACKAGE_SERVICE="$(adb shell service check package 2>/dev/null | tr -d '\r' || true)"
+  PACKAGE_PATH="$(adb shell pm path android 2>/dev/null | tr -d '\r' || true)"
   {
     echo "Readiness check ${attempt}: ${ACTIVITY_SERVICE}; ${PACKAGE_SERVICE}; ${PACKAGE_PATH}"
   } >> "${LOG}"
