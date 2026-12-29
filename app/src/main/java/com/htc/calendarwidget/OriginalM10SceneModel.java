@@ -9,6 +9,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /** Runtime view of the normalized original HTC M10 scene model. */
 public final class OriginalM10SceneModel {
@@ -35,6 +38,8 @@ public final class OriginalM10SceneModel {
     private final int dayTextSize;
     private final int smallDayTextSize;
     private final int lunarTextSize;
+    private final List<SceneControl> monthTemplateControls;
+    private final List<SceneControl> headerControls;
 
     private OriginalM10SceneModel(JSONObject root) throws Exception {
         JSONObject grid = root.getJSONObject("month_grid");
@@ -58,8 +63,11 @@ public final class OriginalM10SceneModel {
             }
         }
         JSONArray template = grid.getJSONArray("template_controls");
+        JSONArray header = root.getJSONArray("header_controls");
         templateControlCount = template.length();
-        headerControlCount = root.getJSONArray("header_controls").length();
+        headerControlCount = header.length();
+        monthTemplateControls = parseControls(template);
+        headerControls = parseControls(header);
         externalImageCount = root.getJSONArray("image_references").length();
         dynamicImageStubCount = root.getJSONArray("dynamic_image_stubs").length();
         timelineControlCount = countTimelineControls(root.getJSONArray("scene_inventory"));
@@ -138,11 +146,69 @@ public final class OriginalM10SceneModel {
     public int smallDayTextSize() { return smallDayTextSize; }
     public int lunarTextSize() { return lunarTextSize; }
     public int getCellCount() { return cellCount; }
+    public List<SceneControl> getMonthTemplateControls() { return monthTemplateControls; }
+    public List<SceneControl> getHeaderControls() { return headerControls; }
     public int getTemplateControlCount() { return templateControlCount; }
     public int getHeaderControlCount() { return headerControlCount; }
     public int getExternalImageCount() { return externalImageCount; }
     public int getDynamicImageStubCount() { return dynamicImageStubCount; }
     public int getTimelineControlCount() { return timelineControlCount; }
+
+
+    /**
+     * Typed, immutable projection of one original M10 control. Keeping the
+     * source control tree available at runtime prevents the renderer from
+     * silently collapsing the scene to a handful of hard-coded labels.
+     */
+    public static final class SceneControl {
+        public final String name;
+        public final String nativeClass;
+        public final String parent;
+        public final float[] position;
+        public final float[] size;
+        public final String font;
+        public final float[] fontColor;
+        public final String imageStub;
+        public final String stringId;
+        public final boolean visible;
+        public final float opacity;
+
+        SceneControl(JSONObject json) throws Exception {
+            name = json.optString("name", "");
+            nativeClass = json.optString("class", "");
+            parent = json.optString("parent", "");
+            position = optionalVector(json.optJSONArray("position"), 3);
+            JSONArray rawSize = json.optJSONArray("size");
+            if (rawSize == null) rawSize = json.optJSONArray("dimensions");
+            size = optionalVector(rawSize, 2);
+            font = json.optString("font", "");
+            fontColor = optionalVector(json.optJSONArray("font_color"), 4);
+            imageStub = json.optString("image_stub", "");
+            stringId = json.optString("string_id", "");
+            visible = !json.has("visible") || json.isNull("visible")
+                    || json.optBoolean("visible", true);
+            opacity = (float) json.optDouble("opacity", 1d);
+        }
+
+        private static float[] optionalVector(JSONArray array, int length) throws Exception {
+            if (array == null || array.length() < length) return null;
+            float[] values = new float[length];
+            for (int i = 0; i < length; i++) {
+                double value = array.getDouble(i);
+                if (!Double.isFinite(value)) return null;
+                values[i] = (float) value;
+            }
+            return values;
+        }
+    }
+
+    private static List<SceneControl> parseControls(JSONArray source) throws Exception {
+        List<SceneControl> controls = new ArrayList<>(source.length());
+        for (int i = 0; i < source.length(); i++) {
+            controls.add(new SceneControl(source.getJSONObject(i)));
+        }
+        return Collections.unmodifiableList(controls);
+    }
 
     private static float[] readControlPosition(JSONArray controls, String name,
                                                 float fallbackX, float fallbackY) throws Exception {
