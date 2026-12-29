@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="2dp"
-    android:background="@drawable/htc_sense_common_panel_gradient">
+    android:background="@drawable/htc_new_desire_s3cal_panel">
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="85dp"
@@ -69,5 +69,12 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:background="#D917191B" />
+        <ImageView
+            android:id="@+id/agenda_footer"
+            android:layout_width="match_parent"
+            android:layout_height="11dp"
+            android:scaleType="fitXY"
+            android:src="@drawable/htc_new_desire_s3cal_footer"
+            android:contentDescription="@null" />
     </LinearLayout>
 </FrameLayout>
