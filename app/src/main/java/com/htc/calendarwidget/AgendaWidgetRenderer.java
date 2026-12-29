@@ -232,8 +232,14 @@ final class AgendaWidgetRenderer {
                                     Event event) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.agenda_item);
         row.setTextViewText(R.id.event_title, title);
-        row.setTextViewText(R.id.event_when, time);
-        row.setTextViewText(R.id.event_location, location == null ? "" : location);
+        String secondary = time == null ? "" : time;
+        if (location != null && !location.trim().isEmpty()) {
+            secondary = secondary.isEmpty() ? location : secondary + " · " + location;
+        }
+        row.setTextViewText(R.id.event_when, secondary);
+        // Original Agenda_ListItem.m10 has exactly two text controls. Keep
+        // location in the secondary line rather than inventing a third row.
+        row.setTextViewText(R.id.event_location, "");
         OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
                 "textlabel.primary", R.id.event_title, 506f, 14f, 0xFFF2F3F4);
         OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
@@ -241,9 +247,7 @@ final class AgendaWidgetRenderer {
         OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
                 "textlabel.secondary", R.id.event_location, 506f, 14f, 0xFFB2B2B2);
         row.setInt(R.id.event_color_bar, "setBackgroundColor", color);
-        row.setViewVisibility(R.id.event_location,
-                location == null || location.trim().isEmpty()
-                        ? android.view.View.GONE : android.view.View.VISIBLE);
+        row.setViewVisibility(R.id.event_location, android.view.View.GONE);
         if (event != null && event.eventId >= 0L) {
             Intent openEvent = new Intent(context, EventPermissionActivity.class)
                     .putExtra(EventPermissionActivity.EXTRA_EVENT_ID, event.eventId)
