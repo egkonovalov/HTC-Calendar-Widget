@@ -130,22 +130,18 @@ public final class OriginalMonthSceneRenderer {
         final int height = 135;
         Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(result);
-        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        text.setTextAlign(Paint.Align.CENTER);
-        text.setColor(Color.WHITE);
-        text.setTextSize(15f);
-        canvas.save();
-        canvas.rotate(16f, 77f, 35f);
-        canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
-                77f, 40f, text);
-        canvas.restore();
-        text.setColor(0xFF101820);
-        text.setTextSize(dayOfMonth >= 10 ? 43f : 46f);
-        canvas.save();
-        canvas.rotate(16f, 68f, 88f);
-        canvas.drawText(Integer.toString(dayOfMonth), 68f, 103f, text);
-        canvas.restore();
+        OriginalM10SceneModel model = OriginalM10SceneModel.load(context);
+        OriginalM10SceneModel.SceneControl monthControl = model == null ? null
+                : model.findSceneControl("Calendar_4x1.m10", "textlabel.calendar_icon_01");
+        OriginalM10SceneModel.SceneControl dayControl = model == null ? null
+                : model.findSceneControl("Calendar_4x1.m10", "textlabel.calendar_icon_02");
+        // Coordinates and font IDs are from the native 530x142 Calendar_4x1 scene.
+        // The left tear-off artwork is staged at its original scene-unit scale.
+        drawTearoffLabel(canvas, monthControl,
+                monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                81.5f, 35.5f, 16, Color.WHITE);
+        drawTearoffLabel(canvas, dayControl, Integer.toString(dayOfMonth),
+                59.5f, 77.5f, 46, 0xFF101820);
         return result;
     }
     private static void drawTearoffLabel(Canvas canvas, OriginalM10SceneModel.SceneControl control,
