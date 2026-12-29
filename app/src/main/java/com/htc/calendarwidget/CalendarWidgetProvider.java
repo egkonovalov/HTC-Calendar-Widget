@@ -189,14 +189,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
-        // Resolve the calendar launch route once. Repeating PackageManager IPC
-        // for all 42 cells can stall widget construction on some emulator/OEM builds.
-        long probeMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
-                .toInstant().toEpochMilli();
-        Intent calendarProbe = new Intent(Intent.ACTION_VIEW,
-                Uri.parse(CalendarDayUris.calendarTime(probeMillis)));
-        boolean hasCalendarTimeActivity =
-                calendarProbe.resolveActivity(context.getPackageManager()) != null;
+        // Do not resolve a content:// Intent through PackageManager here.
+        // On Android 16 this path asks ContentResolver.getType() for the URI,
+        // which can block on a dead/slow system_server and stall widget creation.
+        // Google Calendar and the HTC calendar route both accept the legacy
+        // /time/<millis> URI; keep each date click deterministic and IPC-free.
+        final boolean hasCalendarTimeActivity = true;
 
         // Keep the original 42 date cells as independent controls rather than
         // flattening their visible state into a single bitmap.
