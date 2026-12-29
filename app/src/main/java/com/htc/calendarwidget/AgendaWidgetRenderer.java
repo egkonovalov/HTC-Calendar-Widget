@@ -85,7 +85,7 @@ final class AgendaWidgetRenderer {
 
     static RemoteViews buildCompactRemoteViews(Context context, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_compact_widget);
-        views.setImageViewBitmap(R.id.compact_tearoff, buildTearoff(context));
+        views.setImageViewBitmap(R.id.compact_tearoff, buildCompactTearoff(context));
         attachCalendarSelectionIntent(context, views, R.id.compact_day, 50000 + id);
 
         if (!hasCalendarPermission(context)) {
@@ -135,6 +135,14 @@ final class AgendaWidgetRenderer {
         return views;
     }
 
+    private static android.graphics.Bitmap buildCompactTearoff(Context context) {
+        Calendar today = Calendar.getInstance();
+        Locale locale = Locale.getDefault();
+        String month = new SimpleDateFormat("MMM", locale).format(today.getTime())
+                .replace(".", "").toUpperCase(locale);
+        return new OriginalMonthSceneRenderer().renderCompactTearoffText(
+                month, today.get(Calendar.DAY_OF_MONTH));
+    }
     private static android.graphics.Bitmap buildTearoff(Context context) {
         Calendar today = Calendar.getInstance();
         Locale locale = Locale.getDefault();
