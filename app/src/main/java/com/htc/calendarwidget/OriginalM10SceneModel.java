@@ -26,6 +26,9 @@ public final class OriginalM10SceneModel {
     private final int externalImageCount;
     private final int dynamicImageStubCount;
     private final int timelineControlCount;
+    private final float dayTextOffsetX;
+    private final float smallDayTextOffsetX;
+    private final float lunarTextOffsetX;
     private final float dayTextBaselineOffset;
     private final float smallDayTextBaselineOffset;
     private final float lunarTextBaselineOffset;
@@ -80,6 +83,9 @@ public final class OriginalM10SceneModel {
         // is centred on the parent. Small corrections account only for Android
         // Paint's baseline convention; the source positions remain M10-derived.
         float firstCellY = (float) cells.getJSONObject(0).getJSONArray("position").getDouble(1);
+        dayTextOffsetX = readLabelOffsetX(template, "textlabel.calendar_day_b", cellCentersX[0], 0f);
+        smallDayTextOffsetX = readLabelOffsetX(template, "textlabel.calendar_day_s", cellCentersX[0], 0f);
+        lunarTextOffsetX = readLabelOffsetX(template, "textlabel.calendar_day_lunar", cellCentersX[0], 0f);
         dayTextBaselineOffset = readLabelBaselineOffset(
                 template, "textlabel.calendar_day_b", firstCellY, 1.5f, 8f);
         smallDayTextBaselineOffset = readLabelBaselineOffset(
@@ -133,6 +139,9 @@ public final class OriginalM10SceneModel {
         return cellCentersY[row];
     }
 
+    public float dayTextOffsetX() { return dayTextOffsetX; }
+    public float smallDayTextOffsetX() { return smallDayTextOffsetX; }
+    public float lunarTextOffsetX() { return lunarTextOffsetX; }
     public float dayTextBaselineOffset() { return dayTextBaselineOffset; }
     public float smallDayTextBaselineOffset() { return smallDayTextBaselineOffset; }
     public float lunarTextBaselineOffset() { return lunarTextBaselineOffset; }
@@ -274,6 +283,21 @@ public final class OriginalM10SceneModel {
         } catch (NumberFormatException ignored) {
             return fallback;
         }
+    }
+
+
+    private static float readLabelOffsetX(JSONArray controls, String name,
+                                          float parentX, float fallback) throws Exception {
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject control = controls.getJSONObject(i);
+            if (!name.equals(control.optString("name"))) continue;
+            JSONArray position = control.optJSONArray("position");
+            if (position == null || position.length() < 2) break;
+            double x = position.getDouble(0);
+            if (Double.isFinite(x)) return (float) (x - parentX);
+            break;
+        }
+        return fallback;
     }
 
     private static float readLabelBaselineOffset(JSONArray controls, String name,
