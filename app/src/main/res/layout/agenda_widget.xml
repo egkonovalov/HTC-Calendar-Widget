@@ -51,18 +51,35 @@
                 android:background="@drawable/htc_sense4_reference_panel_navbar_button_rest_9"
                 android:contentDescription="@null" />
         </LinearLayout>
-        <TextView
+        <LinearLayout
             android:id="@+id/agenda_subtitle"
             android:layout_width="match_parent"
             android:layout_height="22dp"
+            android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:background="#E6101214"
-            android:textColor="#FFBFC5CA"
-            android:textSize="11sp"
-            android:fontFamily="sans-serif"
-            android:includeFontPadding="false" />
+            android:background="#FF101214">
+            <TextView
+                android:id="@+id/agenda_subtitle_week"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical|start"
+                android:textColor="#FFBFC5CA"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/agenda_subtitle_date"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:textColor="#FFBFC5CA"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false" />
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/agenda_items"
             android:layout_width="match_parent"
