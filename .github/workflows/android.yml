@@ -105,6 +105,14 @@ jobs:
       - name: Extract referenced original HTC scene textures from source APK
         run: python3 tools/extract_m10_texture_references.py original/htccalendarwidgets3d.apk
       # Optional ROM/native-runtime research is run separately; it is not on the APK build critical path.
+      - name: Decode original M10 transform properties required by the runtime renderer
+        run: python3 tools/decode_m10_transform_properties.py app/src/main/assets/original-scenes --report docs/M10_TRANSFORM_PROPERTIES.md --json docs/M10_TRANSFORM_PROPERTIES.json
+      - name: Export normalized original HTC month scene model required by the runtime renderer
+        run: |
+          python3 tools/export_m10_android_scene_model.py docs/M10_TRANSFORM_PROPERTIES.json
+          python3 -m unittest tests/test_export_m10_android_scene_model.py
+          mkdir -p app/src/main/assets
+          cp build/reports/original-htc-month-scene-model.json app/src/main/assets/original-month-scene-model.json
       - name: Install DEX analysis dependency
         run: python3 -m pip install --disable-pip-version-check androguard==4.1.3
       - name: Analyze original HTC DEX dependencies
