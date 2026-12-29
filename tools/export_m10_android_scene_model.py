@@ -113,6 +113,12 @@ def export_model(scenes):
             "cells": cells, "template_controls": template,
         },
         "header_controls": header,
+        # Preserve every decoded control from every original scene. The runtime
+        # can bind the agenda and compact widgets to their actual M10 controls.
+        "scene_controls": {
+            scene["file"]: [clean_control(control) for control in scene["controls"]]
+            for scene in scenes
+        },
         "scene_inventory": scene_inventory,
         "image_references": image_references,
         "referenced_image_names": referenced_image_names,
