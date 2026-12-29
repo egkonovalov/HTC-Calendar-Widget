@@ -12,7 +12,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /** Runtime view of the normalized original HTC M10 scene model. */
 public final class OriginalM10SceneModel {
@@ -44,6 +47,7 @@ public final class OriginalM10SceneModel {
     private final int lunarTextSize;
     private final List<SceneControl> monthTemplateControls;
     private final List<SceneControl> headerControls;
+    private final Map<String, List<SceneControl>> sceneControls;
 
     private OriginalM10SceneModel(JSONObject root) throws Exception {
         JSONObject grid = root.getJSONObject("month_grid");
@@ -72,6 +76,7 @@ public final class OriginalM10SceneModel {
         headerControlCount = header.length();
         monthTemplateControls = parseControls(template);
         headerControls = parseControls(header);
+        sceneControls = parseSceneControls(root.optJSONObject("scene_controls"));
         externalImageCount = root.getJSONArray("image_references").length();
         dynamicImageStubCount = root.getJSONArray("dynamic_image_stubs").length();
         timelineControlCount = countTimelineControls(root.getJSONArray("scene_inventory"));
@@ -207,6 +212,27 @@ public final class OriginalM10SceneModel {
     private static int channel(float value) {
         float normalized = value > 1f ? value / 255f : value;
         return Math.max(0, Math.min(255, Math.round(normalized * 255f)));
+    }
+    public List<SceneControl> getSceneControls(String sceneName) {
+        List<SceneControl> controls = sceneControls.get(sceneName);
+        return controls == null ? Collections.emptyList() : controls;
+    }
+    public SceneControl findSceneControl(String sceneName, String controlName) {
+        for (SceneControl control : getSceneControls(sceneName)) {
+            if (controlName.equals(control.name)) return control;
+        }
+        return null;
+    }
+    private static Map<String, List<SceneControl>> parseSceneControls(JSONObject scenes) throws Exception {
+        if (scenes == null) return Collections.emptyMap();
+        Map<String, List<SceneControl>> parsed = new HashMap<>();
+        Iterator<String> names = scenes.keys();
+        while (names.hasNext()) {
+            String name = names.next();
+            JSONArray controls = scenes.optJSONArray(name);
+            if (controls != null) parsed.put(name, parseControls(controls));
+        }
+        return Collections.unmodifiableMap(parsed);
     }
     public int getCellCount() { return cellCount; }
     public List<SceneControl> getMonthTemplateControls() { return monthTemplateControls; }
