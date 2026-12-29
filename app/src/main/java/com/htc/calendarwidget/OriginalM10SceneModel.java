@@ -1,6 +1,7 @@
 package com.htc.calendarwidget;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -169,6 +170,26 @@ public final class OriginalM10SceneModel {
         return fallback;
     }
 
+    /** Applies the source M10 shadow parameters for a named text control. */
+    public void applyTextShadow(Paint target, String controlName, int fallbackColor) {
+        for (SceneControl control : monthTemplateControls) {
+            if (!controlName.equals(control.name)) continue;
+            if (!control.fontShadow) { target.clearShadowLayer(); return; }
+            int color = fallbackColor;
+            if (control.shadowColor != null) {
+                float[] rgba = control.shadowColor;
+                color = (channel(rgba[3]) << 24) | (channel(rgba[0]) << 16)
+                        | (channel(rgba[1]) << 8) | channel(rgba[2]);
+            }
+            int alpha = Math.max(0, Math.min(255, Math.round(((color >>> 24) & 255)
+                    * control.fontShadowOpacity)));
+            color = (color & 0x00FFFFFF) | (alpha << 24);
+            float dx = control.shadowDistance == null ? 0f : control.shadowDistance[0];
+            float dy = control.shadowDistance == null ? 0f : control.shadowDistance[1];
+            target.setShadowLayer(1f, dx, dy, color);
+            return;
+        }
+    }
     private static int channel(float value) {
         float normalized = value > 1f ? value / 255f : value;
         return Math.max(0, Math.min(255, Math.round(normalized * 255f)));
@@ -196,6 +217,14 @@ public final class OriginalM10SceneModel {
         public final float[] size;
         public final String font;
         public final float[] fontColor;
+        public final float[] rotation;
+        public final float[] scale;
+        public final float[] shadowColor;
+        public final float[] shadowDistance;
+        public final boolean fontShadow;
+        public final float fontShadowOpacity;
+        public final String horizontalAlignment;
+        public final String verticalAlignment;
         public final String imageStub;
         public final String stringId;
         public final boolean visible;
@@ -211,6 +240,14 @@ public final class OriginalM10SceneModel {
             size = optionalVector(rawSize, 2);
             font = json.optString("font", "");
             fontColor = optionalVector(json.optJSONArray("font_color"), 4);
+            rotation = optionalVector(json.optJSONArray("rotation"), 3);
+            scale = optionalVector(json.optJSONArray("scale"), 3);
+            shadowColor = optionalVector(json.optJSONArray("shadow_color"), 4);
+            shadowDistance = optionalVector(json.optJSONArray("shadow_distance"), 2);
+            fontShadow = json.optBoolean("font_shadow", false);
+            fontShadowOpacity = (float) json.optDouble("font_shadow_opacity", 1d);
+            horizontalAlignment = json.optString("horizontal_alignment", "");
+            verticalAlignment = json.optString("vertical_alignment", "");
             imageStub = json.optString("image_stub", "");
             stringId = json.optString("string_id", "");
             visible = !json.has("visible") || json.isNull("visible")
