@@ -20,8 +20,10 @@ final class OriginalM10HeaderStyle {
         if (model != null) {
             for (OriginalM10SceneModel.SceneControl control : model.getHeaderControls()) {
                 if (!CONTROL.equals(control.name)) continue;
+                // M10 font sizes are expressed in the 513px source scene.
+                // The widget host renders that scene at roughly 360dp wide.
                 sizeSp = control.fontSize >= 8 && control.fontSize <= 48
-                        ? control.fontSize : DEFAULT_SIZE_SP;
+                        ? control.fontSize * (360f / 513f) : DEFAULT_SIZE_SP;
                 color = model.headerTextColor(CONTROL, DEFAULT_COLOR);
                 break;
             }
