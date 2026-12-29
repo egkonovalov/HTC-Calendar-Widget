@@ -1,6 +1,10 @@
 name: HTC Calendar deep source research
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/htc-deep-research.yml'
   workflow_dispatch:
     inputs:
       include_native_runtime:
