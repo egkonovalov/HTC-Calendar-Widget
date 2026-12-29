@@ -52,6 +52,7 @@ final class AgendaWidgetRenderer {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
         views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
         views.setTextViewText(R.id.agenda_title, "Календарь");
+        OriginalM10HeaderStyle.apply(context, views, R.id.agenda_title);
         attachCalendarSelectionIntent(context, views, R.id.agenda_title, 40000 + id);
         views.setTextViewText(R.id.agenda_subtitle,
                 new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("ru", "RU")).format(new Date()));
