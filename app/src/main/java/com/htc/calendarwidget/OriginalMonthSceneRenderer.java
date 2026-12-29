@@ -68,35 +68,27 @@ public final class OriginalMonthSceneRenderer {
         Bitmap source = decodeNamed(context, "htc_new_desire_s3cal_icon");
         if (source == null) source = decodeNamed(context, "htc_new_desire_cal_icon");
         if (source != null) {
-            final int width = 88;
-            final int height = 77;
-            Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            // The original Calendar_4x4_ListView M10 header defines the
+            // month and day labels as independent rotated FxTextLabel controls.
+            // Render them at their decoded 126x110 scene coordinates rather
+            // than applying a guessed rotation to both labels together.
+            Bitmap result = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
+                    Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(result);
             Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            // Preserve the 126:110 proportions of the original HTC paper artwork.
-            canvas.drawBitmap(source, null, new RectF(0f, 0f, width, height), pagePaint);
-
-            // The source paper is already perspective-tilted; keep the printed
-            // month/date on that same slant without distorting the page bitmap.
-            canvas.save();
-            canvas.rotate(14f, 44f, 38.5f);
-            Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(7.8f);
-            textPaint.setShadowLayer(0.8f, 0.3f, 0.5f, 0x99000000);
-            canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
-                    44f, 21f, textPaint);
-            textPaint.clearShadowLayer();
-            textPaint.setColor(0xFF101820);
-            textPaint.setTextSize(dayOfMonth >= 10 ? 23f : 25f);
-            textPaint.setShadowLayer(0.5f, 0.2f, 0.3f, 0x55000000);
-            canvas.drawText(Integer.toString(dayOfMonth), 42f, 59f, textPaint);
-            canvas.restore();
+            canvas.drawBitmap(source, 0f, 0f, pagePaint);
+            OriginalM10SceneModel model = OriginalM10SceneModel.load(context);
+            OriginalM10SceneModel.SceneControl monthControl = model == null ? null
+                    : model.findHeaderControl("textlabel.calendar_icon_01");
+            OriginalM10SceneModel.SceneControl dayControl = model == null ? null
+                    : model.findHeaderControl("textlabel.calendar_icon_02");
+            drawTearoffLabel(canvas, monthControl,
+                    monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                    68f, 29f, 14, Color.WHITE);
+            drawTearoffLabel(canvas, dayControl, Integer.toString(dayOfMonth),
+                    50f, 67f, 43, 0xFF101820);
             return result;
         }
-
         // Compatibility fallback for builds where the extracted source art is absent.
         Bitmap fallback = decode(context, R.drawable.htc_flip_calendar);
         if (fallback == null) return null;
@@ -132,6 +124,34 @@ public final class OriginalMonthSceneRenderer {
         return result;
     }
 
+    private static void drawTearoffLabel(Canvas canvas, OriginalM10SceneModel.SceneControl control,
+                                         String text, float fallbackX, float fallbackY,
+                                         int fallbackSize, int fallbackColor) {
+        float x = control == null || control.position == null ? fallbackX : control.position[0];
+        float y = control == null || control.position == null ? fallbackY : control.position[1];
+        int size = control == null ? fallbackSize : control.fontSize;
+        int color = fallbackColor;
+        if (control != null && control.fontColor != null) {
+            float[] rgba = control.fontColor;
+            color = (Math.round(rgba[3] * 255f) << 24)
+                    | (Math.round(rgba[0] * 255f) << 16)
+                    | (Math.round(rgba[1] * 255f) << 8)
+                    | Math.round(rgba[2] * 255f);
+            int alpha = Math.round(((color >>> 24) & 255) * control.opacity);
+            color = (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24);
+        }
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(color);
+        textPaint.setTextSize(size);
+        canvas.save();
+        if (control != null && control.rotation != null) {
+            canvas.rotate((float) Math.toDegrees(control.rotation[2]), x, y);
+        }
+        canvas.drawText(text, x, y + size * 0.35f, textPaint);
+        canvas.restore();
+    }
     /**
      * Render one frame of the original three-slot vertical month-list motion.
      * @param current month currently on screen
