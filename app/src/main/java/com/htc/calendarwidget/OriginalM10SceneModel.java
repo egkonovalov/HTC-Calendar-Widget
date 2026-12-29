@@ -154,6 +154,25 @@ public final class OriginalM10SceneModel {
     public int dayTextSize() { return dayTextSize; }
     public int smallDayTextSize() { return smallDayTextSize; }
     public int lunarTextSize() { return lunarTextSize; }
+
+    /** Returns the original M10 RGBA text colour, converted to Android ARGB. */
+    public int textColor(String controlName, int fallback) {
+        for (SceneControl control : monthTemplateControls) {
+            if (!controlName.equals(control.name) || control.fontColor == null) continue;
+            float[] rgba = control.fontColor;
+            int red = channel(rgba[0]);
+            int green = channel(rgba[1]);
+            int blue = channel(rgba[2]);
+            int alpha = channel(rgba[3]);
+            return (alpha << 24) | (red << 16) | (green << 8) | blue;
+        }
+        return fallback;
+    }
+
+    private static int channel(float value) {
+        float normalized = value > 1f ? value / 255f : value;
+        return Math.max(0, Math.min(255, Math.round(normalized * 255f)));
+    }
     public int getCellCount() { return cellCount; }
     public List<SceneControl> getMonthTemplateControls() { return monthTemplateControls; }
     public List<SceneControl> getHeaderControls() { return headerControls; }
