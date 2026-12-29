@@ -10,13 +10,14 @@ import android.widget.RemoteViews;
 /** Applies decoded original M10 text-control geometry and typography to widget text views. */
 final class OriginalM10WidgetStyle {
     private static final float TARGET_SCENE_WIDTH_DP = 360f;
+    private static volatile OriginalM10SceneModel cachedModel;
 
     private OriginalM10WidgetStyle() { }
 
     static void apply(Context context, RemoteViews views, String scene, String controlName,
                       int viewId, float sourceSceneWidth, float fallbackSizeSp,
                       int fallbackColor) {
-        OriginalM10SceneModel model = OriginalM10SceneModel.load(context);
+        OriginalM10SceneModel model = model(context);
         if (model == null) {
             views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, fallbackSizeSp);
             views.setTextColor(viewId, fallbackColor);
@@ -55,6 +56,19 @@ final class OriginalM10WidgetStyle {
         } else if ("left".equalsIgnoreCase(control.horizontalAlignment)) {
             views.setInt(viewId, "setGravity", Gravity.LEFT);
         }
+    }
+
+    private static OriginalM10SceneModel model(Context context) {
+        OriginalM10SceneModel value = cachedModel;
+        if (value != null) return value;
+        synchronized (OriginalM10WidgetStyle.class) {
+            value = cachedModel;
+            if (value == null) {
+                value = OriginalM10SceneModel.load(context.getApplicationContext());
+                cachedModel = value;
+            }
+        }
+        return value;
     }
 
     private static int toColor(float[] rgba) {
