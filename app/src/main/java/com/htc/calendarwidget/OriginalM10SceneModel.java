@@ -171,6 +171,17 @@ public final class OriginalM10SceneModel {
         return fallback;
     }
 
+    public int headerTextColor(String controlName, int fallback) {
+        for (SceneControl control : headerControls) {
+            if (!controlName.equals(control.name) || control.fontColor == null) continue;
+            float[] rgba = control.fontColor;
+            int alpha = Math.max(0, Math.min(255, Math.round(channel(rgba[3]) * control.opacity)));
+            return (alpha << 24) | (channel(rgba[0]) << 16)
+                    | (channel(rgba[1]) << 8) | channel(rgba[2]);
+        }
+        return fallback;
+    }
+
     /** Applies the source M10 shadow parameters for a named text control. */
     public void applyTextShadow(Paint target, String controlName, int fallbackColor) {
         for (SceneControl control : monthTemplateControls) {
@@ -217,6 +228,7 @@ public final class OriginalM10SceneModel {
         public final float[] position;
         public final float[] size;
         public final String font;
+        public final int fontSize;
         public final float[] fontColor;
         public final float[] rotation;
         public final float[] scale;
@@ -240,6 +252,7 @@ public final class OriginalM10SceneModel {
             if (rawSize == null) rawSize = json.optJSONArray("dimensions");
             size = optionalVector(rawSize, 2);
             font = json.optString("font", "");
+            fontSize = fontSizeFromFontId(font, 18);
             fontColor = optionalVector(json.optJSONArray("font_color"), 4);
             rotation = optionalVector(json.optJSONArray("rotation"), 3);
             scale = optionalVector(json.optJSONArray("scale"), 3);
