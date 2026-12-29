@@ -193,8 +193,10 @@ public final class OriginalM10SceneModel {
                 color = (channel(rgba[3]) << 24) | (channel(rgba[0]) << 16)
                         | (channel(rgba[1]) << 8) | channel(rgba[2]);
             }
-            int alpha = Math.max(0, Math.min(255, Math.round(((color >>> 24) & 255)
-                    * control.fontShadowOpacity)));
+            float shadowOpacity = control.fontShadowOpacity > 1f
+                    ? control.fontShadowOpacity / 255f : control.fontShadowOpacity;
+            int alpha = Math.max(0, Math.min(255, Math.round(
+                    ((color >>> 24) & 255) * shadowOpacity)));
             color = (color & 0x00FFFFFF) | (alpha << 24);
             float dx = control.shadowDistance == null ? 0f : control.shadowDistance[0];
             float dy = control.shadowDistance == null ? 0f : control.shadowDistance[1];
@@ -209,6 +211,12 @@ public final class OriginalM10SceneModel {
     public int getCellCount() { return cellCount; }
     public List<SceneControl> getMonthTemplateControls() { return monthTemplateControls; }
     public List<SceneControl> getHeaderControls() { return headerControls; }
+    public SceneControl findHeaderControl(String name) {
+        for (SceneControl control : headerControls) {
+            if (name.equals(control.name)) return control;
+        }
+        return null;
+    }
     public int getTemplateControlCount() { return templateControlCount; }
     public int getHeaderControlCount() { return headerControlCount; }
     public int getExternalImageCount() { return externalImageCount; }
@@ -240,6 +248,7 @@ public final class OriginalM10SceneModel {
         public final String verticalAlignment;
         public final String imageStub;
         public final String stringId;
+        public final String text;
         public final boolean visible;
         public final float opacity;
 
@@ -264,6 +273,7 @@ public final class OriginalM10SceneModel {
             verticalAlignment = json.optString("vertical_alignment", "");
             imageStub = json.optString("image_stub", "");
             stringId = json.optString("string_id", "");
+            text = json.optString("string", "");
             visible = !json.has("visible") || json.isNull("visible")
                     || json.optBoolean("visible", true);
             opacity = (float) json.optDouble("opacity", 1d);
