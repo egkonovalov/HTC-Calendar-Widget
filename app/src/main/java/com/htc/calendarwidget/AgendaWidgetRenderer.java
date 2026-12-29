@@ -54,19 +54,22 @@ final class AgendaWidgetRenderer {
         views.setTextViewText(R.id.agenda_title, "Календарь");
         OriginalM10HeaderStyle.apply(context, views, R.id.agenda_title);
         attachCalendarSelectionIntent(context, views, R.id.agenda_title, 40000 + id);
-        views.setTextViewText(R.id.agenda_subtitle,
-                new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("ru", "RU")).format(new Date()));
         views.removeAllViews(R.id.agenda_items);
 
         if (!hasCalendarPermission(context)) {
+            setAgendaSubtitle(views, LocalDate.now());
             addEventRow(context, views, "Разрешите доступ к календарю",
                     "Нажмите, чтобы открыть приложение", "", DEFAULT_EVENT_COLOR);
         } else {
             List<Event> events = readEvents(context, 18);
+            LocalDate firstVisibleDate = events.isEmpty() ? LocalDate.now() : events.get(0).date;
+            // The source preview places the first visible day in the top strip;
+            // subsequent day groups begin inside the scrolling event area.
+            setAgendaSubtitle(views, firstVisibleDate);
             if (events.isEmpty()) {
                 addEventRow(context, views, "Нет предстоящих событий", "", "", DEFAULT_EVENT_COLOR);
             } else {
-                LocalDate previousDate = null;
+                LocalDate previousDate = firstVisibleDate;
                 for (Event event : events) {
                     if (!event.date.equals(previousDate)) {
                         addDayHeader(context, views, event.date);
@@ -172,6 +175,14 @@ final class AgendaWidgetRenderer {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
+    private static void setAgendaSubtitle(RemoteViews views, LocalDate date) {
+        Locale locale = new Locale("ru", "RU");
+        Date value = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        views.setTextViewText(R.id.agenda_subtitle_week,
+                new SimpleDateFormat("EEEE", locale).format(value));
+        views.setTextViewText(R.id.agenda_subtitle_date,
+                new SimpleDateFormat("d MMM yyyy", locale).format(value));
+    }
     private static void addDayHeader(Context context, RemoteViews parent, LocalDate date) {
         RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.agenda_day_header);
         Locale locale = new Locale("ru", "RU");
