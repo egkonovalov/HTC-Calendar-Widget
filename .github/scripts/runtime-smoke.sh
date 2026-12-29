@@ -58,14 +58,8 @@ if [[ "${INSTALL_OK}" != "1" ]]; then
   exit 1
 fi
 
-RESOLVED="$(adb shell cmd package resolve-activity --brief com.htc.calendarwidget/.WidgetRenderSmokeActivity 2>&1 | tr -d '\r' || true)"
-echo "Resolved smoke activity: ${RESOLVED}" | tee -a "${LOG}"
-if ! grep -q 'com.htc.calendarwidget/.WidgetRenderSmokeActivity' <<< "${RESOLVED}"; then
-  echo "Debug APK does not expose WidgetRenderSmokeActivity" | tee -a "${LOG}"
-  adb shell dumpsys package com.htc.calendarwidget >> "${LOG}" 2>&1 || true
-  adb logcat -b all -d >> "${LOG}" 2>&1 || true
-  exit 1
-fi
+# The debug-only Activity intentionally has no launcher intent-filter.
+# resolve-activity cannot find it; use the explicit component launch below.
 
 # Do not use am start -W: its ActivityManager wait can time out on slow emulators
 # even when the Activity is eventually launched. The renderer has its own status file.
