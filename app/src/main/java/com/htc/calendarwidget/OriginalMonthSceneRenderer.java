@@ -124,6 +124,30 @@ public final class OriginalMonthSceneRenderer {
         return result;
     }
 
+    /** Text-only date overlay for the compact 4x1 base, which already contains its paper artwork. */
+    public Bitmap renderCompactTearoffText(String monthLabel, int dayOfMonth) {
+        final int width = 137;
+        final int height = 135;
+        Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(result);
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setColor(Color.WHITE);
+        text.setTextSize(15f);
+        canvas.save();
+        canvas.rotate(16f, 77f, 35f);
+        canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                77f, 40f, text);
+        canvas.restore();
+        text.setColor(0xFF101820);
+        text.setTextSize(dayOfMonth >= 10 ? 43f : 46f);
+        canvas.save();
+        canvas.rotate(16f, 68f, 88f);
+        canvas.drawText(Integer.toString(dayOfMonth), 68f, 103f, text);
+        canvas.restore();
+        return result;
+    }
     private static void drawTearoffLabel(Canvas canvas, OriginalM10SceneModel.SceneControl control,
                                          String text, float fallbackX, float fallbackY,
                                          int fallbackSize, int fallbackColor) {
