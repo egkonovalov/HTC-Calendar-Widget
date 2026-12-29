@@ -174,7 +174,14 @@ public final class OriginalMonthSceneRenderer {
         Bitmap originalPanel = decodeNamed(context, "htc_new_desire_s3cal_panel");
         if (originalPanel != null) {
             Paint layerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(originalPanel, null, new RectF(0f, 0f, WIDTH, HEIGHT), layerPaint);
+            // The source panel is the complete 513x761 widget body. The M10
+            // month-grid scene begins directly below the 121px top strip;
+            // crop that exact 624px region instead of vertically squeezing
+            // the header and rounded panel corners into the date grid.
+            Rect gridPanelSource = new Rect(0, 121,
+                    originalPanel.getWidth(), Math.min(744, originalPanel.getHeight()));
+            canvas.drawBitmap(originalPanel, gridPanelSource,
+                    new RectF(0f, 0f, WIDTH, HEIGHT), layerPaint);
 
             // Original HTC scene exports the six vertical separators as individual
             // 3px textures. Their names encode the source M10 x-coordinates.
