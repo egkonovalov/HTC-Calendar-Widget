@@ -51,7 +51,11 @@ final class AgendaWidgetRenderer {
     static RemoteViews buildListRemoteViews(Context context, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.agenda_widget);
         views.setImageViewBitmap(R.id.agenda_tearoff, buildTearoff(context));
-        views.setTextViewText(R.id.agenda_title, "Календарь");
+        OriginalM10WidgetStyle.apply(context, views, "Agenda_Header_ListItem.m10",
+                "textlabel.week", R.id.agenda_subtitle_week, 508f, 14f, 0xFFB2B2B2);
+        OriginalM10WidgetStyle.apply(context, views, "Agenda_Header_ListItem.m10",
+                "textlabel.date", R.id.agenda_subtitle_date, 508f, 14f, 0xFFB2B2B2);
+                views.setTextViewText(R.id.agenda_title, "Календарь");
         OriginalM10HeaderStyle.apply(context, views, R.id.agenda_title);
         attachCalendarSelectionIntent(context, views, R.id.agenda_title, 40000 + id);
         views.removeAllViews(R.id.agenda_items);
@@ -93,7 +97,23 @@ final class AgendaWidgetRenderer {
         attachCalendarSelectionIntent(context, views, R.id.compact_day, 50000 + id);
 
         if (!hasCalendarPermission(context)) {
-            views.setTextViewText(R.id.compact_day, "Календарь");
+            // Bind the three original Calendar_4x1.m10 text controls to their
+        // corresponding runtime fields; the extra countdown/location lines
+        // remain compatibility extensions and do not replace M10 controls.
+        OriginalM10WidgetStyle.apply(context, views, "Calendar_4x1.m10",
+                "textlabel.calendar_4x1_01", R.id.compact_day, 530f, 13f, 0xFFBFC4C9);
+        OriginalM10WidgetStyle.apply(context, views, "Calendar_4x1.m10",
+                "textlabel.calendar_4x1_02", R.id.compact_title, 530f, 17f, 0xFFF4F5F6);
+        OriginalM10WidgetStyle.apply(context, views, "Calendar_4x1.m10",
+                "textlabel.calendar_4x1_03", R.id.compact_time, 530f, 13f, 0xFFE4E7E9);
+        views.setTextViewTextSize(R.id.compact_countdown,
+                android.util.TypedValue.COMPLEX_UNIT_SP, 11f);
+        views.setTextColor(R.id.compact_countdown, 0xFF9FA8B0);
+        views.setTextViewTextSize(R.id.compact_location,
+                android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
+        views.setTextColor(R.id.compact_location, 0xFFB8C0C7);
+
+                views.setTextViewText(R.id.compact_day, "Календарь");
             views.setTextViewText(R.id.compact_countdown, "");
             views.setTextViewText(R.id.compact_title, "Разрешите доступ");
             views.setTextViewText(R.id.compact_location, "Нажмите, чтобы продолжить");
@@ -191,6 +211,10 @@ final class AgendaWidgetRenderer {
                 new SimpleDateFormat("EEEE", locale).format(value));
         header.setTextViewText(R.id.agenda_day_date,
                 new SimpleDateFormat("d MMM yyyy", locale).format(value));
+        OriginalM10WidgetStyle.apply(context, header, "Agenda_Header_ListItem.m10",
+                "textlabel.week", R.id.agenda_day_week, 508f, 14f, 0xFFE4E7E9);
+        OriginalM10WidgetStyle.apply(context, header, "Agenda_Header_ListItem.m10",
+                "textlabel.date", R.id.agenda_day_date, 508f, 14f, 0xFFB8C0C7);
         parent.addView(R.id.agenda_items, header);
     }
 
@@ -210,6 +234,12 @@ final class AgendaWidgetRenderer {
         row.setTextViewText(R.id.event_title, title);
         row.setTextViewText(R.id.event_when, time);
         row.setTextViewText(R.id.event_location, location == null ? "" : location);
+        OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
+                "textlabel.primary", R.id.event_title, 506f, 14f, 0xFFF2F3F4);
+        OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
+                "textlabel.secondary", R.id.event_when, 506f, 14f, 0xFFB2B2B2);
+        OriginalM10WidgetStyle.apply(context, row, "Agenda_ListItem.m10",
+                "textlabel.secondary", R.id.event_location, 506f, 14f, 0xFFB2B2B2);
         row.setInt(R.id.event_color_bar, "setBackgroundColor", color);
         row.setViewVisibility(R.id.event_location,
                 location == null || location.trim().isEmpty()
