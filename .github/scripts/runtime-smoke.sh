@@ -24,12 +24,27 @@ if [[ "${BOOT_READY}" != "1" ]]; then
 fi
 
 SYSTEM_READY=0
-for attempt in $(seq 1 90); do
-  if adb shell pm path android >> "${LOG}" 2>&1 &&
-     adb shell service check activity >> "${LOG}" 2>&1 &&
-     adb shell service check package >> "${LOG}" 2>&1; then
-    SYSTEM_READY=1
-    break
+STABLE_CHECKS=0
+for attempt in $(seq 1 180); do
+  # "service check" exits successfully even when a service is absent on some
+  # Android releases. Inspect its output, and require both core services plus
+  # PackageManager to answer repeatedly before attempting installation.
+  ACTIVITY_SERVICE="$(adb shell service check activity 2>/dev/null | tr -d '\\r' || true)"
+  PACKAGE_SERVICE="$(adb shell service check package 2>/dev/null | tr -d '\\r' || true)"
+  PACKAGE_PATH="$(adb shell pm path android 2>/dev/null | tr -d '\\r' || true)"
+  {
+    echo "Readiness check ${attempt}: ${ACTIVITY_SERVICE}; ${PACKAGE_SERVICE}; ${PACKAGE_PATH}"
+  } >> "${LOG}"
+  if grep -q 'Service activity: found' <<< "${ACTIVITY_SERVICE}" &&
+     grep -q 'Service package: found' <<< "${PACKAGE_SERVICE}" &&
+     grep -q '^package:' <<< "${PACKAGE_PATH}"; then
+    STABLE_CHECKS=$((STABLE_CHECKS + 1))
+    if [[ "${STABLE_CHECKS}" -ge 5 ]]; then
+      SYSTEM_READY=1
+      break
+    fi
+  else
+    STABLE_CHECKS=0
   fi
   sleep 2
 done
@@ -40,7 +55,7 @@ if [[ "${SYSTEM_READY}" != "1" ]]; then
 fi
 
 INSTALL_OK=0
-for attempt in $(seq 1 5); do
+for attempt in $(seq 1 8); do
   if adb install --no-streaming -r "${APK}" >> "${LOG}" 2>&1; then
     INSTALL_OK=1
     break
