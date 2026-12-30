@@ -191,12 +191,14 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import struct
-          root = Path("embedded-htc-widget-source/clock/assets/Port")
+          roots = [Path("embedded-htc-widget-source/clock/assets/Port"),
+                   Path("embedded-htc-widget-source/weather/assets/Port")]
           lines = ["# Embedded HTC widget M10 inventory", ""]
-          for path in sorted(root.glob("*.m10")):
-              data = path.read_bytes()
-              version = struct.unpack_from("<I", data, 4)[0] if len(data) >= 8 else -1
-              lines.append(f"- {path.name}: {len(data)} bytes, M10 version {version}")
+          for root in roots:
+              for path in sorted(root.glob("*.m10")):
+                  data = path.read_bytes()
+                  version = struct.unpack_from("<I", data, 4)[0] if len(data) >= 8 else -1
+                  lines.append(f"- {root.parent.parent.name}/{path.name}: {len(data)} bytes, M10 version {version}")
           Path("embedded-htc-widget-source/M10-INVENTORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           test -s embedded-htc-widget-source/M10-INVENTORY.md
