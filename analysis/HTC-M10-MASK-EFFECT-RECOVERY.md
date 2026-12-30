@@ -48,10 +48,11 @@ The target's Type-2 mask instead participates in hit testing:
 calls `Mask::PointInMask()`; a false result rejects that selection path.
 The Type-2 branch of `PointInMask()` consumes the active keyframe's inner
 Vector3 list in groups of three, testing the point against each triangle.
-The Type-1 branch uses the `MaskPlanes` Vector3 list. Thus the target mask
-is a touch-selection mesh, not a draw-time clip for the visible clock
-artwork. Its nested vertex serialization still must be decoded before
-the original touch region can be reproduced accurately.
+The native `Math::PointPlaneTest()` computes a signed dot product between
+the point offset and an edge-plane normal; all three edge half-space tests
+must pass. The Type-1 branch uses the `MaskPlanes` Vector3 list. Thus the
+target mask is a touch-selection mesh, not a draw-time clip for the visible
+clock artwork.
 `GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
@@ -195,5 +196,7 @@ The per-frame wrapper word is zero, so the final vertex component is also
 zero. The earlier flat decode of the property header used its outer
 `0x42000000` wrapper word (32.0) as a vertex component; that was the wrong
 node. The updated decoder preserves the header separately and exports the
-two frame lists in source order. The remaining task is to connect these
-validated frame lists to the Android hit-test path, not to guess their split.
+two frame lists in source order. Android now retains those lists and keyframe
+times in the scene model. `HtcM10MaskHitTester` selects the active list using
+the native floor-keyframe rule and applies the three projected edge-plane
+tests to each triangle in local XY space.
