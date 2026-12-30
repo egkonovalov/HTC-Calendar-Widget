@@ -36,9 +36,9 @@ public final class HtcDigitControlBinding {
         for(BoundSlot slot:slots) {
             executor.setFrameAtOffset(slot.timelines.first,slot.digits.tensFrame);
             executor.setFrameAtOffset(slot.timelines.second,slot.digits.onesFrame);
-            executor.setVisibleAtOffset(slot.timelines.first,slot.digits.showDoubleDigits);
-            executor.setVisibleAtOffset(slot.timelines.second,slot.digits.showDoubleDigits);
             if(slot.timelines.center!=null) {
+                executor.setVisibleAtOffset(slot.timelines.first,slot.digits.showDoubleDigits);
+                executor.setVisibleAtOffset(slot.timelines.second,slot.digits.showDoubleDigits);
                 executor.setFrameAtOffset(slot.timelines.center,slot.digits.centerFrame);
                 executor.setVisibleAtOffset(slot.timelines.center,slot.digits.showCenterDigit);
             }
@@ -48,9 +48,14 @@ public final class HtcDigitControlBinding {
     public Map<String,Boolean> visibilityOverrides() {
         Map<String,Boolean> result=new LinkedHashMap<>();
         for(BoundSlot slot:slots) {
-            result.put(slot.timelines.first,slot.digits.showDoubleDigits);
-            result.put(slot.timelines.second,slot.digits.showDoubleDigits);
-            if(slot.timelines.center!=null) result.put(slot.timelines.center,slot.digits.showCenterDigit);
+            // Original DigitControl only toggles first/second visibility when
+            // the optional center timeline exists. If absent, it leaves the
+            // M10-authored visibility untouched.
+            if(slot.timelines.center!=null) {
+                result.put(slot.timelines.first,slot.digits.showDoubleDigits);
+                result.put(slot.timelines.second,slot.digits.showDoubleDigits);
+                result.put(slot.timelines.center,slot.digits.showCenterDigit);
+            }
         }
         return Collections.unmodifiableMap(result);
     }
