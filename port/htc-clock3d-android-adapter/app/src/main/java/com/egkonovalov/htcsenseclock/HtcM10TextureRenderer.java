@@ -221,7 +221,7 @@ public final class HtcM10TextureRenderer {
         canvas.restoreToCount(save);
     }
 
-    private static boolean hasHiddenAncestor(HtcM10SceneAssetLoader.Scene scene,
+    static boolean hasHiddenAncestor(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control, Map<String,Boolean> overrides) {
         if (overrides == null || overrides.isEmpty()) return false;
         HtcM10SceneAssetLoader.Control current = control;
