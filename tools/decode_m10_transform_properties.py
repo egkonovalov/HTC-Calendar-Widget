@@ -90,6 +90,12 @@ def decode_markers(raw: bytes):
     return markers
 
 def decode_value(name: str | None, raw: bytes):
+    if name == "Vertices" and len(raw) == 80:
+        # M10 v2 dynamic-image quads store four vertices as XYZUV (five float32 values each).
+        values = struct.unpack("<20f", raw)
+        if all(math.isfinite(value) for value in values):
+            return [list(values[index:index + 5]) for index in range(0, 20, 5)]
+        return {"raw_hex": raw.hex(), "size": len(raw)}
     if name == "Keyframes":
         # Codec not confirmed: retain exact payload bytes.
         return {"raw_hex": raw.hex(), "size": len(raw)}
