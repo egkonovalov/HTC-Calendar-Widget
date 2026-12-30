@@ -13,7 +13,14 @@ public class NewDesireWeatherProviderTest {
         assertEquals(44,NewDesireWeatherIconMap.iconId(75,true));
         assertEquals(41,NewDesireWeatherIconMap.iconId(95,true));
     }
-    @Test public void exposesRussianConditionTextForProviderCodes() {
+    @Test public void usesOriginalIconConditionNamesAndRussianTranslations() {
+        assertEquals("Sunny",NewDesireWeatherConditionText.englishForIcon(1));
+        assertEquals("Ясно",NewDesireWeatherConditionText.forIcon(33,java.util.Locale.forLanguageTag("ru-UA")));
+        assertEquals("Ливни",NewDesireWeatherConditionText.forIcon(12,java.util.Locale.forLanguageTag("ru-UA")));
+        assertEquals("Tornado",NewDesireWeatherConditionText.forIcon(54,java.util.Locale.ENGLISH));
+        assertEquals("Cloudy",NewDesireWeatherConditionText.englishForIcon(999));
+    }
+
         assertEquals("Ясно",NewDesireWeatherProvider.conditionText(0));
         assertEquals("Сильный дождь",NewDesireWeatherProvider.conditionText(65));
         assertEquals("Гроза с градом",NewDesireWeatherProvider.conditionText(99));
