@@ -76,6 +76,14 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
                         break
                 if chosen:
                     break
+                # Some HTC releases place the same named image under density-
+                # specific or asset folders not covered by the old fixed paths.
+                wanted = {Path(candidate).name.lower() for candidate, _reason in candidates}
+                actual = next((entry for entry in archive.namelist()
+                               if Path(entry).name.lower() in wanted), None)
+                if actual:
+                    chosen = (apk_path, archive, actual, "exact basename in APK entry")
+                    break
             if not chosen:
                 unmatched.append(requested)
                 continue
