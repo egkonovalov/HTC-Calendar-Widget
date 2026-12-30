@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Extract New Desire Launcher clock/weather implementation candidates."""
+from pathlib import Path
+import re, shutil, sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+terms = re.compile(r"weather|forecast|flip.?clock|clock.?widget|weather.?clock|clock|widget", re.I)
+string_line = re.compile(r"const-string(?:/jumbo)?\\s+[^,]+,\\s+(.+)$")
+
+manifest = root / "AndroidManifest.xml"
+if manifest.exists():
+    shutil.copy2(manifest, out / "AndroidManifest.xml")
+
+smali_roots = sorted(p for p in root.glob("smali*") if p.is_dir())
+candidates = []
+for smali_root in smali_roots:
+    for f in smali_root.rglob("*.smali"):
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        hits = sorted(set(m.group(0).lower() for m in terms.finditer(text)))
+        if not hits:
+            continue
+        if not any(("clock" in h or "weather" in h or "forecast" in h or "flip" in h) for h in hits):
+            continue
+        rel = f.relative_to(root)
+        dest = out / "classes" / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest)
+        constants = []
+        for line_no, line in enumerate(text.splitlines(), 1):
+            if string_line.search(line) and terms.search(line):
+                constants.append(f"{line_no}: {line.strip()[:240]}")
+        candidates.append((str(rel), ",".join(hits), constants))
+
+with (out / "CLASS_INVENTORY.md").open("w", encoding="utf-8") as w:
+    w.write("# New Desire Launcher — clock/weather candidate classes\\n\\n")
+    w.write(f"Candidate smali classes extracted: {len(candidates)}\\n\\n")
+    for rel, hits, constants in sorted(candidates):
+        w.write(f"## {rel}\\n\\n- Signals: {hits}\\n")
+        for c in constants[:100]:
+            w.write(f"- {c}\\n")
+        w.write("\\n")
+
+res = root / "res"
+if res.exists():
+    for f in res.rglob("*"):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(root)
+        p = f.as_posix().lower()
+        keep = (
+            ("/layout" in p and f.suffix == ".xml")
+            or ("/xml/" in p and f.suffix == ".xml")
+            or ("/anim/" in p and f.suffix == ".xml")
+            or ("/values" in p and f.name in {"strings.xml", "arrays.xml", "plurals.xml"})
+            or (f.suffix.lower() in {".png", ".webp", ".jpg", ".gif"} and terms.search(f.name))
+        )
+        if keep:
+            dest = out / "resources" / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dest)
+
+assets = root / "assets"
+if assets.exists():
+    for f in assets.rglob("*"):
+        if f.is_file() and terms.search(f.as_posix()):
+            dest = out / "resources" / f.relative_to(root)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dest)
+
+with (out / "SOURCE_SUMMARY.txt").open("w", encoding="utf-8") as w:
+    w.write("APK decode root: " + str(root) + "\\n")
+    w.write("Smali roots: " + ", ".join(str(x.name) for x in smali_roots) + "\\n")
+    w.write(f"Candidate classes: {len(candidates)}\\n")
+    count = sum(1 for x in (out / "resources").rglob("*") if x.is_file()) if (out / "resources").exists() else 0
+    w.write(f"Extracted resource files: {count}\\n")
