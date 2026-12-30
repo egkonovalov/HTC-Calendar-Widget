@@ -532,7 +532,7 @@ public final class HtcM10CanvasRenderer {
         if(property==null) return fallback;
         if(property.value instanceof Number) return ((Number)property.value).intValue();
         float value=property.wrapperFloat();
-        if(Float.isFinite(value)&&value==Math.rint(value)) return (int)value;
+        if(!Float.isNaN(value)&&!Float.isInfinite(value)&&value==Math.rint(value)) return (int)value;
         return property.wrapperInt();
     }
 
@@ -541,7 +541,7 @@ public final class HtcM10CanvasRenderer {
         if(property==null) return fallback;
         if(property.value instanceof Number) return ((Number)property.value).floatValue();
         float value=property.wrapperFloat();
-        return Float.isFinite(value)?value:fallback;
+        return !Float.isNaN(value)&&!Float.isInfinite(value)?value:fallback;
     }
 
     /** Mirrors Text::GetPositionAdjustment; font metrics/layout height are Android approximations. */
