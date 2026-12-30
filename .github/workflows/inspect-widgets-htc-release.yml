@@ -57,10 +57,59 @@ jobs:
               echo "apktool manifest-only decode warning for $name" >> /tmp/htc-extract/apktool-warnings.txt
               tail -n 40 /tmp/apktool.log >> /tmp/htc-extract/apktool-warnings.txt
             }
-            unzip -Z1 "$apk" | grep -E '(^assets/.*\.m10$|^res/drawable[^/]*/(preview_.*\.(jpg|png)|weather_.*\.png)$)' | while read -r entry; do
-              mkdir -p "/tmp/htc-extract/assets/$name/$(dirname "$entry")"
-              unzip -p "$apk" "$entry" > "/tmp/htc-extract/assets/$name/$entry"
+            python3 - "$apk" "$name" <<'PY'
+          import pathlib, re, subprocess, sys, zipfile
+          apk, name = sys.argv[1], sys.argv[2]
+          out = pathlib.Path('/tmp/htc-extract/assets') / name
+          pattern = re.compile(r'^(assets/.*\\.m10|res/drawable[^/]*/(preview_.*\\.(jpg|png)|weather_.*\\.png))
+          done
+          {
+            echo "# Selected HTC components"
+            echo
+            for apk in /tmp/htc-extract/apks/*.apk; do
+              echo "## $(basename "$apk")"
+              aapt dump badging "$apk" 2>&1 | head -n 25 || true
+              echo
+              echo "### Code and native runtime inventory"
+              unzip -Z1 "$apk" | grep -E '(^classes([0-9]+)?\\.dex$|^lib/[^/]+/.*\\.so$|^assets/.*\\.(jar|dex|m10)$)' | head -n 500 || true
+              echo
+              echo "### Manifest declarations"
+              aapt dump xmltree "$apk" AndroidManifest.xml 2>&1 | grep -E 'E: (manifest|uses-permission|permission|application|activity|service|receiver|provider|meta-data|intent-filter)|A: android:(name|authorities|process|exported|permission|label|targetSdkVersion|versionName|versionCode)' | head -n 260 || true
+              echo
+              echo "### Relevant resource strings"
+              grep -RniE 'weather|forecast|clock|widget|location|rosie|fusion|accuweather|provider|temperature|scene' "/tmp/htc-extract/decoded/$(basename "$apk" .apk)/res/values" 2>/dev/null | head -n 160 || true
+              echo
             done
+          } > /tmp/htc-extract/COMPONENT-ANALYSIS.md
+      - name: Upload selected APKs, decoded resources and M10 assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock-weather-source-components
+          path: /tmp/htc-extract
+          retention-days: 30
+      - name: Update inventory report
+        shell: bash
+        run: |
+          {
+            echo
+            echo "## Next-stage extraction"
+            echo
+            echo "A separate artifact htc-clock-weather-source-components contains the four selected APKs, decoded resources, manifests, and extracted M10 / preview assets."
+          } >> analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
+          git commit -m "Document extracted HTC clock weather source components" || true
+          git push origin HEAD:port/new-desire-clock-weather
+)
+          with zipfile.ZipFile(apk) as z:
+            selected = [n for n in z.namelist() if pattern.match(n)]
+            for entry in selected:
+              target = out / entry
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(z.read(entry))
+          print(f'{name}: extracted {len(selected)} matching assets')
+          PY
           done
           {
             echo "# Selected HTC components"
