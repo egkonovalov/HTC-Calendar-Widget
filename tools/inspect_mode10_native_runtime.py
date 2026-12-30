@@ -280,6 +280,7 @@ def inspect(item: dict) -> list[str]:
         header = run(["readelf", "-h"], str(lib))
         symbols = run(["readelf", "-Ws"], str(lib))
         dynamic = run(["readelf", "-d"], str(lib))
+        relocation_dump = run(["readelf", "-rW"], str(lib))
         strings = subprocess.run(["strings", "-a", "-n", "4", str(lib)],
                                  text=True, stdout=subprocess.PIPE, check=False).stdout
         disassembly = []
@@ -454,6 +455,43 @@ def inspect(item: dict) -> list[str]:
                     + disassemble(lib, address, 0x100).strip()
                 )
             native_trace_disassembly.extend(mask_list_symbols[:80])
+            # Template list-property callbacks may be referenced only by
+            # vtable relocations, with no demangled function symbol in .symtab.
+            mask_vtable_relocations = []
+            for symbol_line in symbols.splitlines():
+                entry = symbol_line.split()
+                if len(entry) < 8 or entry[-1] == "UND":
+                    continue
+                mangled = entry[-1]
+                if not mangled.startswith("_ZTVN6fusion6mode1012ListProperty"):
+                    continue
+                if "Vector3" not in mangled:
+                    continue
+                try:
+                    table_address = int(entry[1], 16)
+                    table_size = int(entry[2], 10)
+                except (ValueError, IndexError):
+                    continue
+                demangled = subprocess.run(
+                    ["c++filt", mangled], text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, check=False
+                ).stdout.strip()
+                matches = []
+                for relocation_line in relocation_dump.splitlines():
+                    fields = relocation_line.split()
+                    if not fields or not re.fullmatch(r"[0-9a-fA-F]+", fields[0]):
+                        continue
+                    try:
+                        relocation_address = int(fields[0], 16)
+                    except ValueError:
+                        continue
+                    if table_address <= relocation_address < table_address + table_size:
+                        matches.append(relocation_line.strip())
+                mask_vtable_relocations.append(
+                    f"### {demangled} (0x{table_address:x}, {table_size} bytes)\\n"
+                    + "\\n".join(matches)
+                )
+
             # Vtable symbols are retained even when template virtual methods
             # have no standalone ELF symbol. Resolve the concrete callbacks
             # from the list-property vtables and disassemble each target.
