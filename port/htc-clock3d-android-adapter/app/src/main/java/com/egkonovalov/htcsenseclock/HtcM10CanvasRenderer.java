@@ -431,7 +431,10 @@ public final class HtcM10CanvasRenderer {
         int end=fontStyleSuffixStart(fontId);
         while(end>0 && (Character.isDigit(fontId.charAt(end-1))
                 || fontId.charAt(end-1)=='.')) end--;
-        return end>0?fontId.substring(0,end):"sans-serif";
+        String family=end>0?fontId.substring(0,end):"sans-serif";
+        if ("Roboto".equalsIgnoreCase(family)) return "sans-serif";
+        if ("HelveticaNeueLT Pro 35 Th".equalsIgnoreCase(family)) return "sans-serif-thin";
+        return family;
     }
 
     static int fontStyleFromFontId(String fontId) {
