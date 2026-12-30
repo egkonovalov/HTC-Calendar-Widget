@@ -195,6 +195,7 @@ public final class HtcM10TextureRenderer {
             screen[i][0]=(ndcX+1f)*0.5f*canvas.getWidth();
             screen[i][1]=(1f-ndcY)*0.5f*canvas.getHeight();
         }
+        paint.setFilterBitmap(sprite.antiAliased);
         paint.setAlpha(Math.round(sprite.transform.opacity*255f));
         // A fan triangulation is exact for the convex polygon produced by
         // clipping a convex M10 quad against the camera frustum.
