@@ -41,6 +41,7 @@ TARGETS = [
     "_ZN6fusion12ClassFactory6CreateEj",
     "_ZN6fusion12ClassFactory7AddTypeEPNS_14ClassContainerE",
     "_ZN6fusion6mode1010InitializeEPKNS0_14IHostInterfaceE",
+    "_ZN6fusion6mode1014GetHostInterfaceEv",
     "_ZN6fusion6mode1014GraphicsDevice6RenderEPNS0_4NodeE",
     "_ZN6fusion6mode1014GraphicsDevice15GetActiveCameraEv",
     "_ZN6fusion6mode104Node18RegisterPropertiesEv",
