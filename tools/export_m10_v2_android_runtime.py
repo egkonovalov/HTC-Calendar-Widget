@@ -15,6 +15,7 @@ def export_scene(scene: dict) -> dict:
                 # v2 quads store XYZUV; the existing texture bridge maps bitmap corners
                 # to the four recovered XYZ positions and does not synthesize UV data.
                 if len(value)==4 and all(isinstance(row,list) and len(row)==5 for row in value):
+                    properties["TextureUV"]={"value":[row[3:5] for row in value]}
                     value=[row[:3] for row in value]
                 else:
                     properties[name]={"raw_hex":""}
