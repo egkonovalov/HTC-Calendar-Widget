@@ -77,7 +77,6 @@ jobs:
           strings decoded/assets/Port/*.m10 2>/dev/null | head -100 > report/dependency-search/m10-strings.txt || true
           cp -r decoded-deps report/
       - uses: actions/upload-artifact@v4
-      - uses: actions/upload-artifact@v4
         with:
           name: htc-clock3d-original-source
           path: |
