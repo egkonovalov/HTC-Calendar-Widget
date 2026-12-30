@@ -9,6 +9,7 @@ on:
       - "tools/m10_v14_reader.py"
       - "tools/decode_m10_v14_properties.py"
       - "tools/export_m10_android_runtime.py"
+      - "tools/extract_htc_m10_textures.py"
 permissions:
   contents: read
   actions: read
@@ -38,6 +39,9 @@ jobs:
           echo "691d26292d7e5ac80a3198e3a7da9447f2e17c5a40b1eb5c1b071f22071f81d9  /tmp/HtcWeather3DWidget.apk" | sha256sum -c -
           mkdir -p app/src/main/assets/Port app/src/main/assets/htc-v14
           unzip -j -o /tmp/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/Port
+          FRAMEWORK_BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/framework"
+          curl -fL --retry 3 "$FRAMEWORK_BASE/com.htc.resources.apk" -o /tmp/com.htc.resources.apk
+          echo "06c9597c2f7815efc385e7bbccf6893d62e31137967f84ed8da1f91a4f35a933  /tmp/com.htc.resources.apk" | sha256sum -c -
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
           echo "e0954bae2b402dcc3276ca905112e9a64b5823ddd02769c4e798a375a1d1bd08  /tmp/Widgets-HTC.zip" | sha256sum -c -
           python3 - <<'PY'
@@ -72,6 +76,10 @@ jobs:
             --tree-json /tmp/htc-m10-v14-tree.json \
             --output-dir app/src/main/assets/htc_m10
           test "$(find app/src/main/assets/htc_m10 -name '*.json' | wc -l)" -eq 4
+          python3 ../../tools/extract_htc_m10_textures.py \
+            --apk /tmp/com.htc.resources.apk \
+            --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 \
+            --output app/src/main/assets/htc_textures
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
@@ -94,7 +102,11 @@ jobs:
             assets/htc_m10/clock_weather_half.m10.json \
             assets/htc_m10/clock_weather_small.m10.json \
             assets/htc_m10/weather_scene.m10.json \
-            assets/htc_m10/weather_full.m10.json; do
+            assets/htc_m10/weather_full.m10.json \
+            assets/htc_textures/texture-map.json \
+            assets/htc_textures/fall_snowflake.png \
+            assets/htc_textures/raindrop_01.png \
+            assets/htc_textures/common_digit_0.png; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
       - uses: actions/upload-artifact@v4
