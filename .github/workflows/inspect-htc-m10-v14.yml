@@ -11,6 +11,8 @@ on:
       - 'tests/test_m10_v14_forensics.py'
       - 'tools/m10_v14_reader.py'
       - 'tests/test_m10_v14_reader.py'
+      - 'tools/decode_m10_v14_properties.py'
+      - 'tests/test_m10_v14_properties.py'
 
 permissions:
   contents: read
@@ -53,6 +55,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tests -p 'test_m10_v14_reader.py' -v
           python3 tools/m10_v14_reader.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/decoded-v14.json --report /tmp/m10-v14/decoded-v14.md
+          python3 tools/decode_m10_v14_properties.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/properties-v14.json --report /tmp/m10-v14/properties-v14.md
       - name: Upload decoded v14 hierarchy and strings
         uses: actions/upload-artifact@v4
         with:
@@ -60,3 +63,5 @@ jobs:
           path: |
             /tmp/m10-v14/decoded-v14.json
             /tmp/m10-v14/decoded-v14.md
+            /tmp/m10-v14/properties-v14.json
+            /tmp/m10-v14/properties-v14.md
