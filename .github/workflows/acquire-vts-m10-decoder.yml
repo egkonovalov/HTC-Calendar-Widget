@@ -15,12 +15,11 @@ jobs:
           set -euo pipefail
           mkdir -p acquisition
           curl -L --max-time 60 -A 'Mozilla/5.0' 'https://androidfilehost.com/?fid=24499762636001023' -o acquisition/afh-page.html
-          echo "Downloaded landing page: $(wc -c < acquisition/afh-page.html) bytes"
+          curl -L --max-time 30 -A 'Mozilla/5.0' 'https://androidfilehost.com/assets/js/scripts.js?v=5.2.1' -o acquisition/afh-scripts.js
+          grep -Eoi '.{0,160}(loadMirror|download_id|download_file|mirror|ajax|token).{0,220}' acquisition/afh-scripts.js > acquisition/script-hints.txt || true
           grep -Eoi '.{0,120}(download|fid|mirror|ajax|token).{0,180}' acquisition/afh-page.html | head -80 > acquisition/page-hints.txt || true
-          grep -Eoi '<script[^>]+src=["'\''][^"'\'']+' acquisition/afh-page.html | sed -E 's/.*src=["'\'']//I' | while read -r u; do
-            case "$u" in http*) curl -L --max-time 30 -A 'Mozilla/5.0' "$u" -o "acquisition/$(basename "${u%%\?*}")" || true;; esac
-          done
-          echo "Saved HTML and script hints"
+          echo "Page: $(wc -c < acquisition/afh-page.html) bytes; scripts: $(wc -c < acquisition/afh-scripts.js) bytes"
+          cat acquisition/script-hints.txt
       - name: Upload acquisition diagnostics
         uses: actions/upload-artifact@v4
         with:
