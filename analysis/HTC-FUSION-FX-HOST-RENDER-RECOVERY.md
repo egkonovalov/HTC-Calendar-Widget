@@ -208,3 +208,18 @@ PC-relative literal: address `0x000bdf97`, bytes
 `54 69 6d 65 6c 69 6e 65 00` (`Timeline`). The earlier interim
 interpretation as `Viewport` was incorrect and has been replaced in the
 adapter and tests.
+
+## Native Camera class creation path
+
+The pinned `libmode10.so` also identifies Camera as a registered class:
+
+- `ClassContainerT<Camera>` vtable: `0x000ddfe0`.
+- Its creator slot resolves to Thumb address `0x58084`.
+- The creator allocates a Camera object (`0x384` bytes) and invokes
+  `Camera::Camera()`.
+- `ClassFactory::Create(unsigned int)` dispatches through the creator slot
+  at `ClassContainer + 8`.
+
+This establishes that the native class factory can instantiate Camera.
+The actual caller/class ID used by the Rosie workspace is not yet recovered,
+and the widget-specific camera's projection properties remain unknown.
