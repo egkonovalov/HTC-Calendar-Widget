@@ -4,3 +4,19 @@ Standalone Android AppWidget host for the original HTC Sense 3D clock/weather im
 
 
 Текущий host adapter умеет стандартный AppWidget lifecycle, обновление по смене времени/часового пояса/даты/локали и переход по оригинальному HTC Weather action, если старое приложение установлено. RemoteViews — временная проверочная оболочка, не замена оригинальной Fusion FX сцены. См. `legacy-source/` и `analysis/`.
+
+## Загрузка оригинальных M10-сцен в Android
+
+В репозитории теперь есть двухступенчатый мост данных:
+
+1. Декодер читает исходные бинарные M10 v14 и сохраняет дерево/сырые payload:
+   `python tools/decode_m10_v14_properties.py <каталог-с-M10> --json build/m10-decoded.json`
+2. Экспортёр формирует компактные JSON-модели для Android:
+   `python tools/export_m10_android_runtime.py build/m10-decoded.json --output-dir port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10`
+3. Android загружает сцену через `HtcM10SceneAssetLoader.load(context.getAssets(), "clock_weather_half.m10")`.
+4. Контролы доступны по имени через `scene.control("имя")`; анимированные свойства содержат `HtcM10DecodedTrack` и могут вычисляться на абсолютном кадре.
+
+Экспортёр сохраняет неполные терминальные записи отдельно от полноценных ключей. Неизвестные бинарные свойства остаются в виде raw hex. Это намеренно: недостающие компоненты кватерниона и другие поля не синтезируются.
+
+**Ограничение текущего этапа:** Android-загрузчик и модель сцены готовы, но runtime assets ещё не включены в APK, пока исходные M10-файлы не извлечены в CI/локальную сборку. Это загрузка декодированной модели, а не полноценный проигрыватель Fusion FX; отрисовка текстур, материалов, вложенных сцен и нативных эффектов ещё впереди.
+
