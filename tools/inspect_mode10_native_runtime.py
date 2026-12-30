@@ -429,6 +429,28 @@ def inspect(item: dict) -> list[str]:
                     f"### {fields[2]} (0x{address:x})\n"
                     + disassemble(lib, address, 0x180).strip()
                 )
+            # Mask geometry is serialized as nested List<List<Vector3>>.
+            # Recover concrete list-property virtual implementations instead
+            # of interpreting the M10 payload as a flat float array.
+            mask_list_symbols = []
+            for symbol_line in local_symbols.splitlines():
+                fields = symbol_line.split(None, 2)
+                if len(fields) != 3 or fields[1].lower() not in ("t", "w"):
+                    continue
+                demangled = fields[2]
+                if "ListProperty<" not in demangled and "PrimitiveProperty<" not in demangled:
+                    continue
+                if "Vector3T" not in demangled and "Vector3" not in demangled:
+                    continue
+                try:
+                    address = int(fields[0], 16)
+                except ValueError:
+                    continue
+                mask_list_symbols.append(
+                    f"### {demangled} (0x{address:x})\\n"
+                    + disassemble(lib, address, 0x100).strip()
+                )
+            native_trace_disassembly.extend(mask_list_symbols[:80])
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
