@@ -17,6 +17,8 @@ public class NewDesireWeatherProviderTest {
         assertEquals("Sunny",NewDesireWeatherConditionText.englishForIcon(1));
         assertEquals("Ясно",NewDesireWeatherConditionText.forIcon(33,java.util.Locale.forLanguageTag("ru-UA")));
         assertEquals("Ливни",NewDesireWeatherConditionText.forIcon(12,java.util.Locale.forLanguageTag("ru-UA")));
+        assertEquals("Переменная облачность, грозы",NewDesireWeatherConditionText.forIcon(
+                NewDesireWeatherIconMap.iconId(95,true),java.util.Locale.forLanguageTag("ru-UA")));
         assertEquals("Tornado",NewDesireWeatherConditionText.forIcon(54,java.util.Locale.ENGLISH));
         assertEquals("Cloudy",NewDesireWeatherConditionText.englishForIcon(999));
     }
