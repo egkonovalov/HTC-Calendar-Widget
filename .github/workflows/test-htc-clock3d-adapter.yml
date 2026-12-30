@@ -44,6 +44,8 @@ jobs:
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
           curl -fL --retry 3 "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/framework/com.htc.resources.apk" -o /tmp/com.htc.resources.apk
           echo "06c9597c2f7815efc385e7bbccf6893d62e31137967f84ed8da1f91a4f35a933  /tmp/com.htc.resources.apk" | sha256sum -c -
+          curl -fL --retry 3 "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcWeather3DWidget.apk" -o /tmp/HtcWeather3DWidget.apk
+          echo "691d26292d7e5ac80a3198e3a7da9447f2e17c5a40b1eb5c1b071f22071f81d9  /tmp/HtcWeather3DWidget.apk" | sha256sum -c -
           mkdir -p /tmp/htc-m10-source
           python3 - <<'PY'
           import io, pathlib, zipfile
@@ -76,7 +78,7 @@ jobs:
           python3 tools/m10_v14_reader.py /tmp/htc-m10-source/*.m10 --json /tmp/htc-m10-source/tree.json
           python3 tools/decode_m10_v14_properties.py /tmp/htc-m10-source/*.m10 --json /tmp/htc-m10-source/properties.json
           python3 tools/export_m10_android_runtime.py /tmp/htc-m10-source/properties.json --tree-json /tmp/htc-m10-source/tree.json --output-dir port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10
-          python3 tools/extract_htc_m10_textures.py --apk /tmp/HtcClock3DWidget.apk /tmp/com.htc.resources.apk --scenes /tmp/htc-m10-source --output port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures
+          python3 tools/extract_htc_m10_textures.py --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/com.htc.resources.apk --scenes /tmp/htc-m10-source --output port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures
           python3 -m unittest discover -s tests -p 'test_m10_v14_properties.py' -v
           python3 -m unittest discover -s tests -p 'test_extract_htc_m10_textures.py' -v
           python3 -m unittest discover -s tests -p 'test_export_m10_android_runtime.py' -v
