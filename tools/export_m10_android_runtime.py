@@ -17,13 +17,23 @@ def finite_values(values):
 def export_scene(scene, tree_scene=None):
     controls = []
     hierarchy = {}
+    def canonical_offset(value):
+        if value is None:
+            return None
+        if isinstance(value, int):
+            return "0x%x" % value
+        try:
+            return "0x%x" % int(str(value), 0)
+        except (TypeError, ValueError):
+            return str(value)
     def walk(nodes, parent=None):
         for node in nodes or []:
-            offset = node.get("offset")
+            offset = canonical_offset(node.get("offset"))
             children = node.get("children", [])
             hierarchy[offset] = {
                 "parent_offset": parent,
-                "child_offsets": [child.get("offset") for child in children if child.get("offset")],
+                "child_offsets": [canonical_offset(child.get("offset"))
+                                  for child in children if child.get("offset") is not None],
             }
             walk(children, offset)
     if tree_scene:
