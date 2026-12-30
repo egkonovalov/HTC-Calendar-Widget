@@ -28,14 +28,15 @@ fade-on-change options. These values must be decoded with their exact wrapper
 semantics; the raw wrapper word must not automatically be treated as a float
 or enum.
 
-The target scene's FontID payloads decode to resource identifiers such as
-`Roboto20`, `Roboto22`, `Roboto26`, and `Roboto50`. The native
+The clock-scene FontID payloads include `Roboto18`, `Roboto20`,
+`Roboto22`, `Roboto22B`, `Roboto26`, `Roboto40`, and `Roboto50`;
+the weather scene also uses `HelveticaNeueLT Pro 35 Th140` and
+`HelveticaNeueLT Pro 35 Th190`. The native
 `FontLibrary::FindFont(FontIdAttributes const&)` compares a float font-size
 field at `FontIdAttributes + 0x14`, alongside family and style flags. The
-adapter now resolves the family prefix and numeric size suffix from each
-FontID and uses that authored size in M10 local coordinates. The wrapper
-style bits (values 1/2 in the target scene) remain unresolved and are not yet
-mapped to bold/italic.
+adapter resolves family and numeric size suffixes and now recognizes trailing
+`B`/`I` style suffixes (including `Roboto22B`) when creating the Android
+typeface. The native FontIdAttributes style bits are still not fully mapped.
 
 ## Sprite material properties
 
@@ -71,15 +72,15 @@ default texture/blend path remains in use pending contrary scene evidence.
 
 This removes the earlier XY-only label placement. The labels are still drawn
 after the texture pass, and their native style flags, alignment, line layout,
-and shadow settings are not yet fully ported. FontID family and numeric size
-are now decoded and applied; style wrapper bits and exact native font metrics
-remain compatibility gaps.
+and shadow settings are not yet fully ported. FontID family, numeric size, and explicit B/I suffixes are now decoded and
+applied; native FontIdAttributes style bits, exact font resources/metrics,
+alignment, and line layout remain compatibility gaps.
 
 ## Next steps
 
-1. Decode `Text::FontID`, `Size`, alignment, line height and color values
-   from the original serialized wrappers.
-2. Recover the font resources and native font metrics/line layout.
+1. Decode text `Size`, alignment, line height and color values from the
+   original serialized wrappers, and map the remaining native style flags.
+2. Recover the original font resources and native font metrics/line layout.
 3. Merge text and sprite drawables into a common layer/depth render queue so
    text is not unconditionally overlaid after all sprites.
 4. Port shadow, multiline, ellipsis, background, and fade behavior only where
