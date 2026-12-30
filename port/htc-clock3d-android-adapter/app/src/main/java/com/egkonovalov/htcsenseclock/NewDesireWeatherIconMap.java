@@ -4,8 +4,9 @@ package com.egkonovalov.htcsenseclock;
  * Exact WMO weather-code to New Desire icon-id mapping recovered from
  * New Desire Launcher 0.1.23 (decompiled defpackage.ir3.g).
  *
- * These IDs belong to New Desire's icon catalogue. They are NOT HTC
- * weather_m_XX scene IDs and must not be passed to the HTC scene renderer.
+ * These values are AccuWeather condition IDs (1..54). The original HTC
+ * StateResources/WeatherView consumes the same numeric condition IDs, while
+ * its M10 condition-scene filenames are s_XX.m10 (not weather_m_XX.m10).
  */
 public final class NewDesireWeatherIconMap {
     private NewDesireWeatherIconMap() {}
