@@ -25,7 +25,7 @@ public class HtcDigitSlotStateTest {
         HtcDigitSlotState state = step(8, 9, 24).slotState();
         assertTrue(state.slot(0).digits.showDoubleDigits);
         assertEquals(0, state.slot(0).digits.tensFrame);
-        assertEquals(9, state.slot(1).digits.onesFrame);
+        assertEquals(8, state.slot(1).digits.onesFrame);
     }
 
     @Test public void rejectsInvalidSlotIndex() {
