@@ -12,14 +12,15 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 
 /**
  * Android Canvas bridge for recovered M10 text controls.
  *
  * Text labels inherit the full M10 hierarchy, camera perspective, homogeneous
- * frustum clipping, authored FontID family/size, and inherited opacity. Native
- * font metrics, rich layout, shadows, and interleaving with sprite draw order
- * remain separate compatibility tasks.
+ * frustum clipping, authored FontID family/size/weight, inherited opacity,
+ * and layer-level interleaving with textured sprites. Native font metrics,
+ * rich layout, shadows, and same-layer text/sprite depth sorting remain open.
  */
 public final class HtcM10CanvasRenderer {
     private HtcM10CanvasRenderer() {}
@@ -281,42 +282,99 @@ public final class HtcM10CanvasRenderer {
 
         Bitmap output=Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(output);
-        if (textureLoader != null) {
-            HtcM10SceneAssetLoader.Control conditionContainer=conditionScene==null?null
-                    :scene.control("scenecontainer.forecast_weather_sta");
-            int containerLayer=conditionContainer==null?Integer.MAX_VALUE
-                    :HtcM10HierarchyTransform.resolve(scene,conditionContainer,frames).layer;
-            if(conditionScene!=null&&containerLayer!=Integer.MAX_VALUE) {
-                try {
-                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,
-                            expandedVisibility,Integer.MIN_VALUE,containerLayer+1);
-                } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
-                    // Continue with the condition scene and text labels if a parent texture is absent.
-                }
-                try {
-                    HtcM10ConditionSceneRenderer.drawInto(canvas,textureLoader,scene,
-                            conditionScene,fitted,frames,conditionFrames);
-                } catch (java.io.IOException | org.json.JSONException conditionUnavailable) {
-                    // Keep the clock and recovered text controls if a condition texture is absent.
-                }
-                try {
-                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,
-                            expandedVisibility,containerLayer+1,Integer.MAX_VALUE);
-                } catch (java.io.IOException | org.json.JSONException overlayUnavailable) {
-                    // Higher-layer controls such as the location indicator are optional.
-                }
-            } else {
-                try {
-                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,expandedVisibility);
-                } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
-                    // Text labels remain available if a particular source texture is absent.
-                }
-            }
-        }
         HtcM10CameraMatrices textCamera=new HtcM10CameraMatrices(
                 HtcM10DeviceCameraSetup.create(widthPx,heightPx));
-        drawPerspectiveTextLabels(canvas,scene,fitted,textByControl,frames,textCamera);
+        if (textureLoader != null) {
+            drawLayerInterleaved(canvas,textureLoader,scene,fitted,frames,
+                    expandedVisibility,textByControl,textCamera,conditionScene,conditionFrames);
+        } else {
+            drawPerspectiveTextLabels(canvas,scene,fitted,textByControl,frames,
+                    expandedVisibility,textCamera,Integer.MIN_VALUE,Integer.MAX_VALUE);
+        }
         return output;
+    }
+
+    private static TreeSet<Integer> textLabelLayers(
+            HtcM10SceneAssetLoader.Scene scene,Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides) {
+        TreeSet<Integer> layers=new TreeSet<>();
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if(!"FxTextLabel".equals(control.nativeClass)) continue;
+            String text=textByControl.get(control.name);
+            if(text==null||text.isEmpty()
+                    ||HtcM10TextureRenderer.hasHiddenAncestor(scene,control,visibilityOverrides)) continue;
+            try {
+                HtcM10HierarchyTransform.World world=
+                        HtcM10HierarchyTransform.resolve(scene,control,frames);
+                if(world.visible&&world.opacity>0f) layers.add(Math.round(world.layer));
+            } catch(IllegalArgumentException malformedTransform) {
+                // An incomplete optional label track must not abort the clock scene.
+            }
+        }
+        return layers;
+    }
+
+    private static void drawLayerInterleaved(Canvas canvas,HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene scene,Style style,
+            Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides,
+            Map<String,String> textByControl,HtcM10CameraMatrices camera,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            Map<String,HtcM10ControlFrame> conditionFrames) {
+        TreeSet<Integer> layers=textLabelLayers(scene,textByControl,frames,visibilityOverrides);
+        int nextLayer=Integer.MIN_VALUE;
+        HtcM10SceneAssetLoader.Control container=conditionScene==null?null
+                :scene.control("scenecontainer.forecast_weather_sta");
+        int containerLayer=container==null?Integer.MAX_VALUE
+                :Math.round(HtcM10HierarchyTransform.resolve(scene,container,frames).layer);
+        if(conditionScene!=null&&containerLayer!=Integer.MAX_VALUE) {
+            for(int layer:layers) {
+                if(layer>=containerLayer) break;
+                drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
+                        nextLayer,layer+1);
+                drawTextRange(canvas,scene,style,textByControl,frames,visibilityOverrides,
+                        camera,layer);
+                nextLayer=layer+1;
+            }
+            drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
+                    nextLayer,containerLayer+1);
+            try {
+                HtcM10ConditionSceneRenderer.drawInto(canvas,textures,scene,
+                        conditionScene,style,frames,conditionFrames);
+            } catch(java.io.IOException | org.json.JSONException conditionUnavailable) {
+                // Preserve the clock and text layers if an optional weather texture is absent.
+            }
+            nextLayer=containerLayer+1;
+        }
+        for(int layer:layers) {
+            if(layer<nextLayer) continue;
+            drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
+                    nextLayer,layer+1);
+            drawTextRange(canvas,scene,style,textByControl,frames,visibilityOverrides,
+                    camera,layer);
+            nextLayer=layer+1;
+        }
+        drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
+                nextLayer,Integer.MAX_VALUE);
+    }
+
+    private static void drawSpriteRange(Canvas canvas,HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene scene,Style style,
+            Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides,
+            int minLayer,int maxLayer) {
+        if(minLayer>=maxLayer) return;
+        try {
+            HtcM10TextureRenderer.draw(canvas,textures,scene,style,frames,
+                    visibilityOverrides,minLayer,maxLayer);
+        } catch(java.io.IOException | org.json.JSONException textureUnavailable) {
+            // Continue with later sprite and text layers if an optional texture is absent.
+        }
+    }
+
+    private static void drawTextRange(Canvas canvas,HtcM10SceneAssetLoader.Scene scene,
+            Style style,Map<String,String> textByControl,Map<String,HtcM10ControlFrame> frames,
+            Map<String,Boolean> visibilityOverrides,HtcM10CameraMatrices camera,int layer) {
+        drawPerspectiveTextLabels(canvas,scene,style,textByControl,frames,visibilityOverrides,
+                camera,layer,layer+1);
     }
 
     /**
@@ -327,17 +385,20 @@ public final class HtcM10CanvasRenderer {
     private static void drawPerspectiveTextLabels(Canvas canvas,
             HtcM10SceneAssetLoader.Scene scene,Style style,
             Map<String,String> textByControl,Map<String,HtcM10ControlFrame> frames,
-            HtcM10CameraMatrices camera) {
+            Map<String,Boolean> visibilityOverrides,HtcM10CameraMatrices camera,
+            int minLayer,int maxLayer) {
         List<PerspectiveLabel> labels=new ArrayList<>();
         for(int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
             if(!"FxTextLabel".equals(control.nativeClass)) continue;
             String text=textByControl.get(control.name);
-            if(text==null||text.isEmpty()) continue;
+            if(text==null||text.isEmpty()
+                    ||HtcM10TextureRenderer.hasHiddenAncestor(scene,control,visibilityOverrides)) continue;
             try {
                 HtcM10HierarchyTransform.World world=
                         HtcM10HierarchyTransform.resolve(scene,control,frames);
-                if(!world.visible||world.opacity<=0f) continue;
+                if(!world.visible||world.opacity<=0f
+                        ||world.layer<minLayer||world.layer>=maxLayer) continue;
                 labels.add(new PerspectiveLabel(text,world,i,fontId(control)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
