@@ -325,3 +325,22 @@ node pointer. `SortAndRender()` passes the arrays to `RadixSortF_8`, an
 negative Z) nodes before nearer nodes. The adapter's ascending
 camera-space-Z comparator reproduces that ordering; source order is retained
 for equal depths.
+
+### Timeline DepthTest state and Canvas limitation
+
+The Timeline property registration and GLES2 backend confirm a separate
+`DepthTest` setting in addition to `DepthSort`:
+
+- `DepthTest` is tri-state: `-1` means inherit/leave device state unchanged,
+  `0` disables GL depth testing, and `1` enables it.
+- `TimelineGL2::PreRenderChildren()` reads this value and calls
+  `GraphicsDevice::SetDepthTestEnabled()` when it is explicit.
+- `DepthSort` and `DepthSortLevel` are separate properties consumed by
+  `GraphicsDevice::Render()` to establish the CPU-side depth queue.
+
+The Canvas adapter has no hardware Z buffer. It therefore uses the same
+camera-space pivot depth for a back-to-front painter-order approximation
+inside active DepthTest subtrees, while keeping the recovered native
+DepthSort queue behavior separate. This is not pixel-identical to GL
+per-fragment depth testing; exact parity requires a GLES renderer or a
+software per-pixel depth buffer.
