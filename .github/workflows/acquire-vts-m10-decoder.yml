@@ -1,0 +1,29 @@
+name: Acquire VTS M10 decoder
+on:
+  push:
+    branches: [port/new-desire-clock-weather]
+    paths:
+      - .github/workflows/acquire-vts-m10-decoder.yml
+  workflow_dispatch:
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect AndroidFileHost download route
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p acquisition
+          curl -L --max-time 60 -A 'Mozilla/5.0' 'https://androidfilehost.com/?fid=24499762636001023' -o acquisition/afh-page.html
+          echo "Downloaded landing page: $(wc -c < acquisition/afh-page.html) bytes"
+          grep -Eoi '.{0,120}(download|fid|mirror|ajax|token).{0,180}' acquisition/afh-page.html | head -80 > acquisition/page-hints.txt || true
+          grep -Eoi '<script[^>]+src=["'\''][^"'\'']+' acquisition/afh-page.html | sed -E 's/.*src=["'\'']//I' | while read -r u; do
+            case "$u" in http*) curl -L --max-time 30 -A 'Mozilla/5.0' "$u" -o "acquisition/$(basename "${u%%\?*}")" || true;; esac
+          done
+          echo "Saved HTML and script hints"
+      - name: Upload acquisition diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: vts-download-route-diagnostics
+          path: acquisition/
+          if-no-files-found: error
