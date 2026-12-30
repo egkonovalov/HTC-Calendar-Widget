@@ -13,8 +13,11 @@
         <LinearLayout
             android:id="@+id/clock_group"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_weight="0.58"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
             android:orientation="vertical">
             <TextClock
                 android:id="@+id/clock"
@@ -36,10 +39,13 @@
 
         <LinearLayout
             android:id="@+id/weather_group"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.42"
             android:orientation="vertical"
-            android:gravity="end">
+            android:gravity="end|center_vertical"
+            android:clickable="true"
+            android:focusable="true">
             <TextView
                 android:id="@+id/temperature"
                 android:layout_width="wrap_content"
