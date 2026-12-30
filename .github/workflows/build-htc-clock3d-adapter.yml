@@ -83,6 +83,9 @@ jobs:
           unzip -Z1 "$APK" > /tmp/apk-files.txt
           for entry in \
             assets/Port/s_01.m10 \
+            assets/Port/s_15.m10 \
+            assets/Port/s_33.m10 \
+            assets/Port/s_41.m10 \
             assets/Port/s_44.m10 \
             assets/htc-v14/clock_weather_half.m10 \
             assets/htc-v14/clock_weather_small.m10 \
