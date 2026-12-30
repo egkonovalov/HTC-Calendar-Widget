@@ -117,6 +117,10 @@ public final class HtcM10TextureRenderer {
             throws IOException,JSONException {
         if (canvas == null || textures == null || scene == null || style == null)
             throw new IllegalArgumentException("canvas, texture loader, scene and style are required");
+        if (canvas.getWidth() <= 0 || canvas.getHeight() <= 0)
+            throw new IllegalArgumentException("canvas has no surface dimensions");
+        HtcM10CameraMatrices camera = new HtcM10CameraMatrices(
+                HtcM10DeviceCameraSetup.create(canvas.getWidth(), canvas.getHeight()));
         List<Sprite> sprites = new ArrayList<>();
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
@@ -142,26 +146,37 @@ public final class HtcM10TextureRenderer {
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         for (Sprite sprite:sprites) {
             int save=canvas.save();
-            canvas.scale(style.pixelsPerM10Unit,style.pixelsPerM10Unit);
-            canvas.translate(style.originX/style.pixelsPerM10Unit,
-                    style.originY/style.pixelsPerM10Unit);
-            // Respect the original M10 TextureUV mapping recovered for this quad.
-            // Falling back to bitmap corners is already handled by sourcePoints().
+            // Apply the caller's global scene-to-surface transform before the
+            // native device camera, then draw the projected quad in surface pixels.
             float[] source=sprite.source;
             float[] target=new float[8];
+            boolean projectable=true;
             for(int corner=0;corner<4;corner++) {
                 float[] vertex=sprite.vertices[corner];
                 HtcM10HierarchyTransform.Point point=sprite.transform.map(
                         vertex[0],vertex[1],vertex[2]);
-                target[corner*2]=point.x;
-                target[corner*2+1]=point.y;
+                HtcM10CameraMatrices.ProjectedPoint projected=camera.project(
+                        point.x*style.pixelsPerM10Unit+style.originX,
+                        point.y*style.pixelsPerM10Unit+style.originY,
+                        point.z*style.pixelsPerM10Unit);
+                if (!Float.isFinite(projected.x) || !Float.isFinite(projected.y)
+                        || projected.clipW <= 0.0f) {
+                    projectable=false;
+                    break;
+                }
+                target[corner*2]=projected.x;
+                target[corner*2+1]=projected.y;
             }
-            Matrix textureToScene=new Matrix();
-            if(!textureToScene.setPolyToPoly(source,0,target,0,4)) {
+            if (!projectable) {
                 canvas.restoreToCount(save);
                 continue;
             }
-            canvas.concat(textureToScene);
+            Matrix textureToSurface=new Matrix();
+            if(!textureToSurface.setPolyToPoly(source,0,target,0,4)) {
+                canvas.restoreToCount(save);
+                continue;
+            }
+            canvas.concat(textureToSurface);
             paint.setAlpha(Math.round(sprite.transform.opacity*255f));
             canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
             canvas.restoreToCount(save);
