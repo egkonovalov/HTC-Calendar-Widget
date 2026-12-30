@@ -36,6 +36,13 @@ Both M10 variants contain separate `_l` and `_p` text-label controls:
 
 The small scene includes the same labels, but its portrait controls are serialized in a different order. Resolve controls by exact name, never by array position.
 
+
+## Forecast weather scene slot
+
+The `scenecontainer.forecast_weather_sta` node is confirmed as `FxSceneContainer` (GUID `dfe642e7-c66f-4170-bd36-cb5153e60a5f`). It is not a passive placeholder: its own Position and Scale tracks animate the weather-scene slot, and its marker list contains `In`, `Rest`, and `Out`. The older HTC `WeatherView` code uses the `FxSceneContainer.setScene(...)` API and plays the child scene's `In` marker. This gives the port a concrete parent/child model: the v14 clock/weather layout owns the animated container; the selected `s_XX.m10` condition scene is the child asset.
+
+The child condition scenes come from the legacy HTC Weather 3D Widget APK and are M10 v2, while the parent container is in the M10 v14 clock layout. The file and API contracts line up, but the Android port still needs to reproduce this nested-scene behavior and verify the cross-version data interpretation; no native runtime is being assumed.
+
 ## Differences from the older Java control helper
 
 The old `FxWeatherControls` source queried names such as `button.clock.hitbox`, `timeline.flip_minute`, `timeline.flip_hour`, `timeline.tiltanim`, and labels without orientation suffixes. The v14 resources instead use shortened hitbox and timeline names plus explicit `_l` / `_p` label variants.
