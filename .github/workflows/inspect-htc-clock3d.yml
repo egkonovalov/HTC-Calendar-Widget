@@ -71,7 +71,7 @@ jobs:
           python3 tools/decode_m10_transform_properties.py report/legacy-weather-scenes \
             --json report/legacy-weather-scenes-v2.json \
             --report report/legacy-weather-scenes-v2.md
-          python3 tools/analyze_htc_clock_weather_m10.py report/legacy-weather-scenes \
+          python3 tools/analyze_htc_clock_weather_m10.py report/legacy-weather-scenes/*.m10 \
             --json report/legacy-weather-scenes-inventory.json \
             --report report/legacy-weather-scenes-inventory.md
           cat report/legacy-weather-scenes-v2.md
