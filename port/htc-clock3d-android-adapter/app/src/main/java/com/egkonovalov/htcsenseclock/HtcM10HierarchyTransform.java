@@ -53,6 +53,7 @@ public final class HtcM10HierarchyTransform {
         for(HtcM10SceneAssetLoader.Control node:chain) {
             HtcM10ControlFrame frame=frames==null?null:frames.get(node.offset);
             if(frame==null && frames!=null) frame=frames.get(node.name);
+            if(frame==null) frame=defaultFrame(node);
             HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
             float[] translated=rotate(rotation,local.x*sx,local.y*sy,0);
             x+=translated[0];y+=translated[1];z+=translated[2];
@@ -65,6 +66,13 @@ public final class HtcM10HierarchyTransform {
             } else rotation=multiply(rotation,localQ);
         }
         return new World(x,y,z,sx,sy,opacity,rotation,layer,visible,rotationResolved);
+    }
+
+    private static HtcM10ControlFrame defaultFrame(HtcM10SceneAssetLoader.Control control) {
+        java.util.Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+        for(java.util.Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+            if(entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+        return HtcM10ControlFrame.evaluate(control,0f,easing);
     }
 
     private static float[] quaternion(HtcM10SceneAssetLoader.Control node,HtcM10ControlFrame frame) {
