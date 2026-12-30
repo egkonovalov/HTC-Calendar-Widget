@@ -35,7 +35,7 @@ jobs:
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
           mkdir -p /tmp/widgets-htc-full
           unzip -oq /tmp/Widgets-HTC.zip -d /tmp/widgets-htc-full
-          find /tmp/widgets-htc-full -type f -printf '%P %s bytes\\n' | sort > /tmp/widgets-htc-full/FILE-LIST.txt
+          find /tmp/widgets-htc-full -type f -printf '%P %s bytes\n' | sort > /tmp/widgets-htc-full/FILE-LIST.txt
           python3 - <<'PY'
           import pathlib, zipfile, io, re
           archive=zipfile.ZipFile('/tmp/Widgets-HTC.zip')
