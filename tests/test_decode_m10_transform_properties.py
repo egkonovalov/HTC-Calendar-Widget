@@ -45,16 +45,13 @@ class M10TransformDecodeTests(unittest.TestCase):
 
         # Wrong wrapper/tag, truncated payload, or non-finite components stay raw.
         bad_tag = bytes.fromhex("22474a0e") + struct.pack("<II", record_word, 0x12345678) + payload
-        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
-                          .decode_mask_vector_list("MaskVertices", bad_tag))
+        self.assertIsNone(decode_mask_vector_list("MaskVertices", bad_tag))
         truncated = raw[:-1]
-        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
-                          .decode_mask_vector_list("MaskVertices", truncated))
+        self.assertIsNone(decode_mask_vector_list("MaskVertices", truncated))
         nan_payload = struct.pack("<3f", float("nan"), 0.0, 0.0)
         nan_raw = bytes.fromhex("22474a0e") + struct.pack("<II", (len(nan_payload) << 4) | 2,
                                                            0x7c989e34) + nan_payload
-        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
-                          .decode_mask_vector_list("MaskVertices", nan_raw))
+        self.assertIsNone(decode_mask_vector_list("MaskVertices", nan_raw))
 
     def test_dense_and_sparse_m10_v2_animation_tracks(self):
         def header(count,sparse=False):
