@@ -214,7 +214,12 @@ public final class HtcM10SceneAssetLoader {
             this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
         }
         public Property property(String name) { return properties.get(name); }
-        public boolean isTimeline() { return "FxTimelineControl".equals(nativeClass); }
+        /** Scene containers inherit timeline behavior in Fusion FX. */
+        public boolean isTimeline() {
+            return "FxTimelineControl".equals(nativeClass)
+                    || "FxSceneContainer".equals(nativeClass)
+                    || "FxCellSceneContainer".equals(nativeClass);
+        }
     }
 
     public static final class Property {
