@@ -26,6 +26,19 @@ Network timeouts are 8 seconds for connect and read. The response is converted i
 - Temperatures and wind speed are rounded using the app's integer rounding helper.
 - WMO weather codes are mapped to New Desire's own icon IDs. The mapping is not HTC's original weather icon mapping and must not be blindly reused for HTC M10 scenes.
 
+
+## Connection to the original HTC weather scene runtime
+
+The original HTC `WeatherView` code confirms the scene naming contract:
+
+1. Parse the numeric condition ID.
+2. Format it as two digits when below 10.
+3. Load `s_XX.m10` from the Mode10 asset path.
+4. Attach the resulting scene to the forecast-weather scene container.
+5. When timeline support is enabled, find `timeline.s_XX` and play marker `In`; otherwise play the scene's `In` marker directly.
+
+Therefore the New Desire WMO-to-AccuWeather ID mapping must resolve to **`Port/s_XX.m10`**, not `weather_m_XX.m10`. The Android adapter's `WmoToHtcWeatherScene` now returns the correct `s_XX.m10` basename, timeline name, and entry marker.
+
 ## Important limitations
 
 This is New Desire's weather provider implementation, not the original HTC Sense widget runtime. It can inform a future provider/data adapter, but does not implement HTC Rosie lifecycle, HTC Fusion FX, M10 scene loading, flip-clock timelines, hitboxes, or HTC weather animations.
