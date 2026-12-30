@@ -51,6 +51,12 @@ The executor already samples all descendants of timeline.flip_minu / timeline.fl
 
 This establishes the timeline-to-surface structural binding. It does not yet establish the final camera projection or the exact Fusion FX material/texture-coordinate behavior.
 
+## Animated frame propagation fix
+
+The timeline executor emits evaluated frames for every descendant of the active flip root, keyed by source offset. The render sink retains those frames. The Canvas scene renderer previously rebuilt its local frame map only from the textured controls and labels, dropping the sampled til / tile_all_ parent controls before hierarchy resolution. As a result, a child sprite could inherit the frame-zero quaternion even while the root playback was advancing.
+
+The renderer now merges the incoming source-offset frame map before evaluating individual sprites. HtcM10HierarchyTransform.resolve can therefore sample the animated quaternion on the actual parent chain. An integration unit test verifies that a sampled parent quaternion survives the renderer's frame-map handoff and moves a textured child's vertex into Z.
+
 ## Renderer implications
 
 - Preserve and sample the quaternion tracks at the same timeline frame as the associated flip operation.
