@@ -99,7 +99,7 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(result["samples"][0]["frame_delta_to_next"], 1)
         self.assertEqual(result["samples"][0]["quaternion_xyzw"], [0.0, 0.0, 0.0, 1.0])
         self.assertEqual(result["terminal"]["frame"], 1)
-        self.assertEqual(result["terminal"]["mode_code"], 35)
+        self.assertEqual(result["terminal"]["terminal_word"], 35)
         self.assertEqual(result["terminal"]["value_xyz"], [-1.0, 0.0, 0.0])
 
     def test_scalar_opacity_track(self):
@@ -114,7 +114,7 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["samples"][1]["frame"], 1)
         self.assertAlmostEqual(result["samples"][1]["value"], 0.5)
-        self.assertEqual(result["terminal"]["mode_code"], 39)
+        self.assertEqual(result["terminal"]["terminal_word"], 39)
 
 if __name__ == "__main__":
     unittest.main()
