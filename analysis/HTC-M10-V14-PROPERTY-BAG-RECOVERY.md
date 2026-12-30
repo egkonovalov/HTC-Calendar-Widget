@@ -41,6 +41,14 @@ GUID 04e4b2cc-3584-4a7a-8dca-e596542aec62 подтверждает тип FxHitb
 
 Эти координаты пока оставлены в исходных единицах M10. Перевод в Android dp и окончательная привязка к размеру виджета ещё не выполнялись.
 
+Также подтверждён формат массива свойства Markers: после маркера идут число записей, затем для каждой записи — frame, type, длина имени и UTF-16LE имя. Проверка на исходных сценах дала, например:
+- timeline.tiltan: frame 0 / type 30 / tilt_P; frame 32 / type 30 / tilt;
+- timeline.fir и timeline.seco: метки цифр 0–8;
+- timeline.weather_type: frame 0 / type 1 / position_1; frame 5 / type 1 / position_2; frame 10 / type 1 / position;
+- tile_all_: переключение single и doub.
+
+Часть имён маркеров в исходных пакетах также обрезана. Типы маркеров пока сохранены как числа и не интерпретируются.
+
 ### Контрольные значения
 
 | Сцена / элемент (строка как записана) | Position | Scale | PivotPosition |
@@ -63,13 +71,15 @@ GUID 04e4b2cc-3584-4a7a-8dca-e596542aec62 подтверждает тип FxHitb
 ## Код и проверка
 
 - tools/decode_m10_v14_properties.py — декодер пакетов свойств и простых трансформаций.
-- tests/test_m10_v14_properties.py — тесты GUID/имени, обрезанного значения, DJB2 property IDs и float-векторов.
+- tests/test_m10_v14_properties.py — тесты GUID/имени, обрезанного значения, DJB2 property IDs, float-векторов и массивов маркеров.
 - .github/workflows/inspect-htc-m10-v14.yml — добавлен запуск декодера и тестов в CI.
 
 Коммиты:
 - 5781d725a0cadd3d68d24396a629573cec68d66d — декодер;
 - 1359f29d2c4b071c39ae5f8f4f844aaa420c9612 — исправление импортов;
 - 175908c6b43df55c5175acfaee0b8c8b2bd6dc60 — тесты;
-- 30c54d60cae1ee5f940bacaeffdd2c497331e5e8 — запуск тестов и декодера в workflow.
+- 30c54d60cae1ee5f940bacaeffdd2c497331e5e8 — запуск тестов и декодера в workflow;
+- b4cc66d53da2e3c01de145ae5d4c527e1650a9c9 — декодирование массивов Markers;
+- 117d5e086c4c36b84fbaad53d98c7dc1e0bb3641 — тест массива маркеров.
 
 Результат нового CI-запуска ещё не подтверждён; предыдущий успешный запуск проверял только рекурсивный reader v14, не этот новый декодер.
