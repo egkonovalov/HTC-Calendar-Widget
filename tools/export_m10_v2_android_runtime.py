@@ -21,7 +21,8 @@ def export_scene(scene: dict) -> dict:
                     continue
             if isinstance(value,dict) and "decoded_track" in value:
                 track=value["decoded_track"]
-                keys=[{"frame":sample["frame"],"value":sample["value"]}
+                keys=[{"frame":sample["frame"],
+                       "value":[sample["value"]] if track["kind"]=="scalar" else sample["value"]}
                       for sample in track.get("samples",[])]
                 properties[name]={
                     "kind":track["kind"],
