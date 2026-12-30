@@ -4,12 +4,14 @@ import org.json.JSONArray;
 import java.util.Map;
 
 /**
- * Loss-aware 2D projection of recovered M10 transform properties.
+ * Resolves the per-control position, XY scale, opacity, visibility and layer
+ * inputs consumed by the Android compatibility renderer.
  *
- * Scene coordinates are intentionally kept in original M10 units. This class
- * does not guess the scene-to-dp scale, Euler rotation order, Z ordering, or
- * perspective. It exposes only the verified XY/opacity/visibility/layer inputs
- * needed by a later Android Canvas renderer.
+ * Scene coordinates remain in original M10 units. Three-dimensional hierarchy
+ * composition, Z scale, pivot compensation and quaternion rotation are handled
+ * by HtcM10HierarchyTransform; camera projection is handled separately by
+ * HtcM10CameraMatrices. This class deliberately does not duplicate those
+ * responsibilities or infer an Euler rotation order from incomplete data.
  */
 public final class HtcM10RenderTransform {
     public final float x, y, scaleX, scaleY, opacity;
