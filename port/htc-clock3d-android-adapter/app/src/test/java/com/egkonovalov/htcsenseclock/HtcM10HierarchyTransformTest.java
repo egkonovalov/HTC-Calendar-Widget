@@ -71,6 +71,21 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(1f,point.z,1e-5f);
         assertTrue(world.rotationResolved);
     }
+    @Test public void preservesStaticZPositionAndScale() throws org.json.JSONException {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[1,2,3]")));
+        props.put("Scale",HtcM10SceneAssetLoader.Property.value(new JSONArray("[2,3,4]")));
+        HtcM10SceneAssetLoader.Control item=control("z",null,props);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("fixture.m10",
+                Collections.singletonList(item),Collections.emptyMap());
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,item,
+                Collections.emptyMap());
+        HtcM10HierarchyTransform.Point point=world.map(1,1,1);
+        assertEquals(3f,point.x,0f);
+        assertEquals(5f,point.y,0f);
+        assertEquals(7f,point.z,0f);
+        assertEquals(4f,world.scaleZ,0f);
+    }
     @Test public void unresolvedStaticEulerRotationIsExplicitlyFlagged() throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Rotation",HtcM10SceneAssetLoader.Property.value(new JSONArray("[0,90,0]")));
