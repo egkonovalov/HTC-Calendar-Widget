@@ -53,7 +53,7 @@ jobs:
                   (out/name).write_bytes(data)
                   print(f'{name}: {len(data)} bytes from {matches[0]}')
           def is_condition_scene(member):
-              return re.fullmatch(r's_[0-9]{2}\\.m10', pathlib.PurePosixPath(member).name) is not None
+              return re.fullmatch(r's_[0-9]{2}\.m10', pathlib.PurePosixPath(member).name) is not None
           root_conditions=sorted(x for x in archive.namelist() if is_condition_scene(x))
           clock_conditions=sorted(x for x in clock.namelist() if is_condition_scene(x))
           weather_conditions=sorted(x for x in weather.namelist() if is_condition_scene(x))
