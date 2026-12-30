@@ -340,7 +340,8 @@ def inspect(item: dict) -> list[str]:
                     "GraphicsDevice::", "Camera::", "Timeline::", "Node::",
                     "TransformNode::", "Mask::", "Effect::", "Material::",
                     "Texture::", "Sprite::", "Text::", "TextLayoutWorker::",
-                    "RichTextSpan::", "FontLibrary::", "FontIdAttributes",
+                    "RichTextSpan::", "LayoutICU::", "ParagraphLayout",
+                    "FontLibrary::", "FontIdAttributes",
                     "BlendModeEffect::", "DirectionalBlurEffect::",
                     "GaussianBlurEffect::"
                 ))
@@ -356,7 +357,8 @@ def inspect(item: dict) -> list[str]:
                     "BlendMode", "Material", "Texture::Initialize",
                     "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::",
                     "FontLibrary::", "FontFallback", "FontsFamilyRecord",
-                    "TextLayoutWorker::", "RichTextSpan::", "FontIdAttributes",
+                    "TextLayoutWorker::", "RichTextSpan::", "LayoutICU::",
+                    "ParagraphLayout", "FontIdAttributes",
                     "GetFirstLineVerticalAdjustment", "GetPositionAdjustment",
                     "SetLayout", "LayoutString", "CalcTextRenderRect", "GetBounds",
                     "OnStringChanged", "OnSizeChanged", "OnColorChanged",
