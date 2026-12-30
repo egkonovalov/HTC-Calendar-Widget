@@ -67,9 +67,7 @@ jobs:
       - name: Decode native M10 v2 scene nodes including Camera
         run: |
           set -euo pipefail
-          python3 tools/decode_m10_v2_scene_nodes.py decoded/assets/Port/clock_weather.m10 \\
-            --json report/clock-weather-v2-nodes.json \\
-            --report report/clock-weather-v2-nodes.md
+          python3 tools/decode_m10_v2_scene_nodes.py decoded/assets/Port/clock_weather.m10 --json report/clock-weather-v2-nodes.json --report report/clock-weather-v2-nodes.md
           python3 - <<'PY'
           import json, pathlib
           path=pathlib.Path('report/clock-weather-v2-nodes.json')
