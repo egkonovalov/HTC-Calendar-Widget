@@ -26,16 +26,23 @@ def export_scene(scene, tree_scene=None):
             return "0x%x" % int(str(value), 0)
         except (TypeError, ValueError):
             return str(value)
-    def walk(nodes, parent=None):
+    control_offsets = {
+        canonical_offset(control.get("offset"))
+        for control in scene.get("controls", []) if control.get("offset") is not None
+    }
+    def walk(nodes, parent_control=None):
         for node in nodes or []:
             offset = canonical_offset(node.get("offset"))
-            children = node.get("children", [])
-            hierarchy[offset] = {
-                "parent_offset": parent,
-                "child_offsets": [canonical_offset(child.get("offset"))
-                                  for child in children if child.get("offset") is not None],
-            }
-            walk(children, offset)
+            next_parent = parent_control
+            if offset in control_offsets:
+                hierarchy[offset] = {
+                    "parent_offset": parent_control,
+                    "child_offsets": [],
+                }
+                if parent_control is not None:
+                    hierarchy[parent_control]["child_offsets"].append(offset)
+                next_parent = offset
+            walk(node.get("children", []), next_parent)
     if tree_scene:
         walk(tree_scene.get("tree", []))
     for control in scene.get("controls", []):
