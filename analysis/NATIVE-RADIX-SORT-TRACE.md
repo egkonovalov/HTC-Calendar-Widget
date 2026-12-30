@@ -100,7 +100,9 @@ numeric comparator, while also specifying exact IEEE-754 tie behavior.
   key order.
 
 The key-generation path is now understood at the algorithmic level. The
-remaining renderer work is to verify that the Android value supplied as
-`cameraSpaceZ` is the same camera-space Z produced by the native node-world
-and device-camera transforms, and to mirror the native negative-Z visibility
-gate. The radix algorithm itself is no longer a blocker.
+adapter now applies the native negative-Z gate before adding DepthSort sprites
+to the queue. `DepthTest` is no longer misinterpreted as a sorting request:
+those Canvas-rendered subtrees retain painter order because Canvas has no Z
+buffer. The remaining verification is that the Android `cameraSpaceZ` value
+matches the native node-world and device-camera matrix product. The radix
+algorithm itself is no longer a blocker.
