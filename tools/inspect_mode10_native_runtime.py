@@ -203,6 +203,8 @@ def inspect(item: dict) -> list[str]:
         disassembly = []
         registered_names = []
         helper = ""
+        timeline_camera_lookup_helper = ""
+        timeline_camera_lookup_table = ""
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
@@ -327,6 +329,20 @@ def inspect(item: dict) -> list[str]:
                     + disassemble(lib, address, size).strip()
                 )
             helper = disassemble(lib, 0x416e0, 0x80)
+            # The fixed key used by Timeline::BuildUpdateTree is fetched
+            # through the anonymous helper at 0x4153c. Preserve its machine
+            # code and the referenced static table for string-ID recovery.
+            timeline_camera_lookup_helper = disassemble(lib, 0x4153c, 0x90)
+            try:
+                table_literal = struct.unpack("<I", read_vaddr(data, sections, 0x75cb4, 4))[0]
+                table_base = (table_literal + ((0x75c4e + 4) & ~3)) & 0xffffffff
+                table_words = struct.unpack("<16I", read_vaddr(data, sections, table_base, 64))
+                timeline_camera_lookup_table = (
+                    f"literal=0x{table_literal:08x}; base=0x{table_base:08x}\\n"
+                    + "\\n".join(f"[{i}] 0x{value:08x}" for i, value in enumerate(table_words))
+                )
+            except (RuntimeError, struct.error):
+                timeline_camera_lookup_table = "[table address could not be resolved]"
         if item["name"] == "liblz.so":
             for symbol in [
                 "_ZN14DataCompressor10DecompressEPKhjRPhRj",
@@ -386,6 +402,12 @@ def inspect(item: dict) -> list[str]:
         "",
         "### BuiltInFontFallbackPlan property-ID helper",
         helper.strip(),
+        "",
+        "### Timeline camera lookup helper (0x4153c)",
+        timeline_camera_lookup_helper.strip(),
+        "",
+        "### Timeline camera lookup static table (referenced by BuildUpdateTree)",
+        timeline_camera_lookup_table,
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
