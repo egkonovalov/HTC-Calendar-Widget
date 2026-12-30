@@ -10,6 +10,17 @@ public class HtcM10CanvasRendererFontIdTest {
         assertEquals(26f,HtcM10CanvasRenderer.fontSizeFromFontId("Roboto26",13f),0f);
     }
 
+    @Test public void parsesBoldAndItalicWeightSuffixes() {
+        assertEquals("Roboto",HtcM10CanvasRenderer.fontFamilyFromFontId("Roboto22B"));
+        assertEquals(22f,HtcM10CanvasRenderer.fontSizeFromFontId("Roboto22B",13f),0f);
+        assertEquals(android.graphics.Typeface.BOLD,
+                HtcM10CanvasRenderer.fontStyleFromFontId("Roboto22B"));
+        assertEquals(android.graphics.Typeface.ITALIC,
+                HtcM10CanvasRenderer.fontStyleFromFontId("Roboto20I"));
+        assertEquals(android.graphics.Typeface.BOLD_ITALIC,
+                HtcM10CanvasRenderer.fontStyleFromFontId("Roboto18BI"));
+    }
+
     @Test public void fallsBackForMissingOrMalformedFontIds() {
         assertEquals("sans-serif",HtcM10CanvasRenderer.fontFamilyFromFontId(null));
         assertEquals("Roboto",HtcM10CanvasRenderer.fontFamilyFromFontId("Roboto"));
