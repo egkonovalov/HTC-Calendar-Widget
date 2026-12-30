@@ -1,0 +1,41 @@
+name: Test HTC Clock 3D Android adapter
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+    paths:
+      - '.github/workflows/test-htc-clock3d-adapter.yml'
+      - 'port/htc-clock3d-android-adapter/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: port/htc-clock3d-android-adapter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run JVM unit tests
+        run: gradle :app:testDebugUnitTest
+      - name: Assemble Android debug APK
+        run: gradle :app:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock3d-adapter-debug
+          path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
