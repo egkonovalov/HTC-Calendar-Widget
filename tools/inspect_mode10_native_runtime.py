@@ -492,6 +492,7 @@ def inspect(item: dict) -> list[str]:
                     + "\\n".join(matches)
                 )
 
+            native_trace_disassembly.extend(mask_vtable_relocations)
             # Vtable symbols are retained even when template virtual methods
             # have no standalone ELF symbol. Resolve the concrete callbacks
             # from the list-property vtables and disassemble each target.
