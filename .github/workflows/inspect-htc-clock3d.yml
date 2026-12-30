@@ -9,17 +9,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download original HTC APK from patchrom Sensation
+      - name: Download original HTC APK and Android framework
         run: |
-          curl -fL --retry 3 "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcClock3DWidget.apk" -o HtcClock3DWidget.apk
-          sha256sum HtcClock3DWidget.apk | tee apk-sha256.txt
+          BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system"
+          curl -fL --retry 3 "$BASE/app/HtcClock3DWidget.apk" -o HtcClock3DWidget.apk
+          curl -fL --retry 3 "$BASE/framework/framework-res.apk" -o framework-res.apk
+          sha256sum HtcClock3DWidget.apk framework-res.apk | tee apk-sha256.txt
           unzip -t HtcClock3DWidget.apk
       - name: Decode and inventory dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool
-          apktool d -f HtcClock3DWidget.apk -o decoded
+          sudo apt-get install -y apktool aapt
           mkdir -p report
+          aapt dump badging HtcClock3DWidget.apk > report/badging.txt
+          aapt dump xmltree HtcClock3DWidget.apk AndroidManifest.xml > report/manifest-tree.txt
+          apktool if framework-res.apk
+          apktool d -f HtcClock3DWidget.apk -o decoded
           cp decoded/AndroidManifest.xml report/
           cp apk-sha256.txt report/
           find decoded/res -type f | sort > report/resources.txt
@@ -28,7 +33,8 @@ jobs:
           find decoded -maxdepth 2 -type f | sort > report/top-level-files.txt
           cat > report/README.txt <<'EOF'
           Source: MiCode/patchrom_sensation stockrom/system/app/HtcClock3DWidget.apk
-          Purpose: inspect original HTC Sense 3D clock/weather widget, manifest, code references and resources.
+          Framework: matching Android framework-res.apk from the same ROM snapshot.
+          Purpose: inspect HTC Sense 3D clock/weather widget, manifest, code references and resources.
           This is an original extracted APK, not a port/build for Android 16.
           EOF
       - uses: actions/upload-artifact@v4
@@ -36,5 +42,6 @@ jobs:
           name: htc-clock3d-original-inspection
           path: |
             HtcClock3DWidget.apk
+            framework-res.apk
             report/
           retention-days: 30
