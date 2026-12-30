@@ -144,3 +144,16 @@ Instruction-level Thumb call scanning was run over the executable .text section 
 ### Revised conclusion
 
 The surface/view path and the camera projection path are distinct. The camera object is part of the M10 scene graph and its setup routines live in libmode10.so. The host's ProjectToZDepth symbol is used for drag interaction only. The remaining camera task is to recover how the M10 scene graph supplies/inherits its Camera node and which parent scene owns it; the Rosie wrapper scene/container hierarchy is now the most relevant lead. Do not implement ProjectToZDepth as the widget's render projection.
+
+
+## Exact Rosie scene/container hierarchy
+
+The full widget placement path is now recovered from FxScreen, FxSceneManager and ItemContainer:
+
+- FxScreen.getM10PathByWH(spanX, spanY) indexes the widget_containers resource array at ((spanX - 1) * 4) + (spanY - 1). The selected wrapper M10 is therefore specific to the widget's grid span, not the widget package.
+- FxScreen.addItem() loads the widget's own M10 scene through FxSceneManager.getFxScene(path, widgetId, orientation), then builds an ItemContainer around that child scene and attaches the container to the screen's FxCellSceneContainer.
+- FxSceneManager creates the item M10 through the static FxScene.create("Port/scenes/" + path, true) (and the corresponding Land path on tablet). It caches scenes by path, widget ID and orientation.
+- ItemContainer.setContainer("container") resolves the FxSceneContainer control in the wrapper scene; ItemContainer.setItem(widgetScene) calls FxSceneContainer.setScene(widgetScene). The widget's root M10 is thus nested inside a Rosie-selected wrapper M10.
+- FxWorkspace.setupFloating() uses the same wrapper path selection and nests the widget scene inside it for drag/floating state, confirming the wrapper is not incidental to normal placement.
+
+This is the strongest concrete lead for the camera inheritance: the renderer does not necessarily use a camera authored in the widget's own M10. It can inherit the wrapper/screen camera through the parent node chain, matching Timeline::GetRenderCamera's ancestor walk. The next investigation must decode the actual widget_containers array and the wrapper M10 camera node/properties, then compare its transform/viewport to the clock widget's child scene. No camera constants are to be guessed.
