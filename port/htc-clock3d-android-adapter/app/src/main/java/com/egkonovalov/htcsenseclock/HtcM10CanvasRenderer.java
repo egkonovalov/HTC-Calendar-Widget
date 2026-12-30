@@ -120,12 +120,24 @@ public final class HtcM10CanvasRenderer {
             float density, boolean landscape, Map<String,String> textByControl,
             Map<String,HtcM10ControlFrame> frameOverrides,
             Map<String,Boolean> visibilityOverrides) {
+        return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
+                textByControl,frameOverrides,visibilityOverrides,null);
+    }
+
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frameOverrides,
+            Map<String,Boolean> visibilityOverrides,
+            Map<String,Float> digitFrameOverrides) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
             throw new IllegalArgumentException("invalid target viewport");
 
         Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
+        Map<String,Boolean> expandedVisibility=new java.util.LinkedHashMap<>();
+        if(visibilityOverrides!=null) expandedVisibility.putAll(visibilityOverrides);
         float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
         float maxX=Float.NEGATIVE_INFINITY, maxY=Float.NEGATIVE_INFINITY;
         String suffix=landscape ? "_l" : "_p";
@@ -134,9 +146,16 @@ public final class HtcM10CanvasRenderer {
                 Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
                 for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
-                HtcM10ControlFrame frame=frameOverrides == null ? null : frameOverrides.get(control.offset);
+                Float digitFrame=digitFrameForControl(scene,control,digitFrameOverrides);
+                HtcM10ControlFrame frame=digitFrame==null
+                        ? (frameOverrides == null ? null : frameOverrides.get(control.offset))
+                        : HtcM10ControlFrame.evaluate(control,digitFrame,easing);
                 if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
+                String digitTimeline=digitTimelineForControl(scene,control,digitFrameOverrides);
+                if(digitTimeline!=null&&visibilityOverrides!=null
+                        &&visibilityOverrides.containsKey(digitTimeline))
+                    expandedVisibility.put(control.offset,visibilityOverrides.get(digitTimeline));
                 if (!frames.containsKey(control.name)) frames.put(control.name,frame);
                 HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
                 if (transform.hasPosition && transform.visible) {
@@ -147,9 +166,16 @@ public final class HtcM10CanvasRenderer {
                 Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
                 for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
-                HtcM10ControlFrame frame=frameOverrides == null ? null : frameOverrides.get(control.offset);
+                Float digitFrame=digitFrameForControl(scene,control,digitFrameOverrides);
+                HtcM10ControlFrame frame=digitFrame==null
+                        ? (frameOverrides == null ? null : frameOverrides.get(control.offset))
+                        : HtcM10ControlFrame.evaluate(control,digitFrame,easing);
                 if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
+                String digitTimeline=digitTimelineForControl(scene,control,digitFrameOverrides);
+                if(digitTimeline!=null&&visibilityOverrides!=null
+                        &&visibilityOverrides.containsKey(digitTimeline))
+                    expandedVisibility.put(control.offset,visibilityOverrides.get(digitTimeline));
                 try {
                     HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(control,frame);
                     if (bounds != null) {
@@ -176,7 +202,7 @@ public final class HtcM10CanvasRenderer {
         Canvas canvas=new Canvas(output);
         if (assets != null) {
             try {
-                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames,visibilityOverrides);
+                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames,expandedVisibility);
             } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
                 // Text labels remain available if a particular source texture is absent.
             }
@@ -185,6 +211,50 @@ public final class HtcM10CanvasRenderer {
         canvas.drawBitmap(labels,0f,0f,null);
         labels.recycle();
         return output;
+    }
+
+    private static Float digitFrameForControl(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control,Map<String,Float> frames) {
+        String timeline=digitTimelineForControl(scene,control,frames);
+        return timeline==null?null:frames.get(timeline);
+    }
+
+    /** Resolves a flattened sprite to its enclosing first/second tile timeline by source range. */
+    private static String digitTimelineForControl(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control,Map<String,Float> frames) {
+        if(frames==null||frames.isEmpty()) return null;
+        long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            if(c.name.startsWith("Clock_weather_type")&&offset(c.offset)>target)
+                groupEnd=Math.min(groupEnd,offset(c.offset));
+        }
+        HtcM10SceneAssetLoader.Control minuteEnd=scene.timeline("timeline.flip_ho");
+        if(minuteEnd!=null&&target<offset(minuteEnd.offset)) groupEnd=Math.min(groupEnd,offset(minuteEnd.offset));
+        String suffix=null;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            String n=c.name;
+            if(!(n.matches("timeline\\.(bottom_[01]|top_[01])_(minu|ho)"))) continue;
+            long at=offset(c.offset);
+            if(at<=target&&at>layerStart){layerStart=at;suffix=n.endsWith("_minu")?"_minu":"_ho";}
+        }
+        if(layerStart<0||target>=groupEnd) return null;
+        long nextLayer=Long.MAX_VALUE;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            String n=c.name;
+            if(n.matches("timeline\\.(bottom_[01]|top_[01])_(minu|ho)")) {
+                long at=offset(c.offset); if(at>layerStart) nextLayer=Math.min(nextLayer,at);
+            }
+        }
+        long end=Math.min(nextLayer,groupEnd);
+        String best=null; long bestOffset=-1;
+        for(String key:frames.keySet()) {
+            long at=offset(key);
+            if(at>layerStart&&at<=target&&at<end&&at>bestOffset){best=key;bestOffset=at;}
+        }
+        return best;
+    }
+    private static long offset(String value) {
+        try{return Long.decode(value);}catch(Exception ignored){return Long.MAX_VALUE;}
     }
 
     private static final class DrawableLabel {
