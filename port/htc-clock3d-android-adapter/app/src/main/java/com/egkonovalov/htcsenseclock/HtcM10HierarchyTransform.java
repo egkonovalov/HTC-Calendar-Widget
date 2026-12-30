@@ -32,6 +32,22 @@ public final class HtcM10HierarchyTransform {
                     matrix[4]*x+matrix[5]*y+matrix[6]*z+matrix[7],
                     matrix[8]*x+matrix[9]*y+matrix[10]*z+matrix[11]);
         }
+        /** Inverse of map(): converts a scene-space point into this control's local space. */
+        public Point unmap(float x,float y,float z) {
+            float px=x-matrix[3], py=y-matrix[7], pz=z-matrix[11];
+            float a=matrix[0], b=matrix[1], c=matrix[2];
+            float d=matrix[4], e=matrix[5], f=matrix[6];
+            float g=matrix[8], h=matrix[9], i=matrix[10];
+            float c00=e*i-f*h, c01=c*h-b*i, c02=b*f-c*e;
+            float c10=f*g-d*i, c11=a*i-c*g, c12=c*d-a*f;
+            float c20=d*h-e*g, c21=b*g-a*h, c22=a*e-b*d;
+            float determinant=a*c00+b*c10+c*c20;
+            if (!Float.isFinite(determinant) || Math.abs(determinant)<1.0e-8f)
+                throw new IllegalStateException("M10 world transform is not invertible");
+            return new Point((c00*px+c01*py+c02*pz)/determinant,
+                    (c10*px+c11*py+c12*pz)/determinant,
+                    (c20*px+c21*py+c22*pz)/determinant);
+        }
     }
 
     public static World resolve(HtcM10SceneAssetLoader.Scene scene,
