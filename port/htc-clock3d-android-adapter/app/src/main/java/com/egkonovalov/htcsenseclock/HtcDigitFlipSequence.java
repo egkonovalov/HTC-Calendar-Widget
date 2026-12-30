@@ -23,6 +23,9 @@ public final class HtcDigitFlipSequence {
             oldLayout=HtcDigitLayoutState.forNumber(from,max);
             newLayout=HtcDigitLayoutState.forNumber(to,max);
         }
+
+        /** Four original flip slots, ready for the M10 layer binder. */
+        public HtcDigitSlotState slotState() { return HtcDigitSlotState.from(this); }
     }
 
     private final int maxNumber;
