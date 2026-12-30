@@ -94,6 +94,49 @@ def decode_marked_vector(raw: bytes, components: int):
     values = list(struct.unpack_from("<" + "f" * components, raw, 4))
     return values if all(math.isfinite(x) for x in values) else None
 
+def decode_vector_track(raw: bytes):
+    """Decode observed animated Position/Scale payloads.
+
+    Layout validated in both clock scene variants:
+      48-byte typed header;
+      zero or more 20-byte samples: uint32 frame, uint32 mode, float32 x/y/z;
+      16-byte terminal sample: uint32 frame, uint32 mode, float32 x/y.
+    Mode codes are preserved as integers; their semantics are not yet known.
+    """
+    signature = [
+        (0, "e9a3153e"), (4, "42000000"), (8, "e7308d7c"),
+        (12, "e7299450"), (16, "42000000"), (20, "1e23a82d"),
+        (24, "00000000"), (28, "42000000"), (32, "c0618c7c"),
+        (44, "3a671963"),
+    ]
+    if len(raw) < 64:
+        return None
+    if any(raw[offset:offset + 4] != bytes.fromhex(value) for offset, value in signature):
+        return None
+    body_size = len(raw) - 48
+    if body_size < 16 or (body_size - 16) % 20:
+        return None
+    sample_count = (body_size - 16) // 20
+    samples = []
+    for index in range(sample_count):
+        offset = 48 + index * 20
+        frame, mode = struct.unpack_from("<II", raw, offset)
+        values = struct.unpack_from("<fff", raw, offset + 8)
+        if not all(math.isfinite(value) for value in values):
+            return None
+        samples.append({"frame": frame, "mode_code": mode, "value_xyz": list(values)})
+    terminal_offset = 48 + sample_count * 20
+    terminal_frame, terminal_mode = struct.unpack_from("<II", raw, terminal_offset)
+    terminal_xy = struct.unpack_from("<ff", raw, terminal_offset + 8)
+    if not all(math.isfinite(value) for value in terminal_xy):
+        return None
+    return {
+        "header_hex": raw[:48].hex(),
+        "samples": samples,
+        "terminal": {"frame": terminal_frame, "mode_code": terminal_mode,
+                     "value_xy": list(terminal_xy)},
+    }
+
 def decode_markers(raw: bytes):
     if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
@@ -143,12 +186,22 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_markers(raw)
                 if decoded is not None:
                     entry["decoded"] = decoded
-            if name in ("Position", "Scale", "PivotPosition", "Size"):
+            if name in ("Position", "Scale"):
+                decoded = decode_marked_vector(raw, 2)
+                if decoded is not None:
+                    entry["decoded"] = decoded
+                else:
+                    track = decode_vector_track(raw)
+                    if track is not None:
+                        entry["decoded_track"] = track
+                    elif len(raw) > 12:
+                        entry["encoding"] = "unclassified complex payload; raw retained"
+            elif name in ("PivotPosition", "Size"):
                 decoded = decode_marked_vector(raw, 2)
                 if decoded is not None:
                     entry["decoded"] = decoded
                 elif len(raw) > 12:
-                    entry["encoding"] = "complex/animated payload; raw retained"
+                    entry["encoding"] = "complex payload; raw retained"
             elif name in ("Rotation", "PivotRotation"):
                 decoded = decode_marked_vector(raw, 3)
                 if decoded is not None:
@@ -197,7 +250,16 @@ def render_report(results: list[dict[str, Any]]) -> str:
                   "| Контрол | Свойство | Значение / статус |", "|---|---|---|"]
         for c in item["controls"]:
             for name, entry in c["scene_properties"].items():
-                if "decoded" in entry or "encoding" in entry:
+                if "decoded_track" in entry:
+                    track = entry["decoded_track"]
+                    summary = "samples=%d, first=%s, last=%s, terminal=%s" % (
+                        len(track["samples"]),
+                        track["samples"][0] if track["samples"] else "none",
+                        track["samples"][-1] if track["samples"] else "none",
+                        track["terminal"],
+                    )
+                    lines.append("| %s | %s | %s |" % (c["control_name"] or c["offset"], name, summary))
+                elif "decoded" in entry or "encoding" in entry:
                     value = entry.get("decoded", entry.get("encoding"))
                     lines.append("| %s | %s | %s |" % (c["control_name"] or c["offset"], name, value))
     return "\n".join(lines) + "\n"
