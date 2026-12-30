@@ -53,9 +53,9 @@ public final class NewDesireWeatherProvider {
         if(now-p.getLong(KEY_ATTEMPT,0L)<15L*60L*1000L) return;
         p.edit().putLong(KEY_ATTEMPT,now).apply();
         EXECUTOR.execute(() -> {
-            WeatherSnapshot snapshot;
+            final WeatherSnapshot snapshot;
             try { snapshot=load(app); }
-            catch(Exception failure) { snapshot=cached(app); }
+            catch(Exception failure) { return; }
             if(callback!=null) callback.onWeather(snapshot);
         });
     }
