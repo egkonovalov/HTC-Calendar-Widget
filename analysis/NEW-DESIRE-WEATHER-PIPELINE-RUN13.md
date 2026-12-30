@@ -39,6 +39,11 @@ The original HTC `WeatherView` code confirms the scene naming contract:
 
 Therefore the New Desire WMO-to-AccuWeather ID mapping must resolve to **`Port/s_XX.m10`**, not `weather_m_XX.m10`. The Android adapter's `WmoToHtcWeatherScene` now returns the correct `s_XX.m10` basename, timeline name, and entry marker.
 
+
+### Version boundary
+
+The `s_XX.m10` condition scenes recovered from the older MiCode `HtcClock3DWidget.apk` are **M10 v2**. The four parent/layout scenes from `Widgets+HTC.zip` (`clock_weather_half/small`, `weather_scene`, `weather_full`) are **M10 v14**. The name/marker contract is confirmed in the old HTC Java code, but cross-version loading of v2 condition scenes inside the v14 `FxSceneContainer` has not yet been demonstrated. Keep the two asset sets separate in the adapter and verify compatibility before combining them.
+
 ## Important limitations
 
 This is New Desire's weather provider implementation, not the original HTC Sense widget runtime. It can inform a future provider/data adapter, but does not implement HTC Rosie lifecycle, HTC Fusion FX, M10 scene loading, flip-clock timelines, hitboxes, or HTC weather animations.
