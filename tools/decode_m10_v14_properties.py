@@ -233,23 +233,40 @@ def decode_rotation_track(raw: bytes):
     }
 
 def decode_markers(raw: bytes):
+    """Decode marker arrays, preserving a truncated final UTF-16LE name.
+
+    Some source scenes declare a final marker name longer than the remaining
+    payload. Earlier complete markers remain valid; the last name is decoded
+    from available whole UTF-16 code units and marked truncated. A truncated
+    non-final marker is not resynchronized because its next boundary is unknown.
+    """
     if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
     count = struct.unpack_from("<I", raw, 4)[0]
     if count > 256:
         return None
     pos, markers = 8, []
-    for _ in range(count):
+    for index in range(count):
         if pos + 12 > len(raw):
             return None
         frame, marker_type, char_count = struct.unpack_from("<III", raw, pos)
         pos += 12
-        byte_count = char_count * 2
-        if char_count > 2048 or pos + byte_count > len(raw):
+        if char_count > 2048:
             return None
-        name = raw[pos:pos + byte_count].decode("utf-16le", errors="replace")
-        pos += byte_count
-        markers.append({"frame": frame, "type": marker_type, "name": name})
+        byte_count = char_count * 2
+        available = min(byte_count, len(raw) - pos)
+        available &= ~1
+        name = raw[pos:pos + available].decode("utf-16le", errors="replace")
+        pos += available
+        item = {"frame": frame, "type": marker_type, "name": name}
+        if available < byte_count:
+            item["declared_chars"] = char_count
+            item["truncated"] = True
+            markers.append(item)
+            if index != count - 1 or pos != len(raw):
+                return None
+            return markers
+        markers.append(item)
     return markers if pos == len(raw) else None
 
 def inspect_scene(path: Path) -> dict[str, Any]:
