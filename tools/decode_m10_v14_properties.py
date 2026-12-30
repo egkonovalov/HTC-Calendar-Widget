@@ -11,6 +11,7 @@ except ImportError:
 
 PROPERTY_BAG_TAG = 0x7481DD6C
 STRING_MARKER = 0x0E4A4722
+VERTEX_QUAD_MARKER = 0x44B49A9E
 NATIVE_TYPE_NAMES = {
     "9bced7f9-c2a9-45ea-a279-26e419262303": "FxTextLabel",
     "1e7e16dc-e2f9-4187-a95c-cb51866c53d4": "FxButton",
@@ -89,6 +90,26 @@ def decode_property_bag(payload: bytes) -> dict[str, Any] | None:
         "native_class": NATIVE_TYPE_NAMES.get(class_guid, "unmapped"),
         "class_guid": class_guid or None,
     }
+
+def decode_quad_vertices(raw: bytes):
+    """Decode the observed 48-byte v14 quad layout.
+
+    The payload begins with a constant 32-bit marker, then 11 float32 values:
+    three XYZ vertices followed by the final XY vertex. Across all four
+    original target scenes the final Z coordinate is consistently zero.
+    """
+    if len(raw) != 48 or struct.unpack_from("<I", raw)[0] != VERTEX_QUAD_MARKER:
+        return None
+    values = struct.unpack_from("<11f", raw, 4)
+    if not all(math.isfinite(value) for value in values):
+        return None
+    return [
+        [values[0], values[1], values[2]],
+        [values[3], values[4], values[5]],
+        [values[6], values[7], values[8]],
+        [values[9], values[10], 0.0],
+    ]
+
 
 def decode_marked_vector(raw: bytes, components: int):
     if len(raw) != 4 + components * 4 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
@@ -297,6 +318,12 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_markers(raw)
                 if decoded is not None:
                     entry["decoded"] = decoded
+            if name == "Vertices":
+                decoded = decode_quad_vertices(raw)
+                if decoded is not None:
+                    entry["decoded"] = decoded
+                elif len(raw) > 12:
+                    entry["encoding"] = "unclassified vertex payload; raw retained"
             if name == "Opacity":
                 track = decode_scalar_track(raw)
                 if track is not None:
