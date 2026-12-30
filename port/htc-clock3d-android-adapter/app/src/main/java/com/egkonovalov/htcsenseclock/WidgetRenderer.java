@@ -73,6 +73,16 @@ final class WidgetRenderer {
     }
 
     /** Called by the process-lifetime TIME_TICK receiver; only changed digits animate. */
+    static synchronized void remove(int widgetId) {
+        AnimationSession session=SESSIONS.remove(widgetId);
+        if(session!=null) session.controller.stop();
+    }
+
+    static synchronized void removeAll() {
+        for(AnimationSession session:SESSIONS.values()) session.controller.stop();
+        SESSIONS.clear();
+    }
+
     static synchronized void onTimeTick(Context context) {
         int hour=java.time.LocalTime.now().getHour();
         int minute=java.time.LocalTime.now().getMinute();
