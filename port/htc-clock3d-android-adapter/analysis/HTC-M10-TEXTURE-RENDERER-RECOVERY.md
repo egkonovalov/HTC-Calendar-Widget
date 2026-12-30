@@ -20,6 +20,14 @@ The CI extractor searches the original clock widget APK, original weather widget
 
 44 image references remain unresolved. In particular, the clock-weather panel variants, AM/PM images, and location-indicator images were not found by exact-name or HTC `.pn`/nine-patch lookup in those APKs. They are not substituted with visually similar assets.
 
+## Depth metadata recovery (raw values preserved)
+
+A second audit of the decoded clock scene found that the original M10 property vocabulary includes `DepthTest`, `DepthSort`, and `DepthSortLevel`. These fields occur on the clock flip roots, tile-flip timelines, digit layer timelines, and their child timelines. The current decoder recognizes their names but does not yet decode their payload semantics: the child payloads are type-marker bytes (commonly `0x22` or the marked scalar prefix), not the actual setting.
+
+The scalar/enum candidate is stored in the property wrapper word. The Android runtime exporter previously discarded that word for ordinary scene properties, retaining it only for a small playback-property subset. The exporter now preserves `wrapper_word` alongside each decoded or raw scene property without assigning a type or interpreting the value. A regression test covers all three depth properties and verifies the original raw child payload is retained.
+
+This is evidence that depth handling is explicitly represented in the M10 scene, but it is not yet proof of the meaning of any particular wrapper value or of the native sort direction. The Canvas renderer still uses recovered `Layer` plus source order; depth testing/sorting must remain unimplemented until wrapper semantics are corroborated.
+
 ## Projection and texture-coordinate audit
 
 The packaged v14 runtime scene was re-audited after the hierarchy export fix. In clock_weather_half.m10, the 250-control scene contains 160 digit-surface controls and 180 controls with a decoded four-corner Vertices property. Each digit quad stores four XYZ positions; no explicit UV/texture-coordinate, camera, FOV, or projection property name occurs in the decoded scene properties. The ten original digit images are independent bitmap assets rather than a single digit atlas.
