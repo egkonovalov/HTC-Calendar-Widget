@@ -377,11 +377,11 @@ def inspect(item: dict) -> list[str]:
             # generic symbol window. Decode the complete function and its
             # mask-vertex accessor explicitly for exact list/keyframe recovery.
             native_trace_disassembly.extend([
-                "### Sprite::ClipToMask full body (0x61fa0)\\n"
+                "### Sprite::ClipToMask full body (0x61fa0)\n"
                 + disassemble(lib, 0x61fa0, 0x430).strip(),
-                "### Mask::GetMaskVertices (0x54f54)\\n"
+                "### Mask::GetMaskVertices (0x54f54)\n"
                 + disassemble(lib, 0x54f54, 0x30).strip(),
-                "### Sprite::ClipToMasks (0x62470)\\n"
+                "### Sprite::ClipToMasks (0x62470)\n"
                 + disassemble(lib, 0x62470, 0x50).strip(),
             ])
             # FontLibrary::FindFont is exported but absent from the earlier target report.
@@ -418,11 +418,11 @@ def inspect(item: dict) -> list[str]:
                 if any(needle in line for needle in needles):
                     start = max(0, index - 4)
                     end = min(len(lines), index + 5)
-                    camera_callsite_disassembly.append("\\n".join(lines[start:end]))
+                    camera_callsite_disassembly.append("\n".join(lines[start:end]))
                 if any(needle in line for needle in timeline_needles):
                     start = max(0, index - 5)
                     end = min(len(lines), index + 6)
-                    timeline_camera_callsite_disassembly.append("\\n".join(lines[start:end]))
+                    timeline_camera_callsite_disassembly.append("\n".join(lines[start:end]))
 
             # Timeline::GetRenderCamera resolves camera references stored on a
             # Timeline and its ancestors. Trace every instruction touching the
@@ -442,7 +442,7 @@ def inspect(item: dict) -> list[str]:
                     while start > 0 and not re.match(r"^[0-9a-f]+ <.*>:$", lines[start-1].strip()):
                         start -= 1
                     end = min(len(lines), index + 2)
-                    camera_slot_accesses.append("\\n".join(lines[start:end]))
+                    camera_slot_accesses.append("\n".join(lines[start:end]))
 
             # Include all symbol-table visibility classes for Timeline camera
             # methods. Hidden/local symbols are omitted by the old GLOBAL-only
@@ -470,7 +470,7 @@ def inspect(item: dict) -> list[str]:
                 if not size or size > 0x4000:
                     continue
                 timeline_camera_symbols.append(
-                    f"### {demangled} (0x{address:x}, {size} bytes)\\n"
+                    f"### {demangled} (0x{address:x}, {size} bytes)\n"
                     + disassemble(lib, address, size).strip()
                 )
             helper = disassemble(lib, 0x416e0, 0x80)
@@ -564,8 +564,8 @@ def inspect(item: dict) -> list[str]:
                         start = max(0, index - 5)
                         end = min(len(lines), index + 3)
                         camera_factory_callers.append(
-                            f"### {description} called by {current_function}\\n"
-                            + "\\n".join(lines[start:end])
+                            f"### {description} called by {current_function}\n"
+                            + "\n".join(lines[start:end])
                         )
         if item["name"] == "liblz.so":
             for symbol in [
@@ -650,13 +650,13 @@ def inspect(item: dict) -> list[str]:
         timeline_parent_lookup,
         "",
         "### Direct callers of Camera factory and GetRenderCamera",
-        "\\n\\n".join(camera_factory_callers),
+        "\\n\n".join(camera_factory_callers),
         "",
         "### Static data references to Camera factory thunk",
-        "\\n".join(camera_factory_pointer_refs),
+        "\n".join(camera_factory_pointer_refs),
         "",
         "### Camera ClassContainer candidate and registration references",
-        "\\n".join(camera_factory_struct_trace),
+        "\n".join(camera_factory_struct_trace),
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
@@ -677,16 +677,16 @@ def inspect(item: dict) -> list[str]:
         "\n\n".join(local_text_method_disassembly),
         "",
         "### Direct camera constructor and projection-setup call sites",
-        "\\n\\n".join(camera_callsite_disassembly),
+        "\\n\n".join(camera_callsite_disassembly),
         "",
         "### Timeline camera methods (all symbol visibility classes)",
-        "\\n\\n".join(timeline_camera_symbols),
+        "\\n\n".join(timeline_camera_symbols),
         "",
         "### Call sites for Timeline camera lookup and update-tree construction",
-        "\\n\\n".join(timeline_camera_callsite_disassembly),
+        "\\n\n".join(timeline_camera_callsite_disassembly),
         "",
         "### Native memory accesses to Timeline camera reference slots (+0x338/+0x33c)",
-        "\\n\\n".join(camera_slot_accesses),
+        "\\n\n".join(camera_slot_accesses),
         "",
         "### Compression-related symbols",
         "\n".join(compression_symbols[:1000]),
