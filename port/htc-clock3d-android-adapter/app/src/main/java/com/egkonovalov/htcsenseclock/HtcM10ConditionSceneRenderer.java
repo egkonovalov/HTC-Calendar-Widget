@@ -90,7 +90,7 @@ public final class HtcM10ConditionSceneRenderer {
             canvas.concat(matrix);
             canvas.clipRect(0,0,SCENE_SIZE,SCENE_SIZE);
             int layer=world.opacity<0.999f
-                    ?canvas.saveLayerAlpha(0,0,canvas.getWidth(),canvas.getHeight(),
+                    ?canvas.saveLayerAlpha(0,0,SCENE_SIZE,SCENE_SIZE,
                             Math.round(world.opacity*255f))
                     :canvas.save();
             try {
