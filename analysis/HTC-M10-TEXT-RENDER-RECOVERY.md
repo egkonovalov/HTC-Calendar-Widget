@@ -94,13 +94,14 @@ have not yet been decoded. No alignment behavior is inferred from those raw
 values yet. JVM tests cover layer ordering (including the clock scene's
 500/601 text layers) and hiding labels through visibility overrides.
 
-The native `Text::GetPositionAdjustment` path confirms three vertical
-alignment modes. The adapter now reads the serialized `VertAlignment`
-wrapper value and offsets the text baseline using Android font metrics:
-0 = top, 1 = center, 2 = bottom. This restores the anchor behavior for
-single-line labels; the native path also accounts for first-line font metrics,
-label-height mode, and line layout, so exact multiline baseline parity remains
-open.
+The native `Text::GetPositionAdjustment` path confirms that vertical
+positioning is derived from cached vertical-alignment state, the first-line
+font metric, the layout height, and the `Ellipsis`/label-height modes. The
+adapter now reads the serialized `VertAlignment` wrapper value and applies a
+coarse top/center/bottom baseline offset (0/1/2) using Android font metrics.
+This is a useful single-line approximation, not an exact port of the native
+formula; Ellipsis, LabelHeightMode, and multiline layout still need to be
+ported together.
 
 ## Next steps
 
