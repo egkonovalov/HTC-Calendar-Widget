@@ -45,6 +45,9 @@ public final class NewDesireWeatherProvider {
     public static void refreshIfStale(Context context, Callback callback) {
         Context app=context.getApplicationContext();
         SharedPreferences p=app.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+        if(app.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED
+                &&app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+            return;
         long now=System.currentTimeMillis();
         if(now-p.getLong(KEY_UPDATED,0L)<30L*60L*1000L) return;
         EXECUTOR.execute(() -> {
