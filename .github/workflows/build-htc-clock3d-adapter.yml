@@ -33,6 +33,8 @@ jobs:
           curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
           mkdir -p app/src/main/assets/htc-original
           unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/htc-original
+      - name: Test recovered HTC playback scripts
+        run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
