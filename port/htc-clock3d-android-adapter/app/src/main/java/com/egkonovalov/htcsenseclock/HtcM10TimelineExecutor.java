@@ -211,6 +211,8 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
                 if(candidate.name.startsWith("Clock_weather_type")
                         &&decodeOffset(candidate.offset)>start)
                     end=Math.min(end,decodeOffset(candidate.offset));
+        } else {
+            return false;
         }
         return target>=start&&target<end;
     }
