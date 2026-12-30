@@ -82,6 +82,12 @@ TARGETS = [
     "_ZN6fusion6mode106Sprite24RegisterSpritePropertiesEv",
     "_ZN6fusion6mode106Sprite10ClipToMaskEPKNS0_4MaskE",
     "_ZN6fusion6mode106Sprite11ClipToMasksEv",
+    "_ZN6fusion6mode104Text18RegisterPropertiesEv",
+    "_ZN6fusion6mode104Text12InternalLoadERNS0_12DeserializerE",
+    "_ZN6fusion6mode104Text10SetTextERKNS_6StringINS_12UTF16EncodingEEE",
+    "_ZN6fusion6mode104Text11GetTextSizeEv",
+    "_ZN6fusion6mode104Text13GetTextBoundsEv",
+    "_ZN6fusion6mode104Font18RegisterPropertiesEv",
     "_ZN6fusion6mode1011Interpolate11GetFunctionENS1_8FunctionE",
     "_ZN6fusion6mode1011Interpolate5TweenENS_9RealFloatES2_S2_S2_NS1_8FunctionE",
     "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
@@ -304,7 +310,7 @@ def inspect(item: dict) -> list[str]:
                     "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
                     "PostRender", "OverrideDraw", "InternalUpdate",
                     "BlendMode", "Material", "Texture::Initialize",
-                    "Texture::CreateTexture", "GenerateNormals",
+                    "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::",
                     "RegisterSpriteProperties", "ClipToMask", "ClipToMasks"
                 ))
                 if relevant_class and relevant_method:
