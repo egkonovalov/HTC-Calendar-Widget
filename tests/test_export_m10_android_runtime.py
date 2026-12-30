@@ -39,6 +39,20 @@ class RuntimeSceneExportTests(unittest.TestCase):
         self.assertEqual(result["controls"][0]["playback"]["PlaybackMode"]["wrapper_word"], 0x3f800000)
 
 
+    def test_preserves_raw_wrapper_words_for_unclassified_depth_properties(self):
+        scene = {"file": "clock_weather_half.m10", "controls": [{
+            "offset": "0x474c", "control_name": "til", "scene_properties": {
+                "DepthTest": {"wrapper_tag": "0x00000001", "payload_hex": "22474a0e"},
+                "DepthSort": {"wrapper_tag": "0x00000000", "payload_hex": "22"},
+                "DepthSortLevel": {"wrapper_tag": "0x00000003", "payload_hex": "22474a0e"},
+            }
+        }]}
+        props = export_scene(scene)["controls"][0]["scene"]
+        self.assertEqual(props["DepthTest"]["wrapper_word"], 1)
+        self.assertEqual(props["DepthSort"]["wrapper_word"], 0)
+        self.assertEqual(props["DepthSortLevel"]["wrapper_word"], 3)
+        self.assertEqual(props["DepthSort"]["raw_hex"], "22")
+
     def test_exports_parent_child_control_links(self):
         scene = {"file": "scene.m10", "controls": [
             {"offset": "0x10", "control_name": "root", "scene_properties": {}},
