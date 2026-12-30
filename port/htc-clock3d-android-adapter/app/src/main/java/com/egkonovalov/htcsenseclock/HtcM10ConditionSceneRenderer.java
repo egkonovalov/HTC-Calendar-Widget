@@ -4,7 +4,6 @@ import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
-import android.graphics.Paint;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -89,10 +88,16 @@ public final class HtcM10ConditionSceneRenderer {
         int save=canvas.save();
         try {
             canvas.concat(matrix);
-            HtcM10CanvasRenderer.Style childStyle=new HtcM10CanvasRenderer.Style(
-                    1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
-            HtcM10TextureRenderer.draw(canvas,textures,conditionScene,childStyle,
-                    conditionFrames==null?Collections.emptyMap():conditionFrames,null);
+            int layer=world.opacity<0.999f
+                    ?canvas.saveLayerAlpha(0,0,canvas.getWidth(),canvas.getHeight(),
+                            Math.round(world.opacity*255f))
+                    :canvas.save();
+            try {
+                HtcM10CanvasRenderer.Style childStyle=new HtcM10CanvasRenderer.Style(
+                        1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
+                HtcM10TextureRenderer.draw(canvas,textures,conditionScene,childStyle,
+                        conditionFrames==null?Collections.emptyMap():conditionFrames,null);
+            } finally { canvas.restoreToCount(layer); }
         } finally { canvas.restoreToCount(save); }
     }
 }
