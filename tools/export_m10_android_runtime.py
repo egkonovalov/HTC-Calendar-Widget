@@ -92,6 +92,11 @@ def export_scene(scene, tree_scene=None):
                 }
             elif "decoded" in entry:
                 props[name] = {"value": entry["decoded"]}
+            elif "decoded_vectors" in entry:
+                props[name] = {
+                    "raw_hex": entry.get("payload_hex", ""),
+                    "decoded_vectors": entry["decoded_vectors"],
+                }
             elif "payload_hex" in entry:
                 props[name] = {"raw_hex": entry["payload_hex"]}
             if name in props and entry.get("wrapper_tag") is not None:
