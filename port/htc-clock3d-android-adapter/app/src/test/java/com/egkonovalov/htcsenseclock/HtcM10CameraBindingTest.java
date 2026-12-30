@@ -7,6 +7,11 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class HtcM10CameraBindingTest {
+    @Test public void resolverUsesRecoveredNativePropertyIds() {
+        assertEquals(HtcM10ClassId.CAMERA, HtcM10CameraBinding.CAMERA_PROPERTY_ID);
+        assertEquals(HtcM10ClassId.TIMELINE, HtcM10CameraBinding.TIMELINE_PROPERTY_ID);
+    }
+
     private static final class CameraRef implements HtcM10CameraBinding.Camera {
         final String name;
         CameraRef(String name) { this.name = name; }
