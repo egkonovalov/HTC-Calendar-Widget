@@ -13,6 +13,11 @@ import java.util.Map;
  * carries each old/new digit layer's visibility into the final Canvas pass.
  */
 public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackController.Sink {
+    public interface RenderListener { void onFrameAvailable(); }
+    private RenderListener renderListener;
+    public synchronized void setRenderListener(RenderListener listener) { this.renderListener=listener; }
+    private void invalidate() { RenderListener listener=renderListener; if (listener!=null) listener.onFrameAvailable(); }
+
     private final AssetManager assets;
     private final HtcM10SceneAssetLoader.Scene scene;
     private final int widthPx, heightPx;
@@ -43,16 +48,19 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
             HtcDigitFlipSequence.Step step) {
         HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState());
         visibility.putAll(binding.visibilityOverrides());
+        invalidate();
     }
 
     @Override public synchronized void onTimelineFrame(String timeline, float frame,
             Map<String,HtcM10ControlFrame> controls, boolean completed, boolean triggerEvent) {
         if (controls != null) frames.putAll(controls);
+        invalidate();
     }
 
     @Override public synchronized void onDigitComplete(String component, int value) {
         if ("hour".equals(component)) completedHour=value;
         else if ("minute".equals(component)) completedMinute=value;
+        invalidate();
     }
 
     /** Renders the latest sampled original M10 pose, including digit texture frames. */
