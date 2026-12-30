@@ -79,6 +79,9 @@ jobs:
           cp -a decoded-weather-widget/res/. report/legacy-weather-res/
           find decoded-weather-widget/res -type f | sort > report/legacy-weather-res-files.txt
           grep -RinE 'fall_snowflake|raw8_Lens_Flare2|mirage_lightyellow|raindrop_01|fogLow|fogHigh' decoded-weather-widget/res > report/weather-texture-name-hits.txt || true
+          aapt dump resources HtcClock3DWidget.apk > report/clock3d-resource-table.txt
+          aapt dump resources deps/HtcWeather3DWidget.apk > report/weather3d-resource-table.txt
+          grep -inE 'clock_weather_panel|clock_weather_am|clock_weather_pm|clock_weather_panel_l|clock_weather_panel_s|weather_arrow_widget|common_footer_update|weather-P_4x4|weather-L-4x4' report/clock3d-resource-table.txt report/weather3d-resource-table.txt > report/clock-weather-resource-hits.txt || true
           aapt dump resources com.htc.resources.apk > report/htc-system-resource-table.txt
           grep -inE 'fall_snowflake|raw8_Lens_Flare2|mirage_lightyellow|raindrop_01|fogLow|fogHigh|clock_weather_panel|clock_weather_am|weather_arrow_widget|common_footer_update' report/htc-system-resource-table.txt > report/htc-system-texture-name-hits.txt || true
           python3 tools/decode_m10_transform_properties.py report/legacy-weather-scenes \
