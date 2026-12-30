@@ -130,6 +130,18 @@ public final class HtcM10CanvasRenderer {
             Map<String,HtcM10ControlFrame> frameOverrides,
             Map<String,Boolean> visibilityOverrides,
             Map<String,Float> digitFrameOverrides) {
+        return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
+                textByControl,frameOverrides,visibilityOverrides,digitFrameOverrides,null);
+    }
+
+    /** Render the selected legacy HTC M10 v2 condition scene inside the v14 forecast container. */
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frameOverrides,
+            Map<String,Boolean> visibilityOverrides,
+            Map<String,Float> digitFrameOverrides,
+            HtcM10SceneAssetLoader.Scene conditionScene) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
@@ -224,6 +236,13 @@ public final class HtcM10CanvasRenderer {
                 HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames,expandedVisibility);
             } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
                 // Text labels remain available if a particular source texture is absent.
+            }
+            if(conditionScene!=null) {
+                try {
+                    HtcM10ConditionSceneRenderer.drawInto(canvas,assets,scene,conditionScene,fitted,frames);
+                } catch (java.io.IOException | org.json.JSONException conditionUnavailable) {
+                    // Keep the clock and recovered text controls if a condition texture is absent.
+                }
             }
         }
         Bitmap labels=renderTextLabels(scene,widthPx,heightPx,fitted,textByControl,frames);
