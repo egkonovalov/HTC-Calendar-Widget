@@ -17,13 +17,13 @@ public class HtcM10CameraBindingTest {
         HtcM10CameraBinding.Camera camera;
         HtcM10CameraBinding.Camera fallback;
         HtcM10CameraBinding.Camera cameraProperty;
-        boolean viewport;
+        boolean timelineProperty;
 
         @Override public Node parent() { return parent; }
         @Override public HtcM10CameraBinding.Camera cameraReference() { return camera; }
         @Override public HtcM10CameraBinding.Camera fallbackCamera() { return fallback; }
         @Override public HtcM10CameraBinding.Camera cameraProperty() { return cameraProperty; }
-        @Override public boolean hasViewportProperty() { return viewport; }
+        @Override public boolean hasTimelineProperty() { return timelineProperty; }
     }
 
     @Test public void updateTreeSelectsFirstChildWithCameraProperty() {
@@ -50,19 +50,19 @@ public class HtcM10CameraBindingTest {
         assertSame(local, HtcM10CameraBinding.resolveRenderCamera(timeline));
     }
 
-    @Test public void ancestorCameraIsInheritedOnlyThroughViewportNode() {
-        Node viewport = new Node();
-        viewport.viewport = true;
+    @Test public void ancestorCameraIsInheritedOnlyThroughTimelineNode() {
+        Node timelineProperty = new Node();
+        timelineProperty.timelineProperty = true;
         CameraRef inherited = new CameraRef("inherited");
-        viewport.camera = inherited;
+        timelineProperty.camera = inherited;
         Node ordinaryParent = new Node();
-        ordinaryParent.parent = viewport;
+        ordinaryParent.parent = timelineProperty;
         Node timeline = new Node();
         timeline.parent = ordinaryParent;
         assertSame(inherited, HtcM10CameraBinding.resolveRenderCamera(timeline));
     }
 
-    @Test public void ancestorWithoutViewportPropertyIsSkipped() {
+    @Test public void ancestorWithoutTimelinePropertyIsSkipped() {
         Node ancestor = new Node();
         ancestor.camera = new CameraRef("must-not-inherit");
         Node timeline = new Node();
@@ -73,10 +73,10 @@ public class HtcM10CameraBindingTest {
     }
 
     @Test public void localFallbackIsUsedAfterAncestorSearch() {
-        Node viewport = new Node();
-        viewport.viewport = true;
+        Node timelineProperty = new Node();
+        timelineProperty.timelineProperty = true;
         Node timeline = new Node();
-        timeline.parent = viewport;
+        timeline.parent = timelineProperty;
         CameraRef fallback = new CameraRef("fallback");
         timeline.fallback = fallback;
         assertSame(fallback, HtcM10CameraBinding.resolveRenderCamera(timeline));
