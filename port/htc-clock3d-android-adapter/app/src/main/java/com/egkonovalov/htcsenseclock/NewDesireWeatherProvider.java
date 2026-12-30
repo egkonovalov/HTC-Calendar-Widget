@@ -97,7 +97,7 @@ public final class NewDesireWeatherProvider {
             JSONArray lows=daily.optJSONArray("temperature_2m_min");
             String high=highs==null||highs.length()==0?"—":rounded(highs.optDouble(0,Double.NaN));
             String low=lows==null||lows.length()==0?"—":rounded(lows.optDouble(0,Double.NaN));
-            WeatherSnapshot snapshot=new WeatherSnapshot(city,temp,conditionText(wmo),high,low,wmo,icon,night);
+            WeatherSnapshot snapshot=new WeatherSnapshot(city,temp,NewDesireWeatherConditionText.forIcon(icon,Locale.getDefault()),high,low,wmo,icon,night);
             context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
                     .putString(KEY_CITY,snapshot.city).putString(KEY_TEMP,snapshot.temperature)
                     .putString(KEY_CONDITION,snapshot.condition).putString(KEY_HIGH,snapshot.high)
@@ -171,20 +171,5 @@ public final class NewDesireWeatherProvider {
         return Double.isFinite(value)?String.valueOf(Math.round(value))+"°":"—°";
     }
 
-    static String conditionText(int code) {
-        switch(code) {
-            case 0:return "Ясно"; case 1:return "Преимущественно ясно";
-            case 2:return "Переменная облачность"; case 3:return "Облачно";
-            case 45:case 48:return "Туман";
-            case 51:case 53:case 55:return "Морось";
-            case 56:case 57:return "Ледяная морось";
-            case 61:return "Небольшой дождь"; case 63:return "Дождь"; case 65:return "Сильный дождь";
-            case 66:case 67:return "Ледяной дождь";
-            case 71:return "Небольшой снег"; case 73:return "Снег"; case 75:return "Сильный снег";
-            case 77:return "Снежные зёрна";
-            case 80:return "Ливень"; case 81:return "Сильный ливень"; case 82:return "Очень сильный ливень";
-            case 85:case 86:return "Снегопад"; case 95:return "Гроза";
-            case 96:case 99:return "Гроза с градом"; default:return "Облачность";
-        }
-    }
+
 }
