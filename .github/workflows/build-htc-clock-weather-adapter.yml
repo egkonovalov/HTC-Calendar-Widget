@@ -30,7 +30,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Run Android unit tests
-        run: gradle -p port/htc-clock3d-android-adapter testDebugUnitTest
+        run: gradle -p port/htc-clock3d-android-adapter testDebugUnitTest --stacktrace
       - name: Build adapter
         run: gradle -p port/htc-clock3d-android-adapter assembleDebug
       - name: Upload debug APK
