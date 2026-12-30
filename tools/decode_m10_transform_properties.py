@@ -94,7 +94,7 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
 
     The 44-byte typed header is followed either by dense value-only samples
     (frame index is the sample index), or sparse records containing frame,
-    frame-delta and the typed value. All 831 weather-scene tracks audited so far
+    frame-delta and the typed value. All 1,032 raw weather-scene transform tracks audited so far
     match one of these layouts and their sparse frame deltas are internally
     consistent.
     """
