@@ -155,8 +155,11 @@ public final class HtcM10SceneAssetLoader {
             else throw new JSONException("unknown M10 track kind: " + kind);
             return Property.track(track, item.optJSONObject("terminal"), item.optString("header_hex", null));
         }
-        if (item.has("value")) return Property.value(item.get("value"));
-        if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"), item.optJSONArray("decoded_vectors"));
+        long wrapperWord = item.optLong("wrapper_word", 0L);
+        String valueTag = item.optString("value_tag", null);
+        if (item.has("value")) return Property.value(item.get("value"), wrapperWord, valueTag);
+        if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"),
+                item.optJSONArray("decoded_vectors"), wrapperWord, valueTag);
         throw new JSONException("property has no recognized representation");
     }
 
@@ -360,18 +363,29 @@ public final class HtcM10SceneAssetLoader {
         public final Object value;
         public final HtcM10DecodedTrack track;
         public final JSONObject terminalMetadata;
-        public final String headerHex, rawHex;
+        public final String headerHex, rawHex, valueTag;
+        public final long wrapperWord;
         public final float[][] decodedVectors;
         private Property(Object value, HtcM10DecodedTrack track, JSONObject terminal,
-                         String headerHex, String rawHex, float[][] decodedVectors) {
+                         String headerHex, String rawHex, float[][] decodedVectors,
+                         long wrapperWord, String valueTag) {
             this.value = value; this.track = track; this.terminalMetadata = terminal;
             this.headerHex = headerHex; this.rawHex = rawHex;
             this.decodedVectors = decodedVectors;
+            this.wrapperWord = wrapperWord; this.valueTag = valueTag;
         }
-        static Property value(Object value) { return new Property(value, null, null, null, null, null); }
-        static Property raw(String hex) { return new Property(null, null, null, null, hex, null); }
+        static Property value(Object value) { return value(value, 0L, null); }
+        static Property value(Object value, long wrapperWord, String valueTag) {
+            return new Property(value, null, null, null, null, null, wrapperWord, valueTag);
+        }
+        static Property raw(String hex) { return raw(hex, null, 0L, null); }
         static Property raw(String hex, JSONArray vectors) throws JSONException {
-            if (vectors == null) return raw(hex);
+            return raw(hex, vectors, 0L, null);
+        }
+        static Property raw(String hex, JSONArray vectors, long wrapperWord, String valueTag)
+                throws JSONException {
+            if (vectors == null)
+                return new Property(null, null, null, null, hex, null, wrapperWord, valueTag);
             float[][] decoded = new float[vectors.length()][3];
             for (int i = 0; i < vectors.length(); i++) {
                 JSONArray vector = vectors.optJSONArray(i);
@@ -382,11 +396,13 @@ public final class HtcM10SceneAssetLoader {
             }
             if (decoded.length == 0)
                 throw new JSONException("mask vector list must not be empty");
-            return new Property(null, null, null, null, hex, decoded);
+            return new Property(null, null, null, null, hex, decoded, wrapperWord, valueTag);
         }
         static Property track(HtcM10DecodedTrack track, JSONObject terminal, String header) {
-            return new Property(null, track, terminal, header, null, null);
+            return new Property(null, track, terminal, header, null, null, 0L, null);
         }
+        public float wrapperFloat() { return Float.intBitsToFloat((int) wrapperWord); }
+        public int wrapperInt() { return (int) wrapperWord; }
         public float[][] decodedVector3List() {
             if (decodedVectors == null) return null;
             float[][] copy = new float[decodedVectors.length][3];
