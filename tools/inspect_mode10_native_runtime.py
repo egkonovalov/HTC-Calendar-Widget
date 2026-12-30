@@ -300,6 +300,7 @@ def inspect(item: dict) -> list[str]:
         font_library_disassembly = ""
         local_text_method_disassembly = []
         text_symbol_inventory = []
+        text_field_accesses = []
         local_symbols = ""
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
@@ -380,6 +381,31 @@ def inspect(item: dict) -> list[str]:
             full_disassembly = run(
                 ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb"], str(lib)
             )
+            # Recover native text-layout consumers by scanning every instruction
+            # that accesses the Text property block registered below.
+            text_field_offsets = {
+                0x2a8: "Size", 0x2d8: "HorzAlignment", 0x2e0: "VertAlignment",
+                0x310: "FontID", 0x338: "FadingDirection", 0x368: "LineHeight",
+                0x370: "Ellipsis", 0x378: "FadingEdgeStrength", 0x380: "Multiline",
+                0x388: "Shadow", 0x390: "ShadowDirection", 0x398: "ShadowDistance",
+                0x3a0: "ShadowColor", 0x3a8: "ShadowOpacity", 0x3d0: "StyleID",
+                0x3f4: "LabelHeightMode", 0x424: "MaxLineCount", 0x428: "LineHeightMode",
+            }
+            current_function = "[unlabelled native code]"
+            for line in full_disassembly.splitlines():
+                function_match = re.match(r"^\\s*[0-9a-f]+ <(.+)>:$", line)
+                if function_match:
+                    current_function = function_match.group(1)
+                for offset, property_name in text_field_offsets.items():
+                    hex_offset = f"0x{offset:x}"
+                    decimal_offset = str(offset)
+                    if hex_offset in line or re.search(
+                            rf"#\\s*{decimal_offset}(?:\\D|$)", line):
+                        text_field_accesses.append(
+                            f"{property_name} @ {hex_offset} | {current_function} | {line.strip()}"
+                        )
+                        break
+            text_field_accesses = list(dict.fromkeys(text_field_accesses))[:500]
             # Render(Node*) may be local/hidden; inspect its verified call target directly.
             render_node_disassembly = disassemble(lib, 0x5073c, 0x300)
             # Sprite::RegisterSpriteProperties is local in this build.
@@ -842,6 +868,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Local Text and Font symbol inventory",
         "\n".join(text_symbol_inventory),
+        "",
+        "### Native Text field access scan",
+        "\\n".join(text_field_accesses),
         "",
         "### Local Text layout and render method traces",
         "\n\n".join(local_text_method_disassembly),
