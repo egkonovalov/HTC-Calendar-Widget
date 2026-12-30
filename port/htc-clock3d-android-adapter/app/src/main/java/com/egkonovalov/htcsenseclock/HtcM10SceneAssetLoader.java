@@ -37,6 +37,12 @@ public final class HtcM10SceneAssetLoader {
         return loadFromDirectory(assets,"htc_m10_v2",sceneFile);
     }
 
+    /** Load a same-release HTC M10 v14 weather condition scene. */
+    public static Scene loadWeatherConditionScene(AssetManager assets,String sceneFile)
+            throws IOException,JSONException {
+        return loadFromDirectory(assets,"htc_m10_weather",sceneFile);
+    }
+
     private static Scene loadFromDirectory(AssetManager assets,String directory,String sceneFile)
             throws IOException,JSONException {
         if (sceneFile == null || !sceneFile.matches("[A-Za-z0-9_.-]+\\.m10")
