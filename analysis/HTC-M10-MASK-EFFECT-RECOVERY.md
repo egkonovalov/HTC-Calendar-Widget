@@ -1,0 +1,97 @@
+# HTC M10 native mask and effect recovery
+
+Date: 2026-12-30  
+Branch: `port/new-desire-clock-weather`
+
+## Native mask ownership and use
+
+The pinned `libmode10.so` confirms that a Mask is not one of the ordinary
+registered mode10 node classes. `TransformNode::InternalLoad()` explicitly
+allocates a `Mask` object for each child record, calls its native loader, and
+adds the result to the TransformNode mask list. The constructor/load path is
+visible at `0x7896c–0x7899e`; `TransformNode::AddMask()` is at `0x7833c`.
+
+The mask property registration table contains exactly these properties:
+
+- `Opacity`
+- `Mode`
+- `Type`
+- `Keyframes`
+- `MaskVertices`
+- `MaskNormals`
+- `MaskPlanes`
+
+The mask's animated keyframe selector is native, not guessed. Its
+`InternalUpdate()` binary-searches the sorted keyframe array and writes the
+active index at object offset `+0x8c`. `GetMaskVertices()` then returns a
+pointer into the native vertex storage using that active index. The native
+`PointInMask()` tests a point against the mask's polygon planes. The
+`TransformNode::MaskSelectDetect()` path transforms the hit point into
+transform-local space, invokes mask selection, and recurses through parent
+TransformNodes.
+
+This establishes the mask's role in the interaction/hit-selection path. It is
+not evidence of a stencil-texture visual mask. `GraphicsDevice::Render(Node*)`
+checks `TransformNode::HasMask()` when deciding whether a queued depth-sort
+batch must be flushed; that branch is a render-order constraint, not proof
+that the mask polygon is rasterized as a visible overlay.
+
+## Original target-scene inventory
+
+The packaged New Desire scenes were inspected from the successful adapter
+artifact:
+
+| Scene | Mask records | Effect-property records |
+|---|---:|---:|
+| `clock_weather_half.m10` | 1 | 0 |
+| `clock_weather_small.m10` | 0 | 0 |
+| `weather_scene.m10` | 0 | 0 |
+| `weather_full.m10` | 0 | 0 |
+
+The half-size clock scene's mask child is at source offset `0x2098`, parent
+`0x1c80`. It retains all seven native mask properties. The raw geometry
+payloads are currently preserved byte-for-byte by the JSON exporter; their
+internal vector-list header and keyframe-to-vertex layout have not yet been
+proven. They must not be reinterpreted as a polygon by guessing from float
+patterns.
+
+## Effect classes
+
+The native library registers `BlendModeEffect`, `DirectionalBlurEffect`,
+and `GaussianBlurEffect`. Their recovered property names include:
+
+- Directional blur: `Direction`, `Magnitude`
+- Gaussian blur: `BlurAmount`
+- Blend mode: no registered serialized properties in this build (the
+  `RegisterProperties()` entry is a two-byte return stub)
+
+The base `Effect::PreRender()`, `PostRender()`, and draw override methods
+are also stubs in this library build. Effect resources are created through
+`GraphicsDevice::CreateEffectResource()`. None of the four target clock and
+weather scene JSON exports contains an effect instance/property record, so
+these effects are not currently a blocker for reproducing the four original
+scenes. They remain unsupported general Fusion capabilities.
+
+## Adapter changes
+
+- `HtcM10SceneAssetLoader.Control.isMask()` identifies a native mask child
+  only when the complete `Keyframes`, `MaskVertices`, `MaskNormals`, and
+  `MaskPlanes` property signature is present.
+- `hasRawMaskGeometry()` confirms that the three geometry payloads remain
+  available as raw data. It deliberately does not claim that they are decoded.
+- JVM tests cover complete mask signature recognition, partial-signature
+  rejection, and missing raw geometry rejection.
+
+## Remaining work
+
+1. Recover the exact serialized list format for `MaskVertices`,
+   `MaskNormals`, and `MaskPlanes`, including their header/count fields.
+2. Map the native active-keyframe index to the correct vertex-set range.
+3. Port the local-space polygon/plane hit test and connect it to the widget's
+   touch target behavior if the original interaction requires it.
+4. Keep visual mask/stencil support out of scope unless a target scene or
+   native GL backend trace proves that it is actually used for visible
+   rendering.
+
+The renderer's homogeneous six-plane frustum clipping is a separate camera
+primitive and does not substitute for native mask hit testing.
