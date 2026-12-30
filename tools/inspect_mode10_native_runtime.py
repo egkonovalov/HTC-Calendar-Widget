@@ -335,11 +335,14 @@ def inspect(item: dict) -> list[str]:
             timeline_camera_lookup_helper = disassemble(lib, 0x4153c, 0x90)
             try:
                 table_literal = struct.unpack("<I", read_vaddr(data, sections, 0x75cb4, 4))[0]
-                table_base = (table_literal + ((0x75c4e + 4) & ~3)) & 0xffffffff
-                table_words = struct.unpack("<16I", read_vaddr(data, sections, table_base, 64))
+                # Thumb ADD Rd, PC uses the current instruction address + 4;
+                # unlike an LDR literal, this base is not word-aligned.
+                table_base = (table_literal + (0x75c4e + 4)) & 0xffffffff
+                table_bytes = read_vaddr(data, sections, table_base, 192)
+                names = [part.decode("ascii", "replace") for part in table_bytes.split(b"\\0") if part]
                 timeline_camera_lookup_table = (
                     f"literal=0x{table_literal:08x}; base=0x{table_base:08x}\\n"
-                    + "\\n".join(f"[{i}] 0x{value:08x}" for i, value in enumerate(table_words))
+                    + "\\n".join(f"[{i}] {value}" for i, value in enumerate(names))
                 )
             except (RuntimeError, struct.error):
                 timeline_camera_lookup_table = "[table address could not be resolved]"
