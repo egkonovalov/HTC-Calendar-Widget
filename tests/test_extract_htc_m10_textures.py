@@ -19,7 +19,7 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
                 "clock_weather_panel.png\0common_digit_0.png\0".encode("utf-16le")
             )
             with zipfile.ZipFile(clock_apk, "w") as archive:
-                archive.writestr("res/drawable-hdpi/clock_weather_panel.png", b"panel")
+                archive.writestr("res/drawable-nodpi/clock_weather_panel.png", b"panel")
             with zipfile.ZipFile(framework_apk, "w") as archive:
                 archive.writestr("res/drawable-hdpi/common_digit_0.png", b"digit")
 
