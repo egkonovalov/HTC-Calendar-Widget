@@ -65,3 +65,14 @@ This establishes the wrapper-to-clock coordinate frame without inventing a scale
 5. Continue native tracing at Fusion scene creation/render initialization to identify where the default camera is instantiated and how its viewport is tied to the Surface dimensions.
 
 The extraction is source-grounded. The camera projection is still unresolved; this report does not claim the Android renderer has become a full Fusion-equivalent 3D renderer.
+
+
+## Adapter restoration applied
+
+The Android Canvas renderer now prefers the authored root timeline `Dimensions` when fitting the clock scene to its output surface. For the recovered `clock_weather.m10` root timeline this is 530×344, centered at (265,172), exactly matching the Rosie 4×2 Drag viewport. It no longer derives the projection rectangle solely from visible text/texture bounds when a root viewport is present, which could crop or enlarge the clock scene differently from Rosie. The 530×414 SceneContainer extent is deliberately not used to stretch the child.
+
+Implementation commits:
+- `36036204` — fit renderer to authored M10 root viewport.
+- `b9d614f1` — add a unit test asserting the 530×344 root bounds resolve to [0,0,530,344] and do not absorb the SceneContainer's extra 70 units.
+
+The unit test has been added but has not yet been executed by CI in this session. The 3D camera projection and depth behavior remain open; this change restores the source-authored widget viewport geometry, not the missing Fusion perspective camera.
