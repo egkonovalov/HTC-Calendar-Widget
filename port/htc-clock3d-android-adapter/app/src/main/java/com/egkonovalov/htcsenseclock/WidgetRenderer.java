@@ -143,11 +143,23 @@ final class WidgetRenderer {
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
-            conditionRoot=conditionScene==null?null:conditionScene.fileName.replace(".m10","");
+            conditionRoot=conditionScene==null?null:conditionPlaybackRoot(conditionScene);
             conditionTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
                     conditionScene,scheduler,
                     (name,frame,controls,completed,event)->sink.onConditionTimelineFrame(controls),
                     null,33L);
+        }
+        private static String conditionPlaybackRoot(HtcM10SceneAssetLoader.Scene scene) {
+            String sceneName=scene.fileName.replace(".m10","");
+            HtcM10SceneAssetLoader.Control root=scene.timeline(sceneName);
+            if(root==null)return sceneName;
+            int guard=0;
+            while(root.parentOffset!=null&&guard++<scene.controls.size()) {
+                HtcM10SceneAssetLoader.Control parent=scene.controlAtOffset(root.parentOffset);
+                if(parent==null||!parent.isTimeline())break;
+                root=parent;
+            }
+            return root.name;
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
