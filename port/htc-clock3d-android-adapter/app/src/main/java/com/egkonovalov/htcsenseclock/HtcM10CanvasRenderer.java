@@ -142,6 +142,20 @@ public final class HtcM10CanvasRenderer {
             Map<String,Boolean> visibilityOverrides,
             Map<String,Float> digitFrameOverrides,
             HtcM10SceneAssetLoader.Scene conditionScene) {
+        return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
+                textByControl,frameOverrides,visibilityOverrides,digitFrameOverrides,
+                conditionScene,null);
+    }
+
+    /** Render the condition scene with its own sampled v2 animation frames. */
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frameOverrides,
+            Map<String,Boolean> visibilityOverrides,
+            Map<String,Float> digitFrameOverrides,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            Map<String,HtcM10ControlFrame> conditionFrames) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
@@ -239,7 +253,7 @@ public final class HtcM10CanvasRenderer {
             }
             if(conditionScene!=null) {
                 try {
-                    HtcM10ConditionSceneRenderer.drawInto(canvas,assets,scene,conditionScene,fitted,frames);
+                    HtcM10ConditionSceneRenderer.drawInto(canvas,assets,scene,conditionScene,fitted,frames,conditionFrames);
                 } catch (java.io.IOException | org.json.JSONException conditionUnavailable) {
                     // Keep the clock and recovered text controls if a condition texture is absent.
                 }
