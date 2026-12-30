@@ -33,17 +33,6 @@ jobs:
           curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
           mkdir -p app/src/main/assets/htc-original
           unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/htc-original
-      - name: Stage verified New Desire AClock scenes and textures
-        run: |
-          set -euo pipefail
-          curl -fL --retry 3 \
-            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
-            -o /tmp/NewDesireLauncher.apk
-          echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  /tmp/NewDesireLauncher.apk" | sha256sum -c -
-          mkdir -p /tmp/new-desire-assets app/src/main/assets
-          unzip -oq /tmp/NewDesireLauncher.apk 'assets/aclock/*' -d /tmp/new-desire-assets
-          test -s /tmp/new-desire-assets/assets/aclock/clock_08.json
-          cp -a /tmp/new-desire-assets/assets/aclock app/src/main/assets/
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
