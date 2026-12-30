@@ -28,7 +28,7 @@ import java.util.TimeZone;
  * The first implementation reproduces the recovered ordered bitmap-layer rules.
  */
 public final class AClockRenderer {
-    private static final float REFERENCE_WIDTH = 425.0f;
+    private static final float REFERENCE_WIDTH = 426.0f;
     private static final Map<String, Scene> SCENES = new HashMap<>();
     private static final Map<String, Bitmap> BITMAPS = new HashMap<>();
     private static final Paint BITMAP_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -75,7 +75,7 @@ public final class AClockRenderer {
             JSONObject item = sourceLayers.getJSONObject(i);
             String texture = item.getString("tex");
             String filename = item.optString("layer", texture + ".png");
-            if (filename.contains("/") || filename.contains("\\\\")) {
+            if (filename.contains("/") || filename.contains("\\")) {
                 throw new IllegalArgumentException("Unsafe AClock texture path");
             }
             layers.add(new Layer(
