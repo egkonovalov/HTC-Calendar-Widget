@@ -38,65 +38,164 @@ public final class HtcM10HierarchyTransform {
             HtcM10SceneAssetLoader.Control control,
             Map<String,HtcM10ControlFrame> frames) {
         if(scene==null||control==null) throw new IllegalArgumentException("scene and control required");
+        List<HtcM10SceneAssetLoader.Control> chain=control.parentOffset==null
+                ? flattenedChain(scene,control) : explicitChain(scene,control);
+        float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
+        float[] rotation={0,0,0,1};
+        int layer=0;
+        boolean visible=true,rotationResolved=true;
+        for(HtcM10SceneAssetLoader.Control node:chain) {
+            HtcM10ControlFrame frame=frames==null?null:frames.get(node.offset);
+            if(frame==null&&frames!=null) frame=frames.get(node.name);
+            if(frame==null) frame=defaultFrame(node);
+            HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
+            float localZ=component(node,frame,"Position",2,0f);
+            float localScaleZ=component(node,frame,"Scale",2,1f);
+            float pivotX=component(node,frame,"PivotPosition",0,0f);
+            float pivotY=component(node,frame,"PivotPosition",1,0f);
+            float pivotZ=component(node,frame,"PivotPosition",2,0f);
+            float[] localQ=quaternion(node,frame);
+            if(localQ==null) {
+                localQ=new float[]{0,0,0,1};
+                if(hasUnresolvedRotation(node)) rotationResolved=false;
+            }
+            float[] rotatedPivot=rotate(localQ,pivotX*local.scaleX,
+                    pivotY*local.scaleY,pivotZ*localScaleZ);
+            float tx=local.x+rotatedPivot[0];
+            float ty=local.y+rotatedPivot[1];
+            float tz=localZ+rotatedPivot[2];
+            float[] translated=rotate(rotation,tx*sx,ty*sy,tz*sz);
+            x+=translated[0];y+=translated[1];z+=translated[2];
+            sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;
+            opacity*=local.opacity;
+            visible &= local.visible;
+            layer=Math.max(layer,local.layer);
+            rotation=multiply(rotation,localQ);
+        }
+        return new World(x,y,z,sx,sy,sz,opacity,rotation,layer,visible,rotationResolved);
+    }
+
+    private static List<HtcM10SceneAssetLoader.Control> explicitChain(
+            HtcM10SceneAssetLoader.Scene scene,HtcM10SceneAssetLoader.Control control) {
         List<HtcM10SceneAssetLoader.Control> chain=new ArrayList<>();
         HtcM10SceneAssetLoader.Control current=control;
         int guard=0;
         while(current!=null) {
             if(guard++>scene.controls.size()) throw new IllegalArgumentException("cyclic M10 parent chain");
             chain.add(current);
-            String parentOffset=current.parentOffset;
-            current=parentOffset==null?null:scene.controlAtOffset(parentOffset);
-            if(parentOffset!=null && current==null)
-                throw new IllegalArgumentException("M10 parent offset does not resolve: "+parentOffset);
+            String parent=current.parentOffset;
+            current=parent==null?null:scene.controlAtOffset(parent);
+            if(parent!=null&&current==null)
+                throw new IllegalArgumentException("M10 parent offset does not resolve: "+parent);
         }
         Collections.reverse(chain);
-        float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
-        float[] rotation={0,0,0,1};
-        float[] matrix=identity();
-        int layer=0;
-        boolean visible=true,rotationResolved=true;
-        for(HtcM10SceneAssetLoader.Control node:chain) {
-            HtcM10ControlFrame frame=frames==null?null:frames.get(node.offset);
-            if(frame==null && frames!=null) frame=frames.get(node.name);
-            if(frame==null) frame=defaultFrame(node);
-            HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
-            float localZ=component(node,frame,"Position",2,0f);
-            float localScaleZ=component(node,frame,"Scale",2,1f);
-            float[] localQ=quaternion(node,frame);
-            if(localQ==null && node.properties.containsKey("Rotation")) rotationResolved=false;
-            float[] localMatrix=localMatrix(localQ==null?new float[]{0,0,0,1}:localQ,
-                    local.scaleX,local.scaleY,localScaleZ,local.x,local.y,localZ);
-            matrix=multiply4(matrix,localMatrix);
-            x=matrix[3];y=matrix[7];z=matrix[11];
-            sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;opacity*=local.opacity;
-            visible &= local.visible;
-            layer=Math.max(layer,local.layer);
-            if(localQ!=null) rotation=multiply(rotation,localQ);
-        }
-        return new World(x,y,z,sx,sy,sz,opacity,rotation,matrix,layer,visible,rotationResolved);
+        return chain;
     }
 
-    private static float[] identity() {
-        return new float[]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    /**
+     * The clock/weather M10 is a flattened record stream with no parent_offset.
+     * Rebuild only the verified DigitControl chain from the known root/layer,
+     * tile-flip, first/second and sprite source ranges.
+     */
+    private static List<HtcM10SceneAssetLoader.Control> flattenedChain(
+            HtcM10SceneAssetLoader.Scene scene,HtcM10SceneAssetLoader.Control target) {
+        List<HtcM10SceneAssetLoader.Control> result=new ArrayList<>();
+        long at=offset(target.offset);
+        HtcM10SceneAssetLoader.Control hourRoot=scene.timeline("timeline.flip_ho");
+        String suffix=hourRoot!=null&&at>=offset(hourRoot.offset)?"_ho":"_minu";
+        String rootName="_ho".equals(suffix)?"timeline.flip_ho":"timeline.flip_minu";
+        HtcM10SceneAssetLoader.Control root=scene.timeline(rootName);
+        if(root==null||at<offset(root.offset)) return Collections.singletonList(target);
+        long groupEnd=groupEnd(scene,suffix,root);
+        if(at>=groupEnd) return Collections.singletonList(target);
+
+        HtcM10SceneAssetLoader.Control layer=null;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            if(!isLayerName(c.name,suffix)) continue;
+            long candidate=offset(c.offset);
+            if(candidate<=at&&(layer==null||candidate>offset(layer.offset))) layer=c;
+        }
+        if(layer==null) return Collections.singletonList(target);
+        long layerEnd=layerEnd(scene,layer,suffix,groupEnd);
+        if(at>=layerEnd) return Collections.singletonList(target);
+
+        HtcM10SceneAssetLoader.Control first=null,second=null;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            long candidate=offset(c.offset);
+            if(candidate<=offset(layer.offset)||candidate>=layerEnd) continue;
+            if(c.name.startsWith("timeline.fir")&&candidate<=at
+                    &&(first==null||candidate>offset(first.offset))) first=c;
+            if(c.name.startsWith("timeline.seco")&&candidate<=at
+                    &&(second==null||candidate>offset(second.offset))) second=c;
+        }
+        HtcM10SceneAssetLoader.Control digit=second!=null?second:first;
+
+        HtcM10SceneAssetLoader.Control tileFlip=null;
+        long firstChild=Long.MAX_VALUE;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            long candidate=offset(c.offset);
+            if(candidate>offset(layer.offset)&&candidate<layerEnd
+                    &&(c.name.startsWith("timeline.fir")||c.name.startsWith("timeline.seco")))
+                firstChild=Math.min(firstChild,candidate);
+        }
+        for(HtcM10SceneAssetLoader.Control c:scene.controls) {
+            long candidate=offset(c.offset);
+            if(candidate<=offset(layer.offset)||candidate>=firstChild||candidate>at) continue;
+            if(!("tile_all_".equals(c.name)||"til".equals(c.name))) continue;
+            if(!c.properties.containsKey("Rotation")&&!c.properties.containsKey("Opacity")) continue;
+            if(tileFlip==null||candidate>offset(tileFlip.offset)) tileFlip=c;
+        }
+
+        addUnique(result,root);
+        addUnique(result,layer);
+        if(tileFlip!=null&&tileFlip!=target) addUnique(result,tileFlip);
+        if(digit!=null&&digit!=target) addUnique(result,digit);
+        addUnique(result,target);
+        return result;
     }
-    /** Row-major affine matrix for T * R * S. */
-    private static float[] localMatrix(float[] q,float sx,float sy,float sz,
-            float tx,float ty,float tz) {
-        float x=q[0],y=q[1],z=q[2],w=q[3];
-        float xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
-        return new float[]{
-            (1-2*(yy+zz))*sx, 2*(xy-wz)*sy, 2*(xz+wy)*sz, tx,
-            2*(xy+wz)*sx, (1-2*(xx+zz))*sy, 2*(yz-wx)*sz, ty,
-            2*(xz-wy)*sx, 2*(yz+wx)*sy, (1-2*(xx+yy))*sz, tz,
-            0,0,0,1
-        };
+
+    private static void addUnique(List<HtcM10SceneAssetLoader.Control> chain,
+            HtcM10SceneAssetLoader.Control control) {
+        if(control!=null&&(chain.isEmpty()
+                ||!chain.get(chain.size()-1).offset.equals(control.offset))) chain.add(control);
     }
-    private static float[] multiply4(float[] a,float[] b) {
-        float[] out=new float[16];
-        for(int row=0;row<4;row++) for(int col=0;col<4;col++)
-            for(int k=0;k<4;k++) out[row*4+col]+=a[row*4+k]*b[k*4+col];
-        return out;
+    private static boolean isLayerName(String name,String suffix) {
+        return name!=null&&name.matches("timeline\\.(bottom_[01]|top_[01])"
+                +java.util.regex.Pattern.quote(suffix));
     }
+    private static long groupEnd(HtcM10SceneAssetLoader.Scene scene,String suffix,
+            HtcM10SceneAssetLoader.Control root) {
+        if("_minu".equals(suffix)) {
+            HtcM10SceneAssetLoader.Control hour=scene.timeline("timeline.flip_ho");
+            return hour==null?Long.MAX_VALUE:offset(hour.offset);
+        }
+        long end=Long.MAX_VALUE;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls)
+            if(c.name.startsWith("Clock_weather_type")&&offset(c.offset)>offset(root.offset))
+                end=Math.min(end,offset(c.offset));
+        return end;
+    }
+    private static long layerEnd(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control layer,String suffix,long groupEnd) {
+        long end=groupEnd;
+        for(HtcM10SceneAssetLoader.Control c:scene.controls)
+            if(isLayerName(c.name,suffix)&&offset(c.offset)>offset(layer.offset))
+                end=Math.min(end,offset(c.offset));
+        return end;
+    }
+    private static long offset(String value) {
+        try{return Long.decode(value);}catch(Exception ignored){return Long.MAX_VALUE;}
+    }
+    private static boolean hasUnresolvedRotation(HtcM10SceneAssetLoader.Control node) {
+        HtcM10SceneAssetLoader.Property property=node.properties.get("Rotation");
+        if(property==null||property.isAnimated()) return false;
+        if(property.value instanceof org.json.JSONArray) {
+            org.json.JSONArray a=(org.json.JSONArray)property.value;
+            if(a.length()==3) return a.optDouble(0,0)!=0||a.optDouble(1,0)!=0||a.optDouble(2,0)!=0;
+        }
+        return false;
+    }
+
     private static HtcM10ControlFrame defaultFrame(HtcM10SceneAssetLoader.Control control) {
         java.util.Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
         for(java.util.Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
@@ -133,8 +232,12 @@ public final class HtcM10HierarchyTransform {
             if(q.length!=4) return null;
             return normalize(q);
         }
-        // Static three-component Rotation is retained as Euler data. Its HTC
-        // axis/order convention is not assumed until verified against M10 samples.
+        if(property.value instanceof org.json.JSONArray) {
+            org.json.JSONArray e=(org.json.JSONArray)property.value;
+            if(e.length()==3 && e.optDouble(0,0)==0 && e.optDouble(1,0)==0 && e.optDouble(2,0)==0)
+                return new float[]{0,0,0,1};
+        }
+        // Non-zero static Euler order remains unknown; preserve the node but do not invent it.
         return null;
     }
     private static float[] normalize(float[] q) {
