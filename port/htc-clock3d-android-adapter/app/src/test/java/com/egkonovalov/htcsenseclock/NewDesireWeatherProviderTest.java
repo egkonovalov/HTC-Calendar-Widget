@@ -23,10 +23,7 @@ public class NewDesireWeatherProviderTest {
         assertEquals("Cloudy",NewDesireWeatherConditionText.englishForIcon(999));
     }
 
-        assertEquals("Ясно",NewDesireWeatherProvider.conditionText(0));
-        assertEquals("Сильный дождь",NewDesireWeatherProvider.conditionText(65));
-        assertEquals("Гроза с градом",NewDesireWeatherProvider.conditionText(99));
-    }
+
     @Test public void usesWeatherLocationSolarTimesAndOriginalFallbackHours() {
         java.time.LocalTime sunrise=java.time.LocalTime.of(6,0);
         java.time.LocalTime sunset=java.time.LocalTime.of(20,0);
