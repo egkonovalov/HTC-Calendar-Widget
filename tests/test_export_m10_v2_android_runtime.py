@@ -51,7 +51,7 @@ class M10V2RuntimeExportTests(unittest.TestCase):
         self.assertEqual(sprite["native_class"],"FxDynamicImage")
         self.assertEqual(sprite["scene"]["Opacity"]["kind"],"scalar")
         self.assertEqual(sprite["scene"]["Opacity"]["keys"],
-                         [{"frame":0,"value":0.2},{"frame":10,"value":0.8}])
+                         [{"frame":0,"value":[0.2]},{"frame":10,"value":[0.8]}])
         self.assertEqual(sprite["scene"]["Opacity"]["terminal"]["frame"],40)
 
 if __name__=="__main__":
