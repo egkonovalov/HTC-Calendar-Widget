@@ -15,18 +15,18 @@ public final class HtcM10HierarchyTransform {
     }
 
     public static final class World {
-        public final float x,y,z,scaleX,scaleY,opacity;
+        public final float x,y,z,scaleX,scaleY,scaleZ,opacity;
         public final float[] rotation;
         public final int layer;
         public final boolean visible,rotationResolved;
-        World(float x,float y,float z,float sx,float sy,float opacity,float[] q,
+        World(float x,float y,float z,float sx,float sy,float sz,float opacity,float[] q,
               int layer,boolean visible,boolean rotationResolved) {
             this.x=x;this.y=y;this.z=z;this.scaleX=sx;this.scaleY=sy;
             this.opacity=opacity;this.rotation=q;this.layer=layer;
             this.visible=visible;this.rotationResolved=rotationResolved;
         }
         public Point map(float x,float y,float z) {
-            float[] rotated=rotate(rotation,x*scaleX,y*scaleY,z);
+            float[] rotated=rotate(rotation,x*scaleX,y*scaleY,z*scaleZ);
             return new Point(this.x+rotated[0],this.y+rotated[1],this.z+rotated[2]);
         }
     }
@@ -47,7 +47,7 @@ public final class HtcM10HierarchyTransform {
                 throw new IllegalArgumentException("M10 parent offset does not resolve: "+parentOffset);
         }
         Collections.reverse(chain);
-        float x=0,y=0,z=0,sx=1,sy=1,opacity=1;
+        float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
         float[] rotation={0,0,0,1};
         int layer=0;
         boolean visible=true,rotationResolved=true;
@@ -56,9 +56,11 @@ public final class HtcM10HierarchyTransform {
             if(frame==null && frames!=null) frame=frames.get(node.name);
             if(frame==null) frame=defaultFrame(node);
             HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
-            float[] translated=rotate(rotation,local.x*sx,local.y*sy,0);
+            float localZ=component(node,frame,"Position",2,0f);
+            float localScaleZ=component(node,frame,"Scale",2,1f);
+            float[] translated=rotate(rotation,local.x*sx,local.y*sy,localZ*sz);
             x+=translated[0];y+=translated[1];z+=translated[2];
-            sx*=local.scaleX;sy*=local.scaleY;opacity*=local.opacity;
+            sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;opacity*=local.opacity;
             visible &= local.visible;
             layer=Math.max(layer,local.layer);
             float[] localQ=quaternion(node,frame);
@@ -66,7 +68,7 @@ public final class HtcM10HierarchyTransform {
                 if(node.properties.containsKey("Rotation")) rotationResolved=false;
             } else rotation=multiply(rotation,localQ);
         }
-        return new World(x,y,z,sx,sy,opacity,rotation,layer,visible,rotationResolved);
+        return new World(x,y,z,sx,sy,sz,opacity,rotation,layer,visible,rotationResolved);
     }
 
     private static HtcM10ControlFrame defaultFrame(HtcM10SceneAssetLoader.Control control) {
@@ -74,6 +76,26 @@ public final class HtcM10HierarchyTransform {
         for(java.util.Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
             if(entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
         return HtcM10ControlFrame.evaluate(control,0f,easing);
+    }
+
+    /** Preserve the third XYZ component instead of silently flattening it. */
+    private static float component(HtcM10SceneAssetLoader.Control node,
+            HtcM10ControlFrame frame,String name,int index,float fallback) {
+        HtcM10SceneAssetLoader.Property property=node.properties.get(name);
+        if(property==null) return fallback;
+        float value;
+        if(property.isAnimated()) {
+            if(frame==null) return fallback;
+            float[] values=frame.floats(name);
+            if(values.length<=index) return fallback;
+            value=values[index];
+        } else if(property.value instanceof org.json.JSONArray) {
+            org.json.JSONArray values=(org.json.JSONArray)property.value;
+            if(values.length()<=index) return fallback;
+            value=(float)values.optDouble(index,Double.NaN);
+        } else return fallback;
+        if(!Float.isFinite(value)) throw new IllegalArgumentException("non-finite M10 "+name+" component");
+        return value;
     }
 
     private static float[] quaternion(HtcM10SceneAssetLoader.Control node,HtcM10ControlFrame frame) {
