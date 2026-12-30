@@ -85,9 +85,17 @@ public final class HtcM10TextureRenderer {
             Map<String,HtcM10ControlFrame> frameByControl,
             Map<String,Boolean> visibilityOverrides)
             throws IOException, JSONException {
-        if (canvas == null || assets == null || scene == null || style == null)
-            throw new IllegalArgumentException("canvas, assets, scene and style are required");
-        HtcM10TextureAssetLoader textures = HtcM10TextureAssetLoader.open(assets);
+        if(assets==null) throw new IllegalArgumentException("assets are required");
+        draw(canvas,HtcM10TextureAssetLoader.open(assets),scene,style,frameByControl,visibilityOverrides);
+    }
+
+    public static void draw(Canvas canvas,HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene scene,HtcM10CanvasRenderer.Style style,
+            Map<String,HtcM10ControlFrame> frameByControl,
+            Map<String,Boolean> visibilityOverrides)
+            throws IOException,JSONException {
+        if (canvas == null || textures == null || scene == null || style == null)
+            throw new IllegalArgumentException("canvas, texture loader, scene and style are required");
         List<Sprite> sprites = new ArrayList<>();
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
