@@ -370,6 +370,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                if bag_node is not None else None)
         properties = {}
         mask_property_instances = {}
+        mask_property_headers = []
         unknown_properties = []
         for wrapper in parent["children"]:
             children = wrapper["children"]
@@ -377,8 +378,8 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 continue
             value_node = children[1]
             name = PROPERTY_ID_NAMES.get(value_node["tag"])
-            raw = data[value_node["payload_start"]:value_node["payload_end"]]
             if name is None:
+                raw = data[value_node["payload_start"]:value_node["payload_end"]]
                 unknown_properties.append({
                     "property_id": "0x%08x" % value_node["tag"],
                     "wrapper_tag": "0x%08x" % wrapper["tag"],
@@ -386,6 +387,48 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                     "payload_hex": raw.hex(),
                 })
                 continue
+
+            if name == "MaskVertices":
+                header_raw = data[value_node["payload_start"]:value_node["payload_end"]]
+                mask_property_headers.append({
+                    "name": name,
+                    "wrapper_tag": "0x%08x" % wrapper["tag"],
+                    "value_tag": "0x%08x" % value_node["tag"],
+                    "payload_size": len(header_raw),
+                    "payload_hex": header_raw.hex(),
+                })
+                # Native ListProperty<List<Vector3>> reads the zero-tag
+                # sibling records as the per-keyframe inner Vector3 lists.
+                frame_nodes = [child for child in children[2:]
+                               if child["tag"] == 0 and child["flags"] == 1]
+                if not frame_nodes:
+                    frame_nodes = [value_node]
+                instances = mask_property_instances.setdefault(name, [])
+                for frame_index, frame_node in enumerate(frame_nodes):
+                    frame_raw = data[frame_node["payload_start"]:frame_node["payload_end"]]
+                    frame_wrapper_word = (wrapper["tag"] if frame_node is value_node
+                                          else frame_node["tag"])
+                    frame_entry = {
+                        "wrapper_tag": "0x%08x" % frame_wrapper_word,
+                        "value_tag": "0x%08x" % frame_node["tag"],
+                        "payload_size": len(frame_raw),
+                        "payload_hex": frame_raw.hex(),
+                        "frame_index": len(instances),
+                    }
+                    decoded = decode_mask_vector_list(name, frame_raw, frame_wrapper_word)
+                    if decoded is not None:
+                        frame_entry["decoded_vectors"] = decoded
+                    instances.append(frame_entry)
+                properties[name] = {
+                    "wrapper_tag": "0x%08x" % wrapper["tag"],
+                    "value_tag": "0x%08x" % value_node["tag"],
+                    "payload_size": len(header_raw),
+                    "payload_hex": header_raw.hex(),
+                    "encoding": "nested per-keyframe Vector3 lists",
+                }
+                continue
+
+            raw = data[value_node["payload_start"]:value_node["payload_end"]]
             entry = {"wrapper_tag": "0x%08x" % wrapper["tag"],
                      "value_tag": "0x%08x" % value_node["tag"],
                      "payload_size": len(raw), "payload_hex": raw.hex()}
@@ -397,10 +440,15 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_diffuse_color(raw, wrapper["tag"])
                 if decoded is not None:
                     entry["decoded"] = decoded
-            if name in ("MaskVertices", "MaskNormals", "MaskPlanes"):
+            if name in ("MaskNormals", "MaskPlanes"):
                 decoded = decode_mask_vector_list(name, raw, wrapper["tag"])
                 if decoded is not None:
                     entry["decoded_vectors"] = decoded
+                mask_property_instances.setdefault(name, []).append(entry)
+            if name == "Keyframes":
+                decoded = decode_mask_keyframes(raw)
+                if decoded is not None:
+                    entry["decoded"] = decoded
             if name == "AntiAliased":
                 entry["decoded"] = decode_anti_aliased(wrapper["tag"])
             if name == "Markers":
@@ -448,8 +496,6 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 if decoded is not None:
                     entry["decoded"] = decoded
             properties[name] = entry
-            if name in ("MaskVertices", "MaskNormals", "MaskPlanes"):
-                mask_property_instances.setdefault(name, []).append(entry)
         if bag is None and not properties:
             continue
         bag_properties = bag["properties"] if bag else {}
@@ -466,6 +512,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             "bag_properties": bag_properties,
             "scene_properties": properties,
             "mask_property_instances": mask_property_instances,
+            "mask_property_headers": mask_property_headers,
             "unknown_properties": unknown_properties,
         })
     counts = {}
