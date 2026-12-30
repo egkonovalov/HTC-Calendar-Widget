@@ -4,12 +4,12 @@
 
 The Android adapter uses the recovered New Desire Launcher 0.1.23 weather pipeline. Sense4 Weather is not connected.
 
-- Reads the newest available last-known location from Android location providers after coarse or fine location permission is granted.
+- Reads the newest last-known fix from the original New Desire provider set: network, GPS and passive; it does not request a fresh location.
 - Resolves a display city through Android Geocoder using the device locale, falling back to the localized “My location” string.
 - Requests Open-Meteo current, hourly and daily fields with `timezone=auto` and a five-day forecast, matching the recovered New Desire request field set.
-- Uses the provider's current WMO weather code and the recovered New Desire day/night icon-ID mapping.
+- Uses the provider's current WMO code with the exact recovered New Desire WMO-to-icon-ID mapping. The display condition name is then resolved from the original `zq3` icon-ID table; Russian labels are taken from the matching `assets/lang/ru.txt` entries, so day/night labels follow the selected icon ID rather than a generic WMO description.
 - Reads current temperature and today's daily high/low values, rounds them to integer Celsius values and persists the latest snapshot.
-- Determines day/night from the API's sunrise/sunset values, with the same 06:00/20:00 fallback window when those values are missing.
+- Determines day/night using the API `utc_offset_seconds` and the current local time at the weather location, comparing it with the first sunrise/sunset values. If either solar time is unavailable, it uses the original 06:00/20:00 fallback window.
 - Connects city, condition, current temperature and high/low text to the orientation-specific M10 v14 text controls.
 - Applies the original `timeline.weather_type` `position_1`, `position_2` or `position_3` marker based on the longer high/low temperature string.
 - Checks weather freshness on minute ticks, refreshes after 30 minutes, and applies a 15-minute retry backoff after network/location failures. Failed refreshes do not reset the visible clock animation.
