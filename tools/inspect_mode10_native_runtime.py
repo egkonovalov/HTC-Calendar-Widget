@@ -373,11 +373,23 @@ def inspect(item: dict) -> list[str]:
             render_node_disassembly = disassemble(lib, 0x5073c, 0x300)
             # Sprite::RegisterSpriteProperties is local in this build.
             sprite_property_disassembly = disassemble(lib, 0x61bc4, 0x180)
+            # The target mask clipper's Type-0 path falls beyond the short
+            # generic symbol window. Decode the complete function and its
+            # mask-vertex accessor explicitly for exact list/keyframe recovery.
+            native_trace_disassembly.extend([
+                "### Sprite::ClipToMask full body (0x61fa0)\\n"
+                + disassemble(lib, 0x61fa0, 0x430).strip(),
+                "### Mask::GetMaskVertices (0x54f54)\\n"
+                + disassemble(lib, 0x54f54, 0x30).strip(),
+                "### Sprite::ClipToMasks (0x62470)\\n"
+                + disassemble(lib, 0x62470, 0x50).strip(),
+            ])
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
             # Some Text layout methods are local symbols and absent from .dynsym.
             local_symbols = subprocess.run(["arm-linux-gnueabi-nm", "-anC", str(lib)],
-                                            text=True, stdout=subprocess.PIPE,\n                                            stderr=subprocess.STDOUT, check=False).stdout
+                                            text=True, stdout=subprocess.PIPE,
+                                            stderr=subprocess.STDOUT, check=False).stdout
             text_methods = (
                 "Text::GetBaseFontSize()", "Text::GetLayoutSize()",
                 "Text::GetRenderRect()", "Text::GetBounds()",
