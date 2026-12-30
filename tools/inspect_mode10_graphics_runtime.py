@@ -41,7 +41,7 @@ def inspect_library(name: str) -> list[str]:
         data = response.read()
     sha256 = hashlib.sha256(data).hexdigest()
     git_blob = hashlib.sha1(
-        b"blob " + str(len(data)).encode() + b"\\0" + data
+        b"blob " + str(len(data)).encode() + b"\0" + data
     ).hexdigest()
 
     with tempfile.TemporaryDirectory(prefix="htc-graphics-") as td:
@@ -81,7 +81,7 @@ def inspect_library(name: str) -> list[str]:
                 check=False,
             ).stdout
             selected.append(
-                f"### {symbol} (0x{address:x}, {size} bytes, {fields[4]})\\n{dis.strip()}"
+                f"### {symbol} (0x{address:x}, {size} bytes, {fields[4]})\n{dis.strip()}"
             )
 
         matched_strings = [line for line in strings.splitlines()
@@ -101,13 +101,13 @@ def inspect_library(name: str) -> list[str]:
         dynamic.strip(),
         "",
         "### Camera/render/projection-related function symbols (including LOCAL)",
-        "\\n".join(symbol_inventory),
+        "\n".join(symbol_inventory),
         "",
         "### Selected function disassembly",
-        "\\n\\n".join(selected),
+        "\n\n".join(selected),
         "",
         "### Matching native strings",
-        "\\n".join(matched_strings[:1200]),
+        "\n".join(matched_strings[:1200]),
         "",
     ]
 
@@ -123,7 +123,7 @@ def main() -> int:
     for name in LIBRARIES:
         report.extend(inspect_library(name))
     target = Path("docs/MODE10_GRAPHICS_BACKEND_REPORT.md")
-    target.write_text("\\n".join(report), encoding="utf-8")
+    target.write_text("\n".join(report), encoding="utf-8")
     print(f"Inspected {len(LIBRARIES)} pinned HTC graphics libraries; report: {target}")
     return 0
 
