@@ -18,6 +18,17 @@ public class NewDesireWeatherProviderTest {
         assertEquals("Сильный дождь",NewDesireWeatherProvider.conditionText(65));
         assertEquals("Гроза с градом",NewDesireWeatherProvider.conditionText(99));
     }
+    @Test public void usesWeatherLocationSolarTimesAndOriginalFallbackHours() {
+        java.time.LocalTime sunrise=java.time.LocalTime.of(6,0);
+        java.time.LocalTime sunset=java.time.LocalTime.of(20,0);
+        assertTrue(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(5,59),sunrise,sunset));
+        assertFalse(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(6,0),sunrise,sunset));
+        assertFalse(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(19,59),sunrise,sunset));
+        assertTrue(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(20,0),sunrise,sunset));
+        assertTrue(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(5,59),null,null));
+        assertFalse(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(12,0),null,null));
+    }
+
     @Test public void unavailableSnapshotHasSafeDisplayValues() {
         WeatherSnapshot snapshot=WeatherSnapshot.unavailable();
         assertEquals("—",snapshot.city);
