@@ -87,11 +87,19 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         if (control == null || marker == null) return;
         for (HtcM10SceneAssetLoader.Marker item:control.markers) {
             if (!item.truncated && marker.equals(item.name)) {
-                playFrames(name, item.frame, item.frame, mode, speed, trigger, delay, map);
+                int endFrame=item.frame;
+                for(HtcM10SceneAssetLoader.Marker next:control.markers)
+                    if(!next.truncated&&next.frame>item.frame&&next.frame<endFrameOrMax(endFrame))
+                        endFrame=next.frame;
+                playFrames(name,item.frame,endFrame,mode,speed,trigger,delay,map);
                 return;
             }
         }
     }
+    private static int endFrameOrMax(int current) {
+        return current==0?Integer.MAX_VALUE:current;
+    }
+
     @Override public void playFrames(String name, int start, int end,
             FusionFxPlaybackMode mode, float speed, boolean trigger,
             int delay, FusionFxTimeMapFunction map) {
