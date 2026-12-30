@@ -66,3 +66,16 @@
 4. Только после этого добавить отдельный адаптер New Desire WMO → HTC weather code/scene ID. Не смешивать New Desire iconId с HTC scene IDs.
 
 Sense4 Weather v0.2.2 остаётся отложенным до завершения самостоятельного оригинального HTC widget runtime.
+
+
+## 5. Сопоставление с оригинальными HTC M10 (важное уточнение)
+
+В HTC APK имена файлов `weather_m_01.m10`, `weather_m_02.m10` … совпадают с официальной нумерацией AccuWeather icon IDs. Официальная таблица AccuWeather описывает те же номера и значения для дневных/ночных состояний (например, 1 Sunny, 7 Cloudy, 11 Fog, 15 T-storms, 18 Rain, 22 Snow, 33 Clear night, 38 Mostly cloudy night, 41/42 ночные грозы, 43/44 ночные снежные состояния). См. [официальную таблицу AccuWeather](https://developer.accuweather.com/documentation/weather-icons).
+
+Это вместе с фактическим перечнем HTC ресурсов даёт прямое соответствие номера сцены и номера AccuWeather icon ID для всех ID 1–44, которые присутствуют в архиве. Следовательно, выход метода New Desire `ir3.g` можно направлять на HTC `weather_m_XX.m10` по тому же числовому ID. Это не предположение о похожих картинках: совпадает вся система нумерации, включая дневные и ночные пары.
+
+Добавлен мост:
+- `WmoToHtcWeatherScene.sceneId(wmoCode, night)` возвращает номер HTC M10 сцены;
+- `WmoToHtcWeatherScene.assetName(wmoCode, night)` возвращает точное имя ресурса `weather_m_XX.m10`.
+
+Ограничение: HTC-ресурсы 51–54 не выдаются текущим методом New Desire и их точную семантику пока не подтверждали исходным HTC `WeatherUtility`. Они остаются отдельными HTC расширениями.
