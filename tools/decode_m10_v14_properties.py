@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Decode HTC Fusion M10 v14 control property bags and transform values."""
+from __future__ import annotations
+import argparse, json, math, struct, uuid
+from pathlib import Path
+from typing import Any
+from m10_v14_reader import inspect, flatten
+
+PROPERTY_BAG_TAG = 0x7481DD6C
+STRING_MARKER = 0x0E4A4722
+NATIVE_TYPE_NAMES = {
+    "9bced7f9-c2a9-45ea-a279-26e419262303": "FxTextLabel",
+    "1e7e16dc-e2f9-4187-a95c-cb51866c53d4": "FxButton",
+    "8d3cc306-b12e-40eb-a3e7-5c9c72d37bbf": "FxDynamicImage",
+    "f96b71bb-c565-49e7-acad-ed32b6bad46c": "FxSizeBasedListItem",
+    "d6efa15d-b529-4539-b8e9-a01b2e4ab6c2": "FxSizeBasedListView",
+    "986ec30e-afba-4d18-9b62-5dea9aab18b9": "FxTimeBasedListView",
+    "e9a41938-aa62-46aa-ae31-8126c76d3279": "FxTimeBasedListItem",
+    "2ea04a69-b2bf-4fe9-bf25-7c5244bcf664": "FxProgressBar",
+    "04e4b2cc-3584-4a7a-8dca-e596542aec62": "FxHitbox",
+    "8717b6db-0598-42e7-89c8-83eb97e3603d": "FxTimelineControl",
+    "add8a1cd-7fc5-4e90-a40f-708e3dffdaa2": "ListItemAnimations",
+}
+PROPERTY_NAMES = [
+    "Name", "Enabled", "InFrame", "Duration", "Layer", "LayerParent", "Position",
+    "Rotation", "Scale", "Opacity", "Visible", "Pivot", "PivotPosition",
+    "PivotRotation", "PivotScale", "TwoDimension", "Highlight", "Ortho",
+    "HorizontalFOV", "VerticalFOV", "NearClip", "FarClip", "Viewport", "Ambient",
+    "Diffuse", "Specular", "SpotCutoff", "SpotExponent", "Direction",
+    "ConstantAttenuation", "LinearAttenuation", "QuadraticAttenuation", "Mode",
+    "Type", "Keyframes", "MaskVertices", "MaskNormals", "MaskPlanes", "Magnitude",
+    "BlurAmount", "Vertices", "TextureCoords", "WireframeColor", "MaterialName",
+    "Volume", "SoundClipID", "Size", "HorzAlignment", "VertAlignment", "FontID",
+    "LineHeight", "Ellipsis", "FadingDirection", "FadingEdgeStrength", "Multiline",
+    "Shadow", "ShadowDirection", "ShadowDistance", "ShadowColor", "ShadowOpacity",
+    "StyleID", "LabelHeightMode", "MaxLineCount", "LineHeightMode",
+    "EnableBackGround", "TimelineInFrame", "TimelineDuration", "PlaybackSpeed",
+    "PlaybackMode", "FramesPerSecond", "PlaybackState", "Dimensions", "Markers",
+    "DepthTest", "DepthSort", "DepthSortLevel", "Frozen", "String", "StringID",
+    "Color",
+]
+def property_id(name: str) -> int:
+    value = 5381
+    for byte in name.encode("ascii"):
+        value = ((value << 5) + value + byte) & 0xFFFFFFFF
+    return value & 0x7FFFFFFF
+PROPERTY_ID_NAMES = {property_id(name): name for name in PROPERTY_NAMES}
+
+def decode_property_bag(payload: bytes) -> dict[str, Any] | None:
+    if len(payload) < 26:
+        return None
+    bag_uuid = str(uuid.UUID(bytes_le=payload[:16]))
+    auxiliary_word = struct.unpack_from("<I", payload, 16)[0]
+    pair_count = int.from_bytes(payload[20:24], "big")
+    if not 1 <= pair_count <= 64:
+        return None
+    pos, pairs, truncated = 24, [], False
+    for _ in range(pair_count * 2):
+        if pos + 2 > len(payload):
+            truncated = True
+            break
+        char_count = int.from_bytes(payload[pos:pos + 2], "big")
+        pos += 2
+        if not 1 <= char_count <= 2048:
+            return None
+        byte_count = char_count * 2
+        available = min(byte_count, len(payload) - pos)
+        raw = payload[pos:pos + available]
+        value = raw[:len(raw) & ~1].decode("utf-16be", errors="replace")
+        item_truncated = available < byte_count
+        pairs.append({"declared_chars": char_count, "value": value, "truncated": item_truncated})
+        pos += available
+        if item_truncated:
+            truncated = True
+            break
+    properties = {}
+    for index in range(0, len(pairs) - 1, 2):
+        properties[pairs[index]["value"]] = pairs[index + 1]["value"]
+    class_guid = properties.get("ControlTypeId", "").strip("{}").lower()
+    return {
+        "bag_uuid": bag_uuid, "auxiliary_word": "0x%08x" % auxiliary_word,
+        "pair_count": pair_count, "properties": properties,
+        "truncated": truncated or len(pairs) != pair_count * 2,
+        "native_class": NATIVE_TYPE_NAMES.get(class_guid, "unmapped"),
+        "class_guid": class_guid or None,
+    }
+
+def decode_marked_vector(raw: bytes, components: int):
+    if len(raw) != 4 + components * 4 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
+        return None
+    values = list(struct.unpack_from("<" + "f" * components, raw, 4))
+    return values if all(math.isfinite(x) for x in values) else None
+
+def inspect_scene(path: Path) -> dict[str, Any]:
+    result = inspect(path)
+    data = path.read_bytes()
+    controls = []
+    for parent, _depth in flatten(result["tree"]):
+        bag_node = next((n for n in parent["children"]
+                         if n["tag"] == PROPERTY_BAG_TAG and n["flags"] == 2), None)
+        if bag_node is None:
+            continue
+        bag = decode_property_bag(data[bag_node["payload_start"]:bag_node["payload_end"]])
+        if bag is None:
+            continue
+        properties = {}
+        for wrapper in parent["children"]:
+            children = wrapper["children"]
+            if len(children) < 2 or children[0]["tag"] != 0x22C58B2A:
+                continue
+            value_node = children[1]
+            name = PROPERTY_ID_NAMES.get(value_node["tag"])
+            if name is None:
+                continue
+            raw = data[value_node["payload_start"]:value_node["payload_end"]]
+            entry = {"wrapper_tag": "0x%08x" % wrapper["tag"],
+                     "value_tag": "0x%08x" % value_node["tag"],
+                     "payload_size": len(raw), "payload_hex": raw.hex()}
+            if name in ("Position", "Scale", "PivotPosition", "Size"):
+                decoded = decode_marked_vector(raw, 2)
+                if decoded is not None:
+                    entry["decoded"] = decoded
+                elif len(raw) > 12:
+                    entry["encoding"] = "complex/animated payload; raw retained"
+            elif name in ("Rotation", "PivotRotation"):
+                decoded = decode_marked_vector(raw, 3)
+                if decoded is not None:
+                    entry["decoded"] = decoded
+            elif name in ("Name", "String", "MaterialName") and len(raw) >= 4:
+                if struct.unpack_from("<I", raw)[0] == STRING_MARKER:
+                    entry["decoded"] = raw[4:].decode("utf-16le", errors="replace").rstrip("\x00")
+            properties[name] = entry
+        control_name = bag["properties"].get("Control Name") or bag["properties"].get("Name")
+        controls.append({
+            "offset": "0x%x" % parent["offset"], "control_name": control_name,
+            "native_class": bag["native_class"], "class_guid": bag["class_guid"],
+            "bag_uuid": bag["bag_uuid"], "auxiliary_word": bag["auxiliary_word"],
+            "bag_truncated": bag["truncated"], "bag_properties": bag["properties"],
+            "scene_properties": properties,
+        })
+    counts = {}
+    for control in controls:
+        key = control["native_class"]
+        counts[key] = counts.get(key, 0) + 1
+    return {"file": path.name, "property_bag_count": len(controls),
+            "native_class_counts": dict(sorted(counts.items())), "controls": controls}
+
+def render_report(results: list[dict[str, Any]]) -> str:
+    lines = [
+        "# HTC M10 v14 — расшифровка пакетов свойств",
+        "",
+        "Пакеты распознаются по листовому тегу 0x7481dd6c. Формат: UUID (16 байт, little-endian), вспомогательное 32-битное поле, число пар (big-endian), затем UTF-16BE ключи и значения с длиной в символах (big-endian). Семантика вспомогательного поля пока не назначается.",
+        "",
+        "GUID классов сопоставляются только с уже известной картой. Неизвестные GUID остаются unmapped.",
+        "",
+        "| Сцена | Пакеты | Классы |", "|---|---:|---|",
+    ]
+    for item in results:
+        counts = ", ".join("%s: %s" % (k, v) for k, v in item["native_class_counts"].items())
+        lines.append("| %s | %s | %s |" % (item["file"], item["property_bag_count"], counts or "none"))
+    for item in results:
+        lines += ["", "## " + item["file"], "",
+                  "| Смещение | Имя контрола | Класс | ControlTypeId | Пар свойств |",
+                  "|---:|---|---|---|---:|"]
+        for c in item["controls"]:
+            lines.append("| %s | %s | %s | %s | %s |" %
+                         (c["offset"], c["control_name"] or "—", c["native_class"],
+                          c["class_guid"] or "—", len(c["bag_properties"])))
+        lines += ["", "### Восстановленные трансформации", "",
+                  "| Контрол | Свойство | Значение / статус |", "|---|---|---|"]
+        for c in item["controls"]:
+            for name, entry in c["scene_properties"].items():
+                if "decoded" in entry or "encoding" in entry:
+                    value = entry.get("decoded", entry.get("encoding"))
+                    lines.append("| %s | %s | %s |" % (c["control_name"] or c["offset"], name, value))
+    return "\n".join(lines) + "\n"
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="+", type=Path)
+    parser.add_argument("--json", type=Path)
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    paths = []
+    for path in args.paths:
+        paths.extend(sorted(path.rglob("*.m10")) if path.is_dir() else [path])
+    results = [inspect_scene(path) for path in paths]
+    rendered = render_report(results)
+    print(rendered)
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(rendered, encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
