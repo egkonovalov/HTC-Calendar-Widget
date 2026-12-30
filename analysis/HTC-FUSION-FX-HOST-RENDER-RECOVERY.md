@@ -105,3 +105,27 @@ The next native call chain to disassemble is now bounded to actual symbols:
 The symbol table also confirms that the native host has an explicit world-to-screen/depth projection helper. This may expose the effective camera/viewport mapping without guessing FOV values. The symbols alone do not prove the exact call order or arguments; those still require instruction-level call-site tracing.
 
 The native host implementation is therefore no longer an entirely missing black box: the exact surface, setup, render and projection functions have been located. Their disassembly and call-site argument recovery are the next task.
+
+
+## Rosie concrete host path recovered from decompiled framework sources
+
+The Rosie framework source bundle contains the previously missing Java-side owner implementation. The actual chain is now explicit:
+
+1. Launcher.onCreate() constructs FxWorkspace, then creates HostWidgetManager(new HostActivityBridge(this, mFxWorkspace.getViewObject())).
+2. HostWidgetManager implements WidgetManager.Host; its createScene(path, visible) delegates to its Owner.
+3. The concrete owner is com.htc.launcher.HostActivityBridge.
+4. HostActivityBridge.createScene(path, visible) calls FxSceneLoader.create(path), then the static FxScene.create(loader, visible). It does not call FxView.createScene() and does not attach the scene with FxViewObject.addScene().
+5. HostActivityBridge receives the workspace's FxViewObject, but its only use of that object in the recovered class is setPackageResourcePath(path) when provider packages are added.
+6. The workspace itself is FxWorkspace extends FxView; its initFxWorkspace() sets the Fusion surface pixel format (when wallpaper composition requires it) and calls loadFxWorkspace(false).
+
+This corrects the earlier assumption that the widget scene is created directly through the visible workspace FxViewObject. The widget's root scene is created through the static native scene factory, while the workspace FxViewObject establishes the shared Fusion host/resource context.
+
+### Consequence for camera recovery
+
+The camera is not configured in HostActivityBridge.createScene(); the recovered Java owner only loads the scene and visibility flag. Therefore the default camera/viewport setup must occur in the native static FxScene.create path or in the shared FxHost established by FxWorkspace, not in widget-specific Java code.
+
+The next native trace should include the static JNI entry for FxScene.create(FxSceneLoader, boolean) in addition to the already located FxViewObject.setSurface chain. The two paths likely converge at the shared native host/scene graph, but that convergence must be demonstrated by call sites rather than assumed.
+
+### Widget container geometry clue
+
+FxWorkspace creates a widget container scene with FxScene.create(path, true) using an M10 path selected by layoutHelper.getM10PathByWH(spanX, spanY). Thus the native root scene receives a container whose dimensions are selected from the widget's grid span. The weather-clock widget's own subscene is then loaded under that container through the Widget.Host.createScene contract. This gives a concrete geometry input to investigate when tracing native camera setup.
