@@ -60,6 +60,7 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
                              "res/drawable-hdpi/common_m_weather_15.png")
             self.assertEqual(mapping["weather_m_15.png"]["source_apk_entry"],
                              "res/drawable-hdpi/common_m_weather_15.png")
+            self.assertNotIn("eather_m_15.png", mapping)
             self.assertEqual((output / "common_m_weather_15.png").read_bytes(),
                              b"htc-weather-15")
             self.assertEqual(manifest["unresolved"], [])
