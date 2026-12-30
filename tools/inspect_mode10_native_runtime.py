@@ -323,11 +323,26 @@ def inspect(item: dict) -> list[str]:
                     ["c++filt", mangled], text=True, stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL, check=False
                 ).stdout.strip()
+                if any(token in demangled for token in (
+                        "Text::", "TextLayoutWorker::", "RichTextSpan::",
+                        "FontLibrary::", "FontIdAttributes", "FontFallback",
+                        "FontsFamilyRecord")):
+                    try:
+                        text_address = int(entry[1], 16) & ~1
+                        text_size = int(entry[2], 10)
+                    except (ValueError, IndexError):
+                        text_address, text_size = 0, 0
+                    if text_size:
+                        text_symbol_inventory.append(
+                            f"{demangled} (0x{text_address:x}, {text_size} bytes)"
+                        )
                 relevant_class = any(token in demangled for token in (
                     "GraphicsDevice::", "Camera::", "Timeline::", "Node::",
                     "TransformNode::", "Mask::", "Effect::", "Material::",
-                    "Texture::", "Sprite::", "BlendModeEffect::",
-                    "DirectionalBlurEffect::", "GaussianBlurEffect::"
+                    "Texture::", "Sprite::", "Text::", "TextLayoutWorker::",
+                    "RichTextSpan::", "FontLibrary::", "FontIdAttributes",
+                    "BlendModeEffect::", "DirectionalBlurEffect::",
+                    "GaussianBlurEffect::"
                 ))
                 relevant_method = any(token in demangled for token in (
                     "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
@@ -339,7 +354,13 @@ def inspect(item: dict) -> list[str]:
                     "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
                     "PostRender", "OverrideDraw", "InternalUpdate",
                     "BlendMode", "Material", "Texture::Initialize",
-                    "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::", "FontLibrary::", "FontFallback", "FontsFamilyRecord", "FxTimelineControl::", "TimelineController::",
+                    "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::",
+                    "FontLibrary::", "FontFallback", "FontsFamilyRecord",
+                    "TextLayoutWorker::", "RichTextSpan::", "FontIdAttributes",
+                    "GetFirstLineVerticalAdjustment", "GetPositionAdjustment",
+                    "SetLayout", "LayoutString", "CalcTextRenderRect", "GetBounds",
+                    "OnStringChanged", "OnSizeChanged", "OnColorChanged",
+                    "ResumeStringUpdate", "FxTimelineControl::", "TimelineController::",
                     "RegisterSpriteProperties", "ClipToMask", "ClipToMasks"
                 ))
                 if relevant_class and relevant_method:
