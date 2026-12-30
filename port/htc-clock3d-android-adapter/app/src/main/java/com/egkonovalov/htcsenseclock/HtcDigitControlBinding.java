@@ -36,11 +36,35 @@ public final class HtcDigitControlBinding {
             top = new TileTimelines(topLayer, false);
             bottom = new TileTimelines(bottomLayer, true);
         }
+
+        /** Applies the recovered glyph frames to both top/bottom M10 tile sets. */
+        public void applyTo(HtcM10TimelineExecutor executor) {
+            if (executor == null) throw new IllegalArgumentException("executor is required");
+            applyLayer(executor, top, digits);
+            applyLayer(executor, bottom, digits);
+        }
+
+        private static void applyLayer(HtcM10TimelineExecutor executor,
+                                       TileTimelines timelines,
+                                       HtcDigitLayoutState digits) {
+            executor.setFrameAtOffset(timelines.first, digits.tensFrame);
+            executor.setFrameAtOffset(timelines.second, digits.onesFrame);
+            executor.setFrameAtOffset(timelines.center, digits.centerFrame);
+            executor.setVisibleAtOffset(timelines.first, digits.showDoubleDigits);
+            executor.setVisibleAtOffset(timelines.second, digits.showDoubleDigits);
+            executor.setVisibleAtOffset(timelines.center, digits.showCenterDigit);
+        }
     }
 
     private final List<BoundSlot> slots;
     private HtcDigitControlBinding(List<BoundSlot> slots) {
         this.slots = Collections.unmodifiableList(new ArrayList<>(slots));
+    }
+
+    /** Applies all four slot assignments to the executor before root flip playback. */
+    public void applyTo(HtcM10TimelineExecutor executor) {
+        if (executor == null) throw new IllegalArgumentException("executor is required");
+        for (BoundSlot slot : slots) slot.applyTo(executor);
     }
 
     public List<BoundSlot> slots() { return slots; }
