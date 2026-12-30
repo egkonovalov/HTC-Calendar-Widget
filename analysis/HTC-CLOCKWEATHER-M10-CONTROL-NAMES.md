@@ -18,7 +18,7 @@ The names below are read from the property bags of the exact embedded HTC assets
 | `Clock_weather_type` | FxTimelineControl | Parent weather-type control (case is significant) |
 | `timeline.info` | FxTimelineControl | Information timeline |
 | `timeline.weather_type` | FxTimelineControl | Weather-position / visibility timeline |
-| `scenecontainer.forecast_weather_sta` | unmapped GUID | Scene-container-like named control; keep class unmapped until GUID is identified |
+| `scenecontainer.forecast_weather_sta` | FxSceneContainer | Scene container for the forecast-weather scene |
 
 ## Orientation-specific text labels
 
@@ -47,6 +47,6 @@ This is a resource/runtime version difference, not a reason to silently apply pr
 - Keep separate name maps for `clock_weather_half` and `clock_weather_small` if later scene analysis shows differences.
 - Select `_l` or `_p` based on the rendered widget orientation.
 - Use the exact root timelines and their nested animation controls; parent-child nesting does not prove automatic playback.
-- The forecast container's GUID remains unmapped. Do not cast it to `FxSceneContainer` based only on the control name.
+- The forecast container GUID `dfe642e7-c66f-4170-bd36-cb5153e60a5f` is now mapped to `FxSceneContainer` using the native Fusion FX registration string table. The adjacent GUID `6e1188c0-8340-47d3-b6b9-2d4c059d1256` maps to `FxCellSceneContainer`.
 - The original weather code's condition scene contract is separate: it loads `s_XX.m10`, finds `timeline.s_XX`, and plays marker `In`.
 
