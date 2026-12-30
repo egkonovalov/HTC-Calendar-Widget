@@ -52,6 +52,26 @@ public final class HtcM10TextureRenderer {
         return new SpriteBounds(minX,minY,maxX,maxY);
     }
 
+    public static SpriteBounds bounds(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control,
+            Map<String,HtcM10ControlFrame> frames) throws JSONException {
+        if(scene==null||control==null) return null;
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,control,frames);
+        if(!world.visible||world.opacity<=0f) return null;
+        float[][] points=vertices(control);
+        if(points==null) return null;
+        float[] pivot=pivot(control);
+        float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
+        float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
+        for(float[] vertex:points) {
+            HtcM10HierarchyTransform.Point p=world.map(vertex[0]-pivot[0],vertex[1]-pivot[1],vertex[2]);
+            float x=world.x+pivot[0]+p.x,y=world.y+pivot[1]+p.y;
+            minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+            minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+        }
+        return new SpriteBounds(minX,minY,maxX,maxY);
+    }
+
     public static void draw(Canvas canvas, AssetManager assets,
             HtcM10SceneAssetLoader.Scene scene, HtcM10CanvasRenderer.Style style,
             Map<String,HtcM10ControlFrame> frameByControl)
