@@ -42,6 +42,41 @@ jobs:
           Includes decoded HTC clock/weather smali, resources and assets for port analysis.
           This is original ROM code, not a port/build for Android 16.
           EOF
+      - name: Inspect HTC Rosie, Fusion FX and weather/location dependencies
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system"
+          mkdir -p deps decoded-deps report/dependency-search
+          for item in \
+            framework/com.htc.android.rosie.jar \
+            framework/com.htc.fusion.fx.jar \
+            framework/com.htc.lockscreen.fusion.jar \
+            app/Weather.apk \
+            app/WeatherProvider.apk \
+            app/WeatherSyncProvider.apk \
+            app/HtcLocationService.apk \
+            app/HtcWeather3DWidget.apk \
+            app/fusion.apk \
+            app/Rosie.apk; do
+            name="${item##*/}"
+            curl -fL --retry 3 "$BASE/$item" -o "deps/$name"
+            sha256sum "deps/$name" >> report/dependency-sha256.txt
+          done
+          curl -fL --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip -o jadx.zip
+          unzip -q jadx.zip -d jadx
+          chmod +x jadx/bin/jadx
+          for f in deps/*; do
+            base="${f##*/}"
+            out="decoded-deps/${base%.*}"
+            jadx/bin/jadx --no-res -d "$out" "$f" > /tmp/jadx.log 2>&1 || { cat /tmp/jadx.log; exit 1; }
+          done
+          grep -RinE 'com\.htc\.clock\.util|LocationCtrl|LocationListener|WeatherUtility|WeatherLocation|FxScene|FxTimelineControl|class FxScene|class FxTimelineControl|\.m10|Fusion' decoded-deps > report/dependency-search/hits.txt || true
+          find decoded-deps -type f | sort > report/dependency-search/files.txt
+          grep -RhoE 'package com\.htc\.[A-Za-z0-9_.]+' decoded-deps | sort -u > report/dependency-search/packages.txt || true
+          file deps/* > report/dependency-search/file-types.txt
+          strings decoded/assets/Port/*.m10 2>/dev/null | head -100 > report/dependency-search/m10-strings.txt || true
+          cp -r decoded-deps report/
+      - uses: actions/upload-artifact@v4
       - uses: actions/upload-artifact@v4
         with:
           name: htc-clock3d-original-source
