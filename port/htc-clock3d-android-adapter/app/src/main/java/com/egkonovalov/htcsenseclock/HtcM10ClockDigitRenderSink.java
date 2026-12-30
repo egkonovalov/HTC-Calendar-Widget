@@ -42,7 +42,6 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     @Override public synchronized void onDigitStep(String component,
             HtcDigitFlipSequence.Step step) {
         HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState());
-        visibility.clear();
         visibility.putAll(binding.visibilityOverrides());
     }
 
