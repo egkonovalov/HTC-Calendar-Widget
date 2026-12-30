@@ -86,6 +86,7 @@ class V14PropertyBagTests(unittest.TestCase):
             "420000001e23a82d0000000042000000"
             "c0618c7c02000080820100003a671963"
         )
+        struct.pack_into("<I", header, 36, 0x80000003)
         first = struct.pack("<IIfff", 0, 123, 10.0, 20.0, 0.0)
         second = struct.pack("<IIfff", 123, 1, 11.0, 20.0, 0.0)
         terminal = struct.pack("<IIff", 124, 77, 12.0, 20.0)
@@ -119,6 +120,7 @@ class V14PropertyBagTests(unittest.TestCase):
             "420000001e23a82d0000000042000000"
             "c0618c7c02000080820100003a671963"
         )
+        struct.pack_into("<I", header, 36, 0x80000003)
         samples = struct.pack("<IIf", 0, 1, 0.0) + struct.pack("<IIf", 1, 1, 0.5)
         terminal = struct.pack("<II", 2, 39)
         result = decode_scalar_track(header + samples + terminal)
