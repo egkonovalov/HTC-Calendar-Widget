@@ -53,8 +53,8 @@ final class WidgetRenderer {
             // scene's no-weather state; do not draw placeholder city/temp/condition
             // strings over the original label layout.
             labels.put(names.noWeather, "Погодные данные недоступны");
-            Bitmap bitmap = HtcM10CanvasRenderer.renderClockWeatherLabels(
-                    scene, widthPx, heightPx, density, landscape, labels);
+            Bitmap bitmap = HtcM10CanvasRenderer.renderClockWeatherScene(
+                    context.getAssets(), scene, widthPx, heightPx, density, landscape, labels);
             views.setImageViewBitmap(R.id.m10_scene, bitmap);
             views.setViewVisibility(R.id.date, android.view.View.GONE);
             views.setViewVisibility(R.id.temperature, android.view.View.GONE);
