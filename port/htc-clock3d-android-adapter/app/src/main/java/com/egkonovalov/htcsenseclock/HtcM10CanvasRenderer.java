@@ -156,6 +156,22 @@ public final class HtcM10CanvasRenderer {
             Map<String,Float> digitFrameOverrides,
             HtcM10SceneAssetLoader.Scene conditionScene,
             Map<String,HtcM10ControlFrame> conditionFrames) {
+        HtcM10TextureAssetLoader textures=assets==null?null:HtcM10TextureAssetLoader.open(assets);
+        return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
+                textByControl,frameOverrides,visibilityOverrides,digitFrameOverrides,
+                conditionScene,conditionFrames,textures);
+    }
+
+    /** Render using a caller-owned bitmap cache so 30 fps playback does not decode PNGs repeatedly. */
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frameOverrides,
+            Map<String,Boolean> visibilityOverrides,
+            Map<String,Float> digitFrameOverrides,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            Map<String,HtcM10ControlFrame> conditionFrames,
+            HtcM10TextureAssetLoader textureLoader) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
@@ -245,15 +261,15 @@ public final class HtcM10CanvasRenderer {
 
         Bitmap output=Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(output);
-        if (assets != null) {
+        if (textureLoader != null) {
             try {
-                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames,expandedVisibility);
+                HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,expandedVisibility);
             } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
                 // Text labels remain available if a particular source texture is absent.
             }
             if(conditionScene!=null) {
                 try {
-                    HtcM10ConditionSceneRenderer.drawInto(canvas,assets,scene,conditionScene,fitted,frames,conditionFrames);
+                    HtcM10ConditionSceneRenderer.drawInto(canvas,textureLoader,scene,conditionScene,fitted,frames,conditionFrames);
                 } catch (java.io.IOException | org.json.JSONException conditionUnavailable) {
                     // Keep the clock and recovered text controls if a condition texture is absent.
                 }
