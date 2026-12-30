@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Matrix;
 import android.graphics.RectF;
+import android.graphics.Path;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -157,40 +158,64 @@ public final class HtcM10TextureRenderer {
 
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         for (Sprite sprite:drawOrder) {
-            int save=canvas.save();
-            // Apply the caller's global scene-to-surface transform before the
-            // native device camera, then draw the projected quad in surface pixels.
-            float[] source=sprite.source;
-            float[] target=new float[8];
-            boolean projectable=true;
-            for(int corner=0;corner<4;corner++) {
-                float[] vertex=sprite.vertices[corner];
-                HtcM10HierarchyTransform.Point point=sprite.transform.map(
-                        vertex[0],vertex[1],vertex[2]);
-                HtcM10CameraMatrices.ProjectedPoint projected=camera.project(
-                        point.x*style.pixelsPerM10Unit+style.originX,
-                        point.y*style.pixelsPerM10Unit+style.originY,
-                        point.z*style.pixelsPerM10Unit);
-                if (!Float.isFinite(projected.x) || !Float.isFinite(projected.y)
-                        || projected.clipW <= 0.0f
-                        || projected.depth < 0.0f || projected.depth > 1.0f) {
-                    projectable=false;
-                    break;
-                }
-                target[corner*2]=projected.x;
-                target[corner*2+1]=projected.y;
-            }
-            if (!projectable) {
-                canvas.restoreToCount(save);
-                continue;
-            }
+            drawClippedSprite(canvas,sprite,camera,style,paint);
+        }
+    }
+
+    /**
+     * Native GL clips textured triangles against all six homogeneous frustum
+     * planes. Clip the M10 quad before perspective division and triangulate
+     * the resulting convex polygon, preserving interpolated source UVs.
+     */
+    private static void drawClippedSprite(Canvas canvas,Sprite sprite,
+            HtcM10CameraMatrices camera,HtcM10CanvasRenderer.Style style,Paint paint) {
+        float[] source=sprite.source;
+        float[][] clipVertices=new float[4][6];
+        for(int corner=0;corner<4;corner++) {
+            float[] vertex=sprite.vertices[corner];
+            HtcM10HierarchyTransform.Point point=sprite.transform.map(
+                    vertex[0],vertex[1],vertex[2]);
+            float[] clip=camera.clipCoordinates(
+                    point.x*style.pixelsPerM10Unit+style.originX,
+                    point.y*style.pixelsPerM10Unit+style.originY,
+                    point.z*style.pixelsPerM10Unit);
+            clipVertices[corner]=new float[]{
+                    clip[0],clip[1],clip[2],clip[3],
+                    source[corner*2],source[corner*2+1]
+            };
+        }
+        List<float[]> polygon=HtcM10CameraClipper.clip(clipVertices);
+        if(polygon.size()<3) return;
+        float[][] screen=new float[polygon.size()][2];
+        for(int i=0;i<polygon.size();i++) {
+            float[] v=polygon.get(i);
+            if(v[3]<=0f) return;
+            float ndcX=v[0]/v[3], ndcY=v[1]/v[3];
+            screen[i][0]=(ndcX+1f)*0.5f*canvas.getWidth();
+            screen[i][1]=(1f-ndcY)*0.5f*canvas.getHeight();
+        }
+        paint.setAlpha(Math.round(sprite.transform.opacity*255f));
+        // A fan triangulation is exact for the convex polygon produced by
+        // clipping a convex M10 quad against the camera frustum.
+        for(int i=1;i<polygon.size()-1;i++) {
+            float[] a=polygon.get(0), b=polygon.get(i), c=polygon.get(i+1);
+            float[] sourceTriangle={a[4],a[5],b[4],b[5],c[4],c[5]};
+            float[] targetTriangle={
+                    screen[0][0],screen[0][1],
+                    screen[i][0],screen[i][1],
+                    screen[i+1][0],screen[i+1][1]
+            };
             Matrix textureToSurface=new Matrix();
-            if(!textureToSurface.setPolyToPoly(source,0,target,0,4)) {
-                canvas.restoreToCount(save);
+            if(!textureToSurface.setPolyToPoly(sourceTriangle,0,targetTriangle,0,3))
                 continue;
-            }
+            Path clipPath=new Path();
+            clipPath.moveTo(targetTriangle[0],targetTriangle[1]);
+            clipPath.lineTo(targetTriangle[2],targetTriangle[3]);
+            clipPath.lineTo(targetTriangle[4],targetTriangle[5]);
+            clipPath.close();
+            int save=canvas.save();
+            canvas.clipPath(clipPath);
             canvas.concat(textureToSurface);
-            paint.setAlpha(Math.round(sprite.transform.opacity*255f));
             canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
             canvas.restoreToCount(save);
         }
