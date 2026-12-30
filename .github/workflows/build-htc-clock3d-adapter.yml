@@ -5,6 +5,7 @@ on:
     paths:
       - "port/htc-clock3d-android-adapter/**"
       - ".github/workflows/build-htc-clock3d-adapter.yml"
+      - ".github/workflows/acquire-m10-decoder.yml"
 permissions:
   contents: read
   actions: read
