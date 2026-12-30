@@ -207,6 +207,7 @@ def inspect(item: dict) -> list[str]:
         timeline_camera_lookup_table = ""
         timeline_parent_lookup = ""
         camera_factory_callers = []
+        camera_factory_pointer_refs = []
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
@@ -369,7 +370,6 @@ def inspect(item: dict) -> list[str]:
             targets = {"0x58084": "Camera factory thunk",
                        "0x758a8": "Timeline::GetRenderCamera"}
             current_function = "[unknown function]"
-            camera_factory_pointer_refs = []
             # The factory is registered through ClassFactory/ClassContainer
             # function pointers, so its references may be data relocations
             # rather than direct BL instructions.
