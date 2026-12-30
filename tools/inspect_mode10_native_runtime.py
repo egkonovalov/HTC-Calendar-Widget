@@ -264,6 +264,7 @@ def inspect(item: dict) -> list[str]:
         texture_format_table = []
         native_trace_disassembly = []
         render_node_disassembly = ""
+        sprite_property_disassembly = ""
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
@@ -300,7 +301,8 @@ def inspect(item: dict) -> list[str]:
                     "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
                     "PostRender", "OverrideDraw", "InternalUpdate",
                     "BlendMode", "Material", "Texture::Initialize",
-                    "Texture::CreateTexture", "GenerateNormals"
+                    "Texture::CreateTexture", "GenerateNormals",
+                    "RegisterSpriteProperties"
                 ))
                 if relevant_class and relevant_method:
                     try:
@@ -343,6 +345,8 @@ def inspect(item: dict) -> list[str]:
             )
             # Render(Node*) may be local/hidden; inspect its verified call target directly.
             render_node_disassembly = disassemble(lib, 0x5073c, 0x300)
+            # Sprite::RegisterSpriteProperties is local in this build.
+            sprite_property_disassembly = disassemble(lib, 0x61bc4, 0x180)
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
@@ -598,6 +602,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### GraphicsDevice::Render(Node*) direct address trace (0x5073c)",
         render_node_disassembly.strip(),
+        "",
+        "### Sprite::RegisterSpriteProperties direct address trace (0x61bc4)",
+        sprite_property_disassembly.strip(),
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
