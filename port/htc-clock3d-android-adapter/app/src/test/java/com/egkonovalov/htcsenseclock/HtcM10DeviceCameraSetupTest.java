@@ -24,6 +24,28 @@ public class HtcM10DeviceCameraSetupTest {
                 setup.viewport(), 0.0f);
     }
 
+    @Test public void setupMillimeterComputesNativeCameraCenterAndDepth() {
+        HtcM10DeviceCameraSetup setup = HtcM10DeviceCameraSetup.create(800, 480);
+        float[] position = setup.cameraPosition();
+        assertEquals(400.0f, position[0], 0.0f);
+        assertEquals(240.0f, position[1], 0.0f);
+        assertEquals(-0.0018f, position[2], 0.000001f);
+
+        HtcM10DeviceCameraSetup widget =
+                HtcM10DeviceCameraSetup.create(530, 344);
+        float[] widgetPosition = widget.cameraPosition();
+        assertEquals(265.0f, widgetPosition[0], 0.0f);
+        assertEquals(172.0f, widgetPosition[1], 0.0f);
+        assertEquals(-0.002716986f, widgetPosition[2], 0.000001f);
+    }
+
+    @Test public void cameraPositionIsReturnedAsFreshVector() {
+        HtcM10DeviceCameraSetup setup = HtcM10DeviceCameraSetup.create(800, 480);
+        float[] position = setup.cameraPosition();
+        position[0] = 0.0f;
+        assertEquals(400.0f, setup.cameraPosition()[0], 0.0f);
+    }
+
     @Test public void viewportIsReturnedAsDefensiveCopy() {
         HtcM10DeviceCameraSetup setup = HtcM10DeviceCameraSetup.create(800, 480);
         float[] viewport = setup.viewport();
