@@ -147,3 +147,15 @@ Not yet established:
 - Whether the digit flip timeline switches camera/depth state at a particular frame.
 
 Next tracing target: identify the native code that populates the camera-reference fields and the code paths that call `PushCamera` / `PushCameraDepth` / `FlushDepthSorting` from the clock's render traversal. The adapter must not hardcode projection or depth behavior until those paths and source scene values are correlated.
+
+## Native camera/depth trace follow-up (CI artifact 18259587081)
+
+The ARMv7 disassembly pass now completes in GitHub Actions. It confirms several runtime facts but does not yet recover the camera instance used by the clock scene:
+
+- `Camera::RegisterProperties` registers the native camera properties `Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`, and `Viewport`. These are engine capabilities, not values recovered from the clock M10 files.
+- `Timeline::GetRenderCamera` first checks the timeline's camera reference at native object offset `0x338`; when absent it walks `Node::GetParent()` and checks the same reference on ancestors. It then checks the fallback reference at `0x33c`. These are native in-memory object offsets, not serialized M10 offsets.
+- `Timeline::PolicyRender` dispatches child nodes through `GraphicsDevice::Render(Node*)`; the batching branch is selected by the timeline's render-policy field and checks whether batching is enabled.
+- `GraphicsDevice::FlushDepthSorting` calls `SortAndRender` before continuing the depth-sorting pass. `SetDepthTestEnabled` is a separate graphics-device state operation.
+- The exported `PushCamera`, `PushCameraDepth`, `PopCameraDepth`, and `SetCameraDepth` symbols resolve to the same two-byte address as `Node::InternalRender` in this library image. Their exported symbol entries therefore do not provide usable standalone implementations or trustworthy call-site evidence; they must not be treated as recovered camera setup code.
+
+The current clock M10 exports still contain no decoded camera control or camera-property instance. Therefore the camera's concrete owner, projection mode/values, and the exact depth-state transitions for the flip timelines remain unresolved. The Android Canvas renderer must continue to be described as an approximation, not native Fusion FX parity. The next useful trace is the object construction/scene-loader path that populates the native timeline camera references, followed by the native render dispatch path that consumes `DepthTest` / `DepthSort` values.
