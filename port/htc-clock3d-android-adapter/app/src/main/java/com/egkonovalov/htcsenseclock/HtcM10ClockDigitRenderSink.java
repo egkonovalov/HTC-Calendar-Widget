@@ -43,10 +43,16 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
             throw new IllegalArgumentException("initial time must be 24-hour time");
         completedHour=initialHour; completedMinute=initialMinute;
+        applyDigitState("minute",new HtcDigitFlipSequence.Step(initialMinute,initialMinute,0,1.0f,60));
+        applyDigitState("hour",new HtcDigitFlipSequence.Step(initialHour,initialHour,0,1.0f,24));
     }
 
     @Override public synchronized void onDigitStep(String component,
             HtcDigitFlipSequence.Step step) {
+        applyDigitState(component,step);
+    }
+
+    private void applyDigitState(String component,HtcDigitFlipSequence.Step step) {
         String root="hour".equals(component)
                 ? ClockWeatherControlNames.HOUR_FLIP_TIMELINE
                 : ClockWeatherControlNames.MINUTE_FLIP_TIMELINE;
