@@ -325,7 +325,8 @@ def inspect(item: dict) -> list[str]:
                 ).stdout.strip()
                 if any(token in demangled for token in (
                         "Text::", "TextLayoutWorker::", "RichTextSpan::",
-                        "FontLibrary::", "FontIdAttributes", "FontFallback",
+                        "LayoutICU::", "ParagraphLayout", "FontLibrary::",
+                        "FontIdAttributes", "FontFallback",
                         "FontsFamilyRecord")):
                     try:
                         text_address = int(entry[1], 16) & ~1
