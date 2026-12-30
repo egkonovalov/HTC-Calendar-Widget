@@ -121,6 +121,26 @@ def decode_layer_wrapper_value(name: str, wrapper_tag: int):
     return None
 
 
+def decode_mask_vector_list(name: str, raw: bytes, wrapper_tag: int):
+    """Decode a nested M10 mask vector list; wrapper word carries the final float."""
+    if name not in {"MaskVertices", "MaskNormals", "MaskPlanes"} or len(raw) < 12:
+        return None
+    if struct.unpack_from("<I", raw)[0] != STRING_MARKER:
+        return None
+    record_word, record_tag = struct.unpack_from("<II", raw, 4)
+    payload_size, flags = record_word >> 4, record_word & 0x0F
+    if flags != 2 or record_tag != 0x7C989E34:
+        return None
+    payload = raw[12:] + struct.pack("<I", wrapper_tag)
+    if payload_size == 0 or payload_size % 12 != 0 or len(payload) != payload_size:
+        return None
+    values = struct.unpack("<" + "f" * (payload_size // 4), payload)
+    if not all(math.isfinite(value) for value in values):
+        return None
+    return [list(values[index:index + 3])
+            for index in range(0, len(values), 3)]
+
+
 def decode_diffuse_color(raw: bytes, wrapper_tag: int):
     """Decode Sprite::DiffuseColor as RGB payload plus byte alpha wrapper."""
     rgb = decode_marked_vector(raw, 3)
@@ -358,6 +378,10 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                     entry["decoded"] = decoded
             if name == "DiffuseColor":
                 decoded = decode_diffuse_color(raw, wrapper["tag"])
+                if decoded is not None:
+                    entry["decoded"] = decoded
+            if name in ("MaskVertices", "MaskNormals", "MaskPlanes"):
+                decoded = decode_mask_vector_list(name, raw, wrapper["tag"])
                 if decoded is not None:
                     entry["decoded"] = decoded
             if name == "AntiAliased":
