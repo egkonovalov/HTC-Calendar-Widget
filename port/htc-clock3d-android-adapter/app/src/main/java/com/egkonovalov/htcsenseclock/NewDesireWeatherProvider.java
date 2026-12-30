@@ -29,7 +29,7 @@ public final class NewDesireWeatherProvider {
     private static final String PREFS="new_desire_weather";
     private static final String KEY_CITY="city", KEY_TEMP="temp", KEY_CONDITION="condition",
             KEY_HIGH="high", KEY_LOW="low", KEY_WMO="wmo", KEY_ICON="icon", KEY_NIGHT="night",
-            KEY_UPDATED="updated";
+            KEY_UPDATED="updated", KEY_ATTEMPT="attempt";
     private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
     private NewDesireWeatherProvider() {}
 
@@ -42,7 +42,7 @@ public final class NewDesireWeatherProvider {
                 p.getBoolean(KEY_NIGHT,false));
     }
 
-    public static void refreshIfStale(Context context, Callback callback) {
+    public static synchronized void refreshIfStale(Context context, Callback callback) {
         Context app=context.getApplicationContext();
         SharedPreferences p=app.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
         if(app.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED
@@ -50,6 +50,8 @@ public final class NewDesireWeatherProvider {
             return;
         long now=System.currentTimeMillis();
         if(now-p.getLong(KEY_UPDATED,0L)<30L*60L*1000L) return;
+        if(now-p.getLong(KEY_ATTEMPT,0L)<15L*60L*1000L) return;
+        p.edit().putLong(KEY_ATTEMPT,now).apply();
         EXECUTOR.execute(() -> {
             WeatherSnapshot snapshot;
             try { snapshot=load(app); }
