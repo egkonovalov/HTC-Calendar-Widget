@@ -60,7 +60,7 @@ class V14PropertyBagTests(unittest.TestCase):
             "420000001e23a82d0000000042000000"
             "c0618c7c02000080820100003a671963"
         )
-        sample = struct.pack("<IIfff", 0, 1, 1.0, 1.07, 1.0)
+        sample = struct.pack("<IIfff", 0, 10, 1.0, 1.07, 1.0)
         terminal = struct.pack("<IIff", 10, 50, 1.0, 1.0)
         result = decode_vector_track(header + sample + terminal)
         self.assertIsNotNone(result)
