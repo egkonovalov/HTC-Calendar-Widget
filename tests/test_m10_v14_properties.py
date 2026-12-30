@@ -67,7 +67,23 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(result["samples"][0]["frame"], 0)
         self.assertAlmostEqual(result["samples"][0]["value_xyz"][1], 1.07, delta=1e-6)
         self.assertEqual(result["terminal"]["frame"], 10)
-        self.assertEqual(result["terminal"]["mode_code"], 50)
+        self.assertEqual(result["terminal"]["terminal_word"], 50)
+
+    def test_vector_frame_delta_matches_next_keyframe(self):
+        header = bytes.fromhex(
+            "e9a3153e42000000e7308d7ce7299450"
+            "420000001e23a82d0000000042000000"
+            "c0618c7c02000080820100003a671963"
+        )
+        first = struct.pack("<IIfff", 0, 123, 10.0, 20.0, 0.0)
+        second = struct.pack("<IIfff", 123, 1, 11.0, 20.0, 0.0)
+        terminal = struct.pack("<IIff", 124, 77, 12.0, 20.0)
+        result = decode_vector_track(header + first + second + terminal)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["samples"][0]["frame_delta_to_next"], 123)
+        self.assertEqual(result["samples"][1]["frame"] -
+                         result["samples"][0]["frame"], 123)
+        self.assertEqual(result["terminal"]["terminal_word"], 77)
 
     def test_rotation_quaternion_track_and_terminal_metadata(self):
         header = bytes.fromhex(
@@ -80,7 +96,7 @@ class V14PropertyBagTests(unittest.TestCase):
         result = decode_rotation_track(header + sample + terminal)
         self.assertIsNotNone(result)
         self.assertEqual(result["samples"][0]["frame"], 0)
-        self.assertEqual(result["samples"][0]["mode_code"], 1)
+        self.assertEqual(result["samples"][0]["frame_delta_to_next"], 1)
         self.assertEqual(result["samples"][0]["quaternion_xyzw"], [0.0, 0.0, 0.0, 1.0])
         self.assertEqual(result["terminal"]["frame"], 1)
         self.assertEqual(result["terminal"]["mode_code"], 35)
