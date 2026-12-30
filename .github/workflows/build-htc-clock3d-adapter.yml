@@ -172,12 +172,31 @@ jobs:
             assets/htc_m10/clock_weather_small.m10.json \
             assets/htc_m10/weather_scene.m10.json \
             assets/htc_m10/weather_full.m10.json \
+            assets/htc_m10_v2/s_01.m10.json \
+            assets/htc_m10_v2/s_15.m10.json \
+            assets/htc_m10_v2/s_33.m10.json \
+            assets/htc_m10_v2/s_41.m10.json \
+            assets/htc_m10_v2/s_44.m10.json \
             assets/htc_textures/texture-map.json \
+            assets/htc_textures/m10-v2-texture-resolution.json \
             assets/htc_textures/fall_snowflake.png \
             assets/htc_textures/raindrop_01.png \
             assets/htc_textures/common_digit_0.png; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
+          python3 - <<'PY'
+          import json, pathlib
+          base=pathlib.Path("app/src/main/assets")
+          scene=json.loads((base/"htc_m10_v2/s_01.m10.json").read_text())
+          sprites=[c for c in scene["controls"] if c["native_class"]=="FxDynamicImage"]
+          if not sprites:
+              raise SystemExit("M10 v2 condition scene export has no dynamic-image controls")
+          if not any(len(c.get("scene",{}).get("Vertices",{}).get("value",[]))==4 for c in sprites):
+              raise SystemExit("M10 v2 condition scene export has no decoded XYZ quad geometry")
+          resolution=json.loads((base/"htc_textures/m10-v2-texture-resolution.json").read_text())
+          print(f"v2_condition_sprites={len(sprites)} exact_texture_matches={len(resolution['resolved'])} "
+                f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: htc-m10-v2-weather-scene-analysis
