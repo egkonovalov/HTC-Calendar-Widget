@@ -54,7 +54,7 @@ jobs:
                   print(f'{name}: {len(data)} bytes from {matches[0]}')
           condition_files=sorted(
               x for x in weather.namelist()
-              if re.fullmatch(r's_[0-9]{2}\\.m10', pathlib.PurePosixPath(x).name)
+              if re.fullmatch(r's_[0-9]{2}\.m10', pathlib.PurePosixPath(x).name)
           )
           if not condition_files: raise SystemExit('no s_XX.m10 weather condition scenes found')
           for member in condition_files:
