@@ -82,10 +82,9 @@ Native type recovery establishes that `MaskVertices` is
 `List<List<Vector3>>`, indexed by active keyframe, while `MaskNormals` and
 `MaskPlanes` are `List<Vector3>`. The selected inner vertex list uses
 12-byte XYZ elements; the outer runtime entries have a 16-byte stride.
-The exact nested-list wire format and size-word semantics remain unresolved.
-Since the target mask loads as Type 2, this gap is required to restore its
-original triangle-mesh touch region, although it does not block draw-time
-clock composition.
+The nested-list wire format and frame mapping are now recovered. The target
+mask loads as Type 2, so these two triangle meshes are required to restore its
+original touch region; they do not block draw-time clock composition.
 
 ## Effect classes
 
@@ -116,15 +115,14 @@ scenes. They remain unsupported general Fusion capabilities.
 
 ## Remaining work
 
-1. Recover the exact serialized list format for `MaskVertices`,
-   `MaskNormals`, and `MaskPlanes`, including the four-byte boundary
-   discrepancy and nested-list framing.
-2. Map the native active-keyframe index to the correct inner Vector3 list.
+1. Connect the two decoded MaskVertices lists to native keyframe selection
+   (30.0 and 31.0) in the Android model.
+2. Port the Type-2 triangle-mesh point-in-mask test into the local-space
+   selection path and verify it against the source geometry.
 3. Preserve the non-Type-1 diagnostic/pass-through behavior in
    `Sprite::ClipToMask`; Type 2 does not clip sprite selection geometry.
-4. Implement Type-1 polygon/plane clipping of Sprite selection geometry.
-5. Implement Type-2 local-space point-in-mask hit testing only where the
-   original scene interaction uses it.
+4. Keep Type-1 polygon/plane selection clipping as a separate capability for
+   scenes that actually use Type 1.
 
 The renderer's homogeneous six-plane frustum clipping is a separate camera
 primitive and does not substitute for native mask hit testing.
@@ -184,13 +182,18 @@ XYZ vectors. Therefore the 16-byte stride is the runtime outer-list entry
 stride; it is not a 16-byte vertex format. The selected per-keyframe
 vertex collection itself is a normal 3-float Vector3 list.
 
-The real exported source payload still does not pass the provisional flat
-vector decoder. The Android exporter therefore preserves the original bytes
-and does not mark the target mask geometry as decoded. Synthetic fixtures
-that decode correctly are not evidence that the target scene's nested-list
-framing has been recovered.
+The original v14 tree resolves the nested-list framing. The
+`MaskVertices` property wrapper contains a property-value/header node and
+two zero-tag sibling records. Native `ListProperty<List<Vector3>>` loading
+enumerates those two sibling records as its per-keyframe inner lists; each
+contains one marked Vector3 payload. The property header node is not a
+keyframe mesh and must not be mistaken for frame zero.
 
-The native property types and in-memory layout are now established. The
-remaining serialization gap is the nested-list reader/writer format and the
-meaning of the four-byte size-word offset. Do not construct the Android
-hit-test mesh from a guessed split of the raw bytes.
+The two actual frame lists each decode to exactly 21 XYZ vectors (seven
+triangles), matching the two `Keyframes` values `30.0` and `31.0`.
+The per-frame wrapper word is zero, so the final vertex component is also
+zero. The earlier flat decode of the property header used its outer
+`0x42000000` wrapper word (32.0) as a vertex component; that was the wrong
+node. The updated decoder preserves the header separately and exports the
+two frame lists in source order. The remaining task is to connect these
+validated frame lists to the Android hit-test path, not to guess their split.
