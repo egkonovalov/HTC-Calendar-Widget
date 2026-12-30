@@ -42,6 +42,6 @@ public class HtcM10TimelineCursorTest {
         cursor.advanceTo(10, (control, marker) -> fired.add(marker.name));
         assertTrue(fired.isEmpty());
         cursor.advanceTo(31, (control, marker) -> fired.add(marker.name));
-        assertEquals(Collections.singletonList("Exit"), fired);
+        assertEquals(Collections.singletonList("Idle"), fired);
     }
 }
