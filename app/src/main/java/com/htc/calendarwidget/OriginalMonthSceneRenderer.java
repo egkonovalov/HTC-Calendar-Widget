@@ -125,7 +125,7 @@ public final class OriginalMonthSceneRenderer {
     }
 
     /** Text-only date overlay for the compact 4x1 base, which already contains its paper artwork. */
-    public Bitmap renderCompactTearoffText(String monthLabel, int dayOfMonth) {
+    public Bitmap renderCompactTearoffText(Context context, String monthLabel, int dayOfMonth) {
         final int width = 137;
         final int height = 135;
         Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
