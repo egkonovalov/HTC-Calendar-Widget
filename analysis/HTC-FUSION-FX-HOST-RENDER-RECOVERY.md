@@ -223,3 +223,34 @@ The pinned `libmode10.so` also identifies Camera as a registered class:
 This establishes that the native class factory can instantiate Camera.
 The actual caller/class ID used by the Rosie workspace is not yet recovered,
 and the widget-specific camera's projection properties remain unknown.
+
+## Native GraphicsDevice depth-queue path
+
+The full `GraphicsDevice::Render(Node*)` disassembly at `0x5073c`
+provides another concrete part of the original render path:
+
+- `Timeline::PolicyRender()` calls `GraphicsDevice::Render(Node*)` for
+  the nodes selected for rendering.
+- `GraphicsDevice::SortAndRender()` also dispatches each queued node
+  through that renderer.
+- The renderer obtains the node's world transform, obtains the active
+  graphics-device matrix through a virtual device method, transforms the
+  node's reference point into that device space, and uses the resulting
+  depth value to place the node in the depth-sorting queues.
+- The function maintains two separate depth queues (node pointers and
+  depth/reference values) and invokes `FlushDepthSorting()` when the
+  relevant rendering group changes.
+
+This confirms that native depth ordering is not simply the M10 `Layer`
+number or local Z. It is based on a point transformed into the graphics
+device's view space. The Android renderer's current layer/source-order sort
+is therefore only a temporary 2D ordering approximation.
+
+The missing matrix provider is in the actual graphics backend/device
+implementation, not in the Rosie wrapper or the clock scene. A new
+`inspect_mode10_graphics_runtime.py` audit now inspects the pinned
+`libmode10GLES20.so`, `libmode10Graphics_alpha.so`,
+`libmode10_alpha.so`, and `libmode10_wallpapers.so` libraries, including
+LOCAL symbols, for the camera, projection, viewport and depth matrix methods.
+Do not substitute local-Z sorting until the backend's view matrix and
+depth-queue semantics are recovered.
