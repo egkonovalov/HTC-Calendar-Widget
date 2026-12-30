@@ -34,7 +34,11 @@ def main():
             with zipfile.ZipFile(apk_path) as archive:
                 for entry in archive.namelist():
                     path=Path(entry)
-                    if path.suffix.casefold() not in EXTENSIONS or path.stem.casefold()!=folded:
+                    if path.suffix.casefold() not in EXTENSIONS:
+                        continue
+                    requested=Path(name)
+                    exact=(path.name.casefold()==folded) if requested.suffix else (path.stem.casefold()==folded)
+                    if not exact:
                         continue
                     if not entry.startswith(("res/drawable/","res/drawable-hdpi/","res/drawable-xhdpi/",
                                              "res/drawable-mdpi/","assets/")):
