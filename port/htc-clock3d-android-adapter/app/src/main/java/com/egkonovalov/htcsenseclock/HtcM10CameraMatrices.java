@@ -61,6 +61,20 @@ public final class HtcM10CameraMatrices {
         return matrix;
     }
 
+    public float[] cameraPosition() { return position.clone(); }
+
+    /** Unnormalized world-space ray direction through a top-left-origin device pixel. */
+    public float[] rayDirectionForPixel(float pixelX, float pixelY) {
+        if (!Float.isFinite(pixelX) || !Float.isFinite(pixelY))
+            throw new IllegalArgumentException("finite pixel coordinates required");
+        float ndcX = 2.0f * pixelX / camera.widthPixels() - 1.0f;
+        float ndcY = 1.0f - 2.0f * pixelY / camera.heightPixels();
+        float[] projection = projectionMatrix();
+        if (projection[0] == 0.0f || projection[5] == 0.0f)
+            throw new IllegalStateException("camera projection is singular");
+        return new float[]{ndcX / projection[0], ndcY / projection[5], -1.0f};
+    }
+
     public float cameraSpaceX(float worldX) { return worldX - position[0]; }
     public float cameraSpaceY(float worldY) { return worldY - position[1]; }
     public float cameraSpaceZ(float worldZ) { return worldZ - position[2]; }
