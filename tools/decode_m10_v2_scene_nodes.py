@@ -20,6 +20,7 @@ from tools.decode_m10_transform_properties import read_property_entries
 FACTORY_TAG = 0x7C8D30E7
 FACTORY_HINTS = {
     0x19930C9C: ("FxTimelineControl", "same factory ID as typed FxTimelineControl nodes"),
+    0x2B4171CE: ("Camera", "native mode10 Camera class ID recovered from libmode10.so"),
     0x51A63A9C: ("FxDynamicImage", "inferred from image-name, Vertices, Size and texture-reference signature"),
 }
 IMAGE_STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
@@ -76,7 +77,7 @@ def inspect_scene(path: Path, factory_map: dict[int, str]) -> dict:
         bag_props = bag["properties"] if bag else {}
         name = (bag_props.get("Control Name") or bag_props.get("Name")
                 or properties.get("Name") or "")
-        if not name and "Markers" not in properties:
+        if not name and "Markers" not in properties and factory_map.get(fid) != "Camera":
             continue
         native_class = bag["native_class"] if bag else factory_map.get(fid, "unmapped")
         control = {
