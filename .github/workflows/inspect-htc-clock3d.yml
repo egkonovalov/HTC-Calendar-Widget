@@ -51,6 +51,11 @@ jobs:
             framework/com.htc.android.rosie.jar \
             framework/com.htc.fusion.fx.jar \
             framework/com.htc.lockscreen.fusion.jar \
+            framework/com.htc.framework.jar \
+            framework/com.htc.htcSceneManager.jar \
+            framework/HTCExtension.jar \
+            framework/HTCDev.jar \
+            framework/framework.jar \
             app/Weather.apk \
             app/WeatherProvider.apk \
             app/WeatherSyncProvider.apk \
