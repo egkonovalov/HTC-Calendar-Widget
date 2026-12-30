@@ -62,6 +62,8 @@ public final class HtcM10CameraMatrices {
     }
 
     public float[] cameraPosition() { return position.clone(); }
+    public int widthPixels() { return camera.widthPixels(); }
+    public int heightPixels() { return camera.heightPixels(); }
 
     /** Unnormalized world-space ray direction through a top-left-origin device pixel. */
     public float[] rayDirectionForPixel(float pixelX, float pixelY) {
