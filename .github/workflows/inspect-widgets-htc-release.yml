@@ -23,6 +23,8 @@ jobs:
           set -euo pipefail
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
           echo "SHA256=$(sha256sum /tmp/Widgets-HTC.zip | cut -d' ' -f1)"
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher+0.1.23-ru_sign.apk" -o /tmp/New-Desire-Launcher.apk
+          echo "NEW_DESIRE_SHA256=$(sha256sum /tmp/New-Desire-Launcher.apk | cut -d' ' -f1)"
       - name: Install inspection tools
         run: |
           sudo apt-get update
@@ -32,6 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/htc-extract/apks /tmp/htc-extract/assets /tmp/htc-extract/decoded
+          cp /tmp/New-Desire-Launcher.apk /tmp/htc-extract/apks/New-Desire-Launcher-0.1.23-ru_sign.apk
           python3 - <<'PY'
           import zipfile, pathlib
           src = zipfile.ZipFile('/tmp/Widgets-HTC.zip')
@@ -65,6 +68,9 @@ jobs:
             for apk in /tmp/htc-extract/apks/*.apk; do
               echo "## $(basename "$apk")"
               aapt dump badging "$apk" 2>&1 | head -n 25 || true
+              echo
+              echo "### Code and native runtime inventory"
+              unzip -Z1 "$apk" | grep -E '(^classes([0-9]+)?\\.dex$|^lib/[^/]+/.*\\.so$|^assets/.*\\.(jar|dex|m10)$)' | head -n 500 || true
               echo
               echo "### Manifest declarations"
               aapt dump xmltree "$apk" AndroidManifest.xml 2>&1 | grep -E 'E: (manifest|uses-permission|permission|application|activity|service|receiver|provider|meta-data|intent-filter)|A: android:(name|authorities|process|exported|permission|label|targetSdkVersion|versionName|versionCode)' | head -n 260 || true
