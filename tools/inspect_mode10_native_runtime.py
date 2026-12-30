@@ -208,6 +208,7 @@ def inspect(item: dict) -> list[str]:
         timeline_parent_lookup = ""
         camera_factory_callers = []
         camera_factory_pointer_refs = []
+        camera_factory_struct_trace = []
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
@@ -380,9 +381,36 @@ def inspect(item: dict) -> list[str]:
                 for offset in range(0, max(0, len(raw_section) - 3), 4):
                     value = struct.unpack_from("<I", raw_section, offset)[0]
                     if (value & ~1) == 0x58084:
+                        factory_va = section_base + offset
                         camera_factory_pointer_refs.append(
-                            f"{section_name}+0x{offset:x} (VA 0x{section_base + offset:x}) = 0x{value:08x}"
+                            f"{section_name}+0x{offset:x} (VA 0x{factory_va:x}) = 0x{value:08x}"
                         )
+                        # ClassFactory::Create loads the creator from
+                        # ClassContainer + 8; inspect that candidate object
+                        # and locate references to its start in registration tables.
+                        candidate_base = factory_va - 8
+                        try:
+                            raw = read_vaddr(data, sections, candidate_base, 0x30)
+                            words = struct.unpack("<12I", raw)
+                            camera_factory_struct_trace.append(
+                                f"candidate ClassContainer 0x{candidate_base:x}: "
+                                + " ".join(f"{word:08x}" for word in words)
+                            )
+                            for ref_name, ref_base, ref_offset, ref_size in sections:
+                                if ref_name not in (".rodata", ".data", ".data.rel.ro", ".got"):
+                                    continue
+                                ref_raw = data[ref_offset:ref_offset + ref_size]
+                                for ref_off in range(0, max(0, len(ref_raw) - 3), 4):
+                                    ref_value = struct.unpack_from("<I", ref_raw, ref_off)[0]
+                                    if (ref_value & ~1) == candidate_base:
+                                        camera_factory_struct_trace.append(
+                                            f"container reference: {ref_name}+0x{ref_off:x} "
+                                            f"(VA 0x{ref_base + ref_off:x}) = 0x{ref_value:08x}"
+                                        )
+                        except (RuntimeError, struct.error):
+                            camera_factory_struct_trace.append(
+                                f"candidate ClassContainer 0x{candidate_base:x}: out of mapped range"
+                            )
             for index, line in enumerate(lines):
                 label = re.match(r"^\s*([0-9a-f]+) <(.+)>:$", line)
                 if label:
@@ -469,6 +497,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Static data references to Camera factory thunk",
         "\\n".join(camera_factory_pointer_refs),
+        "",
+        "### Camera ClassContainer candidate and registration references",
+        "\\n".join(camera_factory_struct_trace),
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
