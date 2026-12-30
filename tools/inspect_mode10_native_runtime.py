@@ -393,6 +393,8 @@ def inspect(item: dict) -> list[str]:
                 + disassemble(lib, 0x5546c, 0xe8).strip(),
                 "### Simple Vector3 list copy/load helper (0x56518)\n"
                 + disassemble(lib, 0x56518, 0x64).strip(),
+                "### Math::PointPlaneTest (0x54ee8)\n"
+                + disassemble(lib, 0x54ee8, 0x78).strip(),
                 "### Mask::InternalUpdate (0x54f60)\n"
                 + disassemble(lib, 0x54f60, 0x1a8).strip(),
                 "### Mask::GetMaskVertices (0x54f54)\n"
