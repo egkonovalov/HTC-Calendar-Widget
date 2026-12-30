@@ -340,7 +340,7 @@ def inspect(item: dict) -> list[str]:
                 size = int(entry[2], 10)
                 result = disassemble(lib, address, size)
                 disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.strip())
-                if "RegisterProperties" in symbol:
+                if "RegisterProperties" in symbol or "RegisterSpriteProperties" in symbol:
                     registered_names.extend((symbol, name)
                                              for name in extract_registered_names(result, data, sections))
                 if symbol == "_ZN6fusion6mode1010InitializeEPKNS0_14IHostInterfaceE":
