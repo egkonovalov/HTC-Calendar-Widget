@@ -11,8 +11,8 @@ public class HtcM10TimelineCursorTest {
                 new HtcM10SceneAssetLoader.Marker(0, 31, "Build", false),
                 new HtcM10SceneAssetLoader.Marker(40, 21, "Exit", false),
                 new HtcM10SceneAssetLoader.Marker(50, 11, "Flip", true));
-        return new HtcM10SceneAssetLoader.Control("0x01", "forecast_01_fir",
-                "FxTimelineControl", "guid", "uuid", false,
+        return new HtcM10SceneAssetLoader.Control("0x01", null, Collections.emptyList(),
+                "forecast_01_fir", "FxTimelineControl", "guid", "uuid", false,
                 new org.json.JSONObject(), new org.json.JSONObject(), markers,
                 Collections.emptyMap());
     }
