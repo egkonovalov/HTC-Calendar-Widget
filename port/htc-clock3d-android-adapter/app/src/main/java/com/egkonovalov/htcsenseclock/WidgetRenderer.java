@@ -1,6 +1,6 @@
 package com.egkonovalov.htcsenseclock;
 
-import android.app.AlarmClock;
+import android.provider.AlarmClock;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
