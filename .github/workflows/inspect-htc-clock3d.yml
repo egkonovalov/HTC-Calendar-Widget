@@ -123,3 +123,28 @@ jobs:
             deps/
             decoded-deps/
           retention-days: 30
+
+  extract-new-desire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify New Desire Launcher
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
+            -o new-desire-launcher.apk
+          echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  new-desire-launcher.apk" | sha256sum -c -
+      - name: Decode launcher and extract original clock/weather implementation
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f new-desire-launcher.apk -o decoded-new-desire
+          python3 tools/extract_new_desire_clock_weather.py decoded-new-desire new-desire-clock-weather-source
+          test -s new-desire-clock-weather-source/CLASS_INVENTORY.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-clock-weather-source
+          path: new-desire-clock-weather-source/
+          retention-days: 30
