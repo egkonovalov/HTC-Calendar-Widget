@@ -90,6 +90,8 @@ def inspect_scene(path: Path, factory_map: dict[int, str]) -> dict:
             "transform_properties": properties,
             "unknown_properties": unknown,
             "parent_control_name": None,
+            "parent_control_offset": None,
+            "child_control_offsets": [],
         }
         controls.append(control)
         by_offset[node["offset"]] = control
@@ -103,8 +105,17 @@ def inspect_scene(path: Path, factory_map: dict[int, str]) -> dict:
             parent_control = by_offset.get(ancestor["offset"])
             if parent_control is not None:
                 control["parent_control_name"] = parent_control["control_name"]
+                control["parent_control_offset"] = parent_control["node_offset"]
                 break
             ancestor = ancestor.get("parent")
+
+    for control in controls:
+        parent_offset = control["parent_control_offset"]
+        if parent_offset is None:
+            continue
+        parent = by_offset.get(int(parent_offset, 16))
+        if parent is not None:
+            parent["child_control_offsets"].append(control["node_offset"])
 
     image_references = []
     for match in IMAGE_STRING_RE.finditer(data):
