@@ -24,12 +24,15 @@ import java.util.Map;
  * is orthographic; Fusion FX camera perspective and depth sorting remain open.
  *
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
- * that FxScene loading does not itself establish the render camera. The
- * runtime camera is resolved through Timeline ancestry; its owner and the
- * widget-specific SetupDistance/SetupMillimeter call are not yet recovered.
- * Keep this renderer orthographic until that host-side camera binding is
- * proven. Do not infer the active projection from Camera constructor defaults
- * or from FxHost::ProjectToZDepth, whose known call site is drag projection.
+ * that Timeline::BuildUpdateTree scans child nodes for the special "Camera"
+ * entry and retains the result at +0x338. GetRenderCamera resolves that
+ * reference on the current Timeline or an ancestor, then checks +0x33c as
+ * fallback. The widget inherits this host-tree camera; its concrete host
+ * instance and effective projection values are still unresolved.
+ * Keep this renderer orthographic until the inherited camera configuration
+ * is recovered. Do not infer the active projection from Camera constructor
+ * defaults or from FxHost::ProjectToZDepth, whose known call site is drag
+ * projection rather than the main render pass.
  */
 public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
