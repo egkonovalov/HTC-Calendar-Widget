@@ -54,8 +54,8 @@ public final class HtcM10HierarchyTransform {
             HtcM10ControlFrame frame=frames==null?null:frames.get(node.offset);
             if(frame==null && frames!=null) frame=frames.get(node.name);
             HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
-            Point translated=rotate(rotation,local.x*sx,local.y*sy,0);
-            x+=translated.x;y+=translated.y;z+=translated.z;
+            float[] translated=rotate(rotation,local.x*sx,local.y*sy,0);
+            x+=translated[0];y+=translated[1];z+=translated[2];
             sx*=local.scaleX;sy*=local.scaleY;opacity*=local.opacity;
             visible &= local.visible;
             layer=Math.max(layer,local.layer);
