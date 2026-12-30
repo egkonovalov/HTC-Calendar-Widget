@@ -67,7 +67,7 @@ final class WidgetRenderer {
             if(weather.wmoCode>=0) {
                 try {
                     String conditionAsset=WmoToHtcWeatherScene.assetName(weather.wmoCode,weather.night);
-                    conditionScene=HtcM10SceneAssetLoader.loadWeatherConditionScene(
+                    conditionScene=HtcM10SceneAssetLoader.loadConditionScene(
                             context.getAssets(),conditionAsset);
                     sink.setConditionScene(conditionScene);
                 } catch(IOException|JSONException conditionSceneUnavailable) {
