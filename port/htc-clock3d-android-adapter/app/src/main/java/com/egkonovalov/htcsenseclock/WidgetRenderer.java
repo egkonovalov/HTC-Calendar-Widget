@@ -107,6 +107,14 @@ final class WidgetRenderer {
     static synchronized void onTimeTick(Context context) {
         int hour=java.time.LocalTime.now().getHour(), minute=java.time.LocalTime.now().getMinute();
         for(AnimationSession session:SESSIONS.values())session.controller.onTimeChanged(hour,minute);
+        AppWidgetManager manager=AppWidgetManager.getInstance(context);
+        int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(
+                context,HtcSenseClockWidgetProvider.class));
+        if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot -> {
+            synchronized (WidgetRenderer.class) {
+                for(int id:ids) update(context,manager,id,snapshot);
+            }
+        });
     }
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
