@@ -52,6 +52,33 @@ TARGETS = [
     "_ZN6fusion6mode106Camera18RegisterPropertiesEv",
     "_ZN6fusion6mode105Light18RegisterPropertiesEv",
     "_ZN6fusion6mode104Mask18RegisterPropertiesEv",
+    "_ZN6fusion6mode104Mask14InternalUpdateERNS0_14GraphicsDeviceERKNS_9RealFloatES6_b",
+    "_ZNK6fusion6mode104Mask15GetMaskVerticesEv",
+    "_ZNK6fusion6mode104Mask11PointInMaskERKNS_8Vector3TINS_9RealFloatEEE",
+    "_ZN6fusion6mode104Mask15GenerateNormalsEv",
+    "_ZN6fusion6mode104Mask6UpdateERNS0_14GraphicsDeviceERKNS_9RealFloatES6_b",
+    "_ZN6fusion6mode1013TransformNode7AddMaskEPNS0_4MaskE",
+    "_ZN6fusion6mode1013TransformNode10RemoveMaskEPNS0_4MaskE",
+    "_ZN6fusion6mode1013TransformNode14RemoveAllMasksEv",
+    "_ZN6fusion6mode1013TransformNode16MaskSelectDetectERKNS_8Vector3TINS_9RealFloatEEE",
+    "_ZNK6fusion6mode1013TransformNode7HasMaskEv",
+    "_ZN6fusion6mode1014GraphicsDevice11SetUseMasksEb",
+    "_ZN6fusion6mode1014GraphicsDevice10GetUseMasksEv",
+    "_ZN6fusion6mode1014GraphicsDevice8PushMasksERNS_4ListIPNS0_4MaskEEE",
+    "_ZN6fusion6mode1014GraphicsDevice7PopMasksERNS_4ListIPNS0_4MaskEEE",
+    "_ZN6fusion6mode106Effect4InitERNS0_14GraphicsDeviceE",
+    "_ZN6fusion6mode106Effect6UpdateERNS0_14GraphicsDeviceERKNS_9RealFloatES6_b",
+    "_ZN6fusion6mode106Effect9PreRenderERNS0_14GraphicsDeviceE",
+    "_ZN6fusion6mode106Effect10PostRenderERNS0_14GraphicsDeviceE",
+    "_ZN6fusion6mode106Effect16OverrideDrawTextERNS0_14GraphicsDeviceERNS0_4TextE",
+    "_ZN6fusion6mode106Effect17OverrideDrawSpriteERNS0_14GraphicsDeviceERNS0_6SpriteENS_9RealFloatE",
+    "_ZN6fusion6mode1015BlendModeEffect18RegisterPropertiesEv",
+    "_ZN6fusion6mode1021DirectionalBlurEffect18RegisterPropertiesEv",
+    "_ZN6fusion6mode1018GaussianBlurEffect18RegisterPropertiesEv",
+    "_ZN6fusion6mode108MaterialC1Ev",
+    "_ZN6fusion6mode107Texture10InitializeEiiNS0_13TextureFormat4EnumEPKvibb",
+    "_ZN6fusion6mode107Texture13CreateTextureEiiiPKvibb",
+    "_ZN6fusion6mode106Sprite12InternalLoadERNS0_12DeserializerE",
     "_ZN6fusion6mode1011Interpolate11GetFunctionENS1_8FunctionE",
     "_ZN6fusion6mode1011Interpolate5TweenENS_9RealFloatES2_S2_S2_NS1_8FunctionE",
     "_ZN6fusion6mode1012PropertyList4LoadERNS0_12DeserializerE",
@@ -259,13 +286,21 @@ def inspect(item: dict) -> list[str]:
                     stderr=subprocess.DEVNULL, check=False
                 ).stdout.strip()
                 relevant_class = any(token in demangled for token in (
-                    "GraphicsDevice::", "Camera::", "Timeline::", "Node::"
+                    "GraphicsDevice::", "Camera::", "Timeline::", "Node::",
+                    "TransformNode::", "Mask::", "Effect::", "Material::",
+                    "Texture::", "Sprite::", "BlendModeEffect::",
+                    "DirectionalBlurEffect::", "GaussianBlurEffect::"
                 ))
                 relevant_method = any(token in demangled for token in (
                     "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
                     "DepthTest", "DepthSort", "SortAndRender", "FlushDepth", "GetRenderCamera",
                     "PolicyRender", "InternalRender", "UpdateTree", "BuildUpdateTree", "GetParent", "RegisterProperties", "CreateInstance",
-                    "SetupDistance", "SetupMillimeter", "Camera::Camera"
+                    "SetupDistance", "SetupMillimeter", "Camera::Camera",
+                    "AddMask", "RemoveMask", "MaskSelectDetect", "HasMask",
+                    "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
+                    "PostRender", "OverrideDraw", "InternalUpdate",
+                    "BlendMode", "Material", "Texture::Initialize",
+                    "Texture::CreateTexture", "GenerateNormals"
                 ))
                 if relevant_class and relevant_method:
                     try:
