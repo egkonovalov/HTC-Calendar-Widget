@@ -1,9 +1,11 @@
 import struct
 import unittest
 import uuid
+import tempfile
+from pathlib import Path
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, STRING_MARKER,
+    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, inspect_scene, STRING_MARKER,
     property_id,
 )
 
@@ -48,6 +50,33 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(
             NATIVE_TYPE_NAMES["6e1188c0-8340-47d3-b6b9-2d4c059d1256"],
             "FxCellSceneContainer",
+        )
+
+    def test_v14_inspect_scene_keeps_unbagged_named_node(self):
+        def record(tag, flags, payload):
+            packed = (len(payload) << 4) | flags
+            padding = b"\\x00" * ((-len(payload)) & 3)
+            return struct.pack("<II", tag, packed) + payload + padding
+
+        marker = struct.pack("<I", STRING_MARKER) + "unbagged.image".encode("utf-16le")
+        name_value = record(property_id("Name"), 2, marker)
+        key_marker = record(0x22C58B2A, 2, b"")
+        wrapper = record(0x3F800000, 1, key_marker + name_value)
+        parent = record(0x12345678, 1, wrapper)
+        data = bytearray(b"!01m" + struct.pack("<III", 14, 1, 0) + parent + b"\\x00" * 4)
+        struct.pack_into("<I", data, 12, len(data) * 16 - 319)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unbagged.m10"
+            path.write_bytes(data)
+            result = inspect_scene(path)
+
+        self.assertEqual(result["control_count"], 1)
+        self.assertEqual(result["controls"][0]["native_class"], "unmapped")
+        self.assertEqual(result["controls"][0]["control_name"], "unbagged.image")
+        self.assertEqual(
+            result["controls"][0]["scene_properties"]["Name"]["decoded"],
+            "unbagged.image",
         )
 
     def test_known_property_hashes(self):
