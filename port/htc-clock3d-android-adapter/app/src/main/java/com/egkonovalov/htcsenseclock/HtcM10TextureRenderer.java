@@ -22,6 +22,14 @@ import java.util.Map;
  * Draws original M10 textured quads using recovered vertex geometry and
  * inherited position, pivot, scale, quaternion rotation and opacity. Projection
  * is orthographic; Fusion FX camera perspective and depth sorting remain open.
+ *
+ * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
+ * that FxScene loading does not itself establish the render camera. The
+ * runtime camera is resolved through Timeline ancestry; its owner and the
+ * widget-specific SetupDistance/SetupMillimeter call are not yet recovered.
+ * Keep this renderer orthographic until that host-side camera binding is
+ * proven. Do not infer the active projection from Camera constructor defaults
+ * or from FxHost::ProjectToZDepth, whose known call site is drag projection.
  */
 public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
