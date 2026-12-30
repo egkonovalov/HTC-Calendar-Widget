@@ -25,7 +25,7 @@ public final class HtcM10SceneHitTester {
             HtcM10CameraMatrices camera,float pixelsPerM10Unit,
             float originX,float originY) {
         if(scene==null||mask==null||camera==null||!mask.isMask()
-                ||mask.maskRuntimeType()!=2||!Float.isFinite(pixelsPerM10Unit)
+                ||!Float.isFinite(pixelsPerM10Unit)
                 ||pixelsPerM10Unit<=0f) return null;
         HtcM10HierarchyTransform.World world=parentWorld(scene,mask,frames);
         if(world==null||!world.visible||world.opacity<=0f) return null;
