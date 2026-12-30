@@ -89,6 +89,12 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         invalidate();
     }
 
+    public synchronized void onConditionContainerFrame(
+            Map<String,HtcM10ControlFrame> controls) {
+        if(controls!=null) frames.putAll(controls);
+        invalidate();
+    }
+
     @Override public synchronized void onDigitComplete(String component, int value) {
         if ("hour".equals(component)) completedHour=value;
         else if ("minute".equals(component)) completedMinute=value;
