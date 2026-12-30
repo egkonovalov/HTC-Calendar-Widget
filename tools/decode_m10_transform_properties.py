@@ -168,7 +168,7 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
     }
 
 def decode_mask_vector_list(name: str, raw: bytes):
-    """Decode the verified M10 mask vector-list record while retaining source bytes."""
+    """Decode a well-formed simple mask List<Vector3>; nested MaskVertices is excluded."""
     if name not in {"MaskNormals", "MaskPlanes"} or len(raw) < 8:
         return None
     # Normals and planes are simple List<Vector3> properties. MaskVertices
