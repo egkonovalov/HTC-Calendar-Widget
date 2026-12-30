@@ -43,7 +43,7 @@ public final class HtcDigitFlipController implements
 
     @Override public void onStep(HtcDigitFlipSequence.Step step) {
         HtcDigitControlBinding binding =
-                HtcDigitControlBinding.bind(scene, step.slotState());
+                HtcDigitControlBinding.bind(scene, step.slotState(), rootTimeline);
         binding.applyTo(executor);
         if (!HtcClockPlaybackScript.playDigitFlip(executor, rootTimeline,
                 step.playbackSpeed)) {
