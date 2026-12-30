@@ -28,6 +28,15 @@ fade-on-change options. These values must be decoded with their exact wrapper
 semantics; the raw wrapper word must not automatically be treated as a float
 or enum.
 
+The target scene's FontID payloads decode to resource identifiers such as
+`Roboto20`, `Roboto22`, `Roboto26`, and `Roboto50`. The native
+`FontLibrary::FindFont(FontIdAttributes const&)` compares a float font-size
+field at `FontIdAttributes + 0x14`, alongside family and style flags. The
+adapter now resolves the family prefix and numeric size suffix from each
+FontID and uses that authored size in M10 local coordinates. The wrapper
+style bits (values 1/2 in the target scene) remain unresolved and are not yet
+mapped to bold/italic.
+
 ## Sprite material properties
 
 `Sprite::RegisterSpriteProperties()` independently confirms:
