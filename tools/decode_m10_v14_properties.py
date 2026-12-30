@@ -302,15 +302,22 @@ def inspect_scene(path: Path) -> dict[str, Any]:
         bag = (decode_property_bag(data[bag_node["payload_start"]:bag_node["payload_end"]])
                if bag_node is not None else None)
         properties = {}
+        unknown_properties = []
         for wrapper in parent["children"]:
             children = wrapper["children"]
             if len(children) < 2 or children[0]["tag"] != 0x22C58B2A:
                 continue
             value_node = children[1]
             name = PROPERTY_ID_NAMES.get(value_node["tag"])
-            if name is None:
-                continue
             raw = data[value_node["payload_start"]:value_node["payload_end"]]
+            if name is None:
+                unknown_properties.append({
+                    "property_id": "0x%08x" % value_node["tag"],
+                    "wrapper_tag": "0x%08x" % wrapper["tag"],
+                    "payload_size": len(raw),
+                    "payload_hex": raw.hex(),
+                })
+                continue
             entry = {"wrapper_tag": "0x%08x" % wrapper["tag"],
                      "value_tag": "0x%08x" % value_node["tag"],
                      "payload_size": len(raw), "payload_hex": raw.hex()}
@@ -373,6 +380,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             "bag_truncated": bag["truncated"] if bag else False,
             "bag_properties": bag_properties,
             "scene_properties": properties,
+            "unknown_properties": unknown_properties,
         })
     counts = {}
     for control in controls:
