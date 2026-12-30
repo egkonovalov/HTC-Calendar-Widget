@@ -231,6 +231,14 @@ jobs:
           weather_scenes=list((base/"htc_m10_weather").glob("weather_m_*.m10.json"))
           if len(weather_scenes)!=44:
               raise SystemExit(f"Expected 44 same-release static weather scenes, got {len(weather_scenes)}")
+          weather_icon=json.loads((base/"htc_m10_weather/weather_m_01.m10.json").read_text())
+          icon_control=next((c for c in weather_icon["controls"]
+                             if c["name"]=="weather_m_01.pn"),None)
+          if icon_control is None or len(icon_control.get("scene",{}).get("Vertices",{}).get("value",[]))!=4:
+              raise SystemExit("weather_m_01 static icon quad was not exported")
+          texture_map=json.loads((base/"htc_textures/texture-map.json").read_text())
+          if texture_map.get("weather_m_01.pn",{}).get("asset")!="htc_textures/common_m_weather_01.png":
+              raise SystemExit("weather_m_01 does not resolve to its matching HTC medium icon")
           sprites=[c for c in scene["controls"] if c["native_class"]=="FxDynamicImage"]
           if not sprites:
               raise SystemExit("M10 v2 condition scene export has no dynamic-image controls")
@@ -242,7 +250,8 @@ jobs:
                    if not (base/"htc_m10_v2"/f"s_{value:02d}.m10.json").is_file()]
           if missing:
               raise SystemExit("Missing New Desire mapped HTC condition scenes: "+", ".join(missing))
-          print(f"animated_s_XX_sprites={len(sprites)} static_v14_weather_scenes={len(weather_scenes)} "
+          print(f"legacy_s_XX_sprites={len(sprites)} same_release_v14_weather_scenes={len(weather_scenes)} "
+                f"weather_icon_aliases={sum(1 for key in texture_map if key.startswith('weather_m_'))} "
                 f"exact_texture_matches={len(resolution['resolved'])} "
                 f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])} "
                 f"mapped_condition_scenes={len(condition_ids)}")
