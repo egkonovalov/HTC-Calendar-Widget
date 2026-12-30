@@ -39,7 +39,7 @@ final class WidgetRenderer {
     private static synchronized void update(Context context, AppWidgetManager manager,
             int widgetId, WeatherSnapshot weather) {
         AnimationSession old=SESSIONS.remove(widgetId);
-        if (old!=null) old.controller.stop();
+        if (old!=null) old.stop();
         RemoteViews views=baseViews(context,widgetId);
         Bundle options=manager.getAppWidgetOptions(widgetId);
         int widthDp=Math.max(1,options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,250));
