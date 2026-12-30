@@ -34,7 +34,13 @@ def export_scene(scene: dict) -> dict:
                     "terminal":track.get("terminal",{}),
                 }
             elif isinstance(value,dict) and "raw_hex" in value:
-                properties[name]={"raw_hex":value["raw_hex"]}
+                raw_property={"raw_hex":value["raw_hex"]}
+                # Keep verified mask vectors beside the original bytes. The
+                # Android loader can consume them without discarding provenance.
+                for field in ("record_tag", "vector_count", "decoded_vectors"):
+                    if field in value:
+                        raw_property[field]=value[field]
+                properties[name]=raw_property
             else:
                 properties[name]={"value":value}
         markers=[]
