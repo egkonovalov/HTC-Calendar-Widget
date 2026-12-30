@@ -127,7 +127,7 @@ def main() -> int:
             entry = next((line.split() for line in symbols.splitlines()
                           if line.rstrip().endswith(symbol)), None)
             if not entry or len(entry) < 8:
-                disassembly.append("### " + symbol + "\n[exported symbol not found]")
+                disassembly.append("### " + symbol + "\\n[symbol not found]")
                 continue
             address = int(entry[1], 16) & ~1
             size = int(entry[2], 10)
@@ -137,7 +137,40 @@ def main() -> int:
                  f"--stop-address=0x{address + size:x}", str(lib)],
                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
             )
-            disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\n" + result.stdout.strip())
+            disassembly.append("### " + symbol + f" (0x{address:x}, {size} bytes)\\n" + result.stdout.strip())
+
+        # The vendor build hides several FxHost/FxView methods as LOCAL ELF
+        # symbols. Include them because render-thread camera/surface setup
+        # is not necessarily exported from libmode10fx.so.
+        host_symbol_lines = []
+        host_disassembly = []
+        host_class = re.compile(r"FxHost|FxView|FxScene|FxWorkspace|FxSceneContainer")
+        host_method = re.compile(r"Setup|Render|Create|Load|Process|Update|Camera|Surface|View|Initialize|Attach|OnLoad|InitScene")
+        seen_addresses = set()
+        for line in symbols.splitlines():
+            entry = line.split()
+            if len(entry) < 8 or "FUNC" not in entry or not host_class.search(entry[-1]):
+                continue
+            if not host_method.search(entry[-1]) or "GetTypeIdStatic" in entry[-1]:
+                continue
+            address = int(entry[1], 16) & ~1
+            size = int(entry[2], 10)
+            if size <= 0 or size > 6000 or address in seen_addresses:
+                continue
+            seen_addresses.add(address)
+            host_symbol_lines.append(line)
+            if len(host_disassembly) >= 160:
+                continue
+            result = subprocess.run(
+                ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
+                 f"--start-address=0x{address:x}",
+                 f"--stop-address=0x{address + size:x}", str(lib)],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
+            )
+            host_disassembly.append(
+                "### " + entry[-1] + f" (0x{address:x}, {size} bytes; {entry[4]} binding)\\n"
+                + result.stdout.strip()
+            )
     sym_lines = [line for line in symbols.splitlines()
                  if "GLOBAL" in line or "WEAK" in line or "JNI_OnLoad" in line]
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
@@ -165,6 +198,12 @@ def main() -> int:
         "",
         "## Control type-ID and property-loading routines",
         "\n\n".join(disassembly),
+        "",
+        "## Local and exported FxHost/FxView/FxScene render-path symbols",
+        "\\n".join(host_symbol_lines),
+        "",
+        "## Full host/view/scene render-path disassembly (including LOCAL symbols)",
+        "\\n\\n".join(host_disassembly),
         "",
         "## Strings matching M10/Fusion parser terms",
         "\n".join(key_strings[:1000]),
