@@ -43,7 +43,7 @@ PROPERTY_NAMES = [
     "EnableBackGround", "TimelineInFrame", "TimelineDuration", "PlaybackSpeed",
     "PlaybackMode", "FramesPerSecond", "PlaybackState", "Dimensions", "Markers",
     "DepthTest", "DepthSort", "DepthSortLevel", "Frozen", "String", "StringID",
-    "Color",
+    "Color", "DiffuseColor", "DiffuseMap", "BlendMode", "AntiAliased",
 ]
 def property_id(name: str) -> int:
     value = 5381
@@ -119,6 +119,19 @@ def decode_layer_wrapper_value(name: str, wrapper_tag: int):
     if name == "LayerParent":
         return -1 if wrapper_tag == 0xFFFFFFFF else int(wrapper_tag)
     return None
+
+
+def decode_diffuse_color(raw: bytes, wrapper_tag: int):
+    """Decode Sprite::DiffuseColor as RGB payload plus byte alpha wrapper."""
+    rgb = decode_marked_vector(raw, 3)
+    if rgb is None or not 0 <= wrapper_tag <= 255:
+        return None
+    return rgb + [wrapper_tag / 255.0]
+
+
+def decode_anti_aliased(wrapper_tag: int):
+    """AntiAliased is a boolean stored in the Sprite property wrapper word."""
+    return wrapper_tag != 0
 
 
 def decode_marked_vector(raw: bytes, components: int):
@@ -335,6 +348,12 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_layer_wrapper_value(name, wrapper["tag"])
                 if decoded is not None:
                     entry["decoded"] = decoded
+            if name == "DiffuseColor":
+                decoded = decode_diffuse_color(raw, wrapper["tag"])
+                if decoded is not None:
+                    entry["decoded"] = decoded
+            if name == "AntiAliased":
+                entry["decoded"] = decode_anti_aliased(wrapper["tag"])
             if name == "Markers":
                 decoded = decode_markers(raw)
                 if decoded is not None:
