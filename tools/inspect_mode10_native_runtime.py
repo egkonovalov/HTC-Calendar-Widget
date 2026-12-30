@@ -375,7 +375,7 @@ def inspect(item: dict) -> list[str]:
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
             # Some Text layout methods are local symbols and absent from .dynsym.
-            local_symbols = run(["arm-linux-gnueabi-nm", "-anC", str(lib)])
+            local_symbols = subprocess.run(["arm-linux-gnueabi-nm", "-anC", str(lib)],\n                                            text=True, stdout=subprocess.PIPE,\n                                            stderr=subprocess.STDOUT, check=False).stdout
             text_methods = (
                 "Text::GetBaseFontSize()", "Text::GetLayoutSize()",
                 "Text::GetRenderRect()", "Text::GetBounds()",
