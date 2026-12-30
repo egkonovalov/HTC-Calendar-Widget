@@ -56,3 +56,51 @@ the writes to the device key array at `+0x98`. This will establish whether
 the native key is a positive camera-space depth, a transformed distance, or
 another sortable representation, and will determine the correct bridge
 between the Android camera-space depth and the native radix primitive.
+
+
+## Depth-key producer recovered from GraphicsDevice::Render(Node*)
+
+The follow-up report from run `52841907326` includes the full function
+`GraphicsDevice::Render(Node*)` at `0x5073c`. Its depth-queue path now
+closes the missing link between the radix primitive and camera-space depth.
+
+For a renderable node, the native path:
+
+1. obtains the node transform matrix through the node vtable;
+2. obtains the pivot/reference position from the node's pivot-position
+   accessor at `+0x144`, falling back to the inline vector at `+0x148`;
+3. negates all three pivot-position components;
+4. transforms that reference point by the node world transform;
+5. transforms the resulting point by the active graphics-device camera
+   transform and reads camera-space Z;
+6. only queues the item when that Z value is negative (the point is in front
+   of the camera in the native handedness);
+7. bitwise-complements the raw IEEE-754 Z bits and stores that 32-bit key in
+   the device float-key array at `+0x98`, while storing the node pointer in
+   the node array at `+0x88`.
+
+The key write is explicit in the instructions at `0x50972–0x5097e`:
+`MVNS` complements the transformed Z bits, then the result is written to
+`device + 0x98 + index * 4`. The node pointer is written at
+`device + 0x88 + index * 4` (`0x5093c–0x5094e`).
+
+For negative finite camera-space Z values, ascending unsigned order of
+`~Float.floatToRawIntBits(z)` is far-to-near. This is why the raw unsigned
+radix passes produce the same back-to-front ordering as the previous
+numeric comparator, while also specifying exact IEEE-754 tie behavior.
+
+## Android adapter integration
+
+- `HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(float)` now exposes the
+  exact native key encoding.
+- `HtcM10DepthSort.order()` now compares these complemented keys with
+  unsigned integer comparison, retaining source order for equal keys.
+- JVM coverage verifies that a farther negative camera-space Z produces a
+  smaller unsigned native key and that the radix primitive preserves equal
+  key order.
+
+The key-generation path is now understood at the algorithmic level. The
+remaining renderer work is to verify that the Android value supplied as
+`cameraSpaceZ` is the same camera-space Z produced by the native node-world
+and device-camera transforms, and to mirror the native negative-Z visibility
+gate. The radix algorithm itself is no longer a blocker.
