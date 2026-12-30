@@ -54,6 +54,23 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(0f,point.y,1e-5f);
         assertTrue(world.rotationResolved);
     }
+    @Test public void animatedXRotationCarriesDepthForQuadProjection() {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        float half=(float)Math.sqrt(.5);
+        props.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0},new float[][]{{half,0,0,half}}),null,null));
+        HtcM10SceneAssetLoader.Control item=control("qx",null,props);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("fixture.m10",
+                Collections.singletonList(item),Collections.emptyMap());
+        HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(item,0,
+                Collections.singletonMap("Rotation",FusionFxTimeMapFunction.LINEAR));
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,item,
+                Collections.singletonMap("qx",frame));
+        HtcM10HierarchyTransform.Point point=world.map(0,1,0);
+        assertEquals(0f,point.y,1e-5f);
+        assertEquals(1f,point.z,1e-5f);
+        assertTrue(world.rotationResolved);
+    }
     @Test public void unresolvedStaticEulerRotationIsExplicitlyFlagged() {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Rotation",HtcM10SceneAssetLoader.Property.value(new JSONArray("[0,90,0]")));
