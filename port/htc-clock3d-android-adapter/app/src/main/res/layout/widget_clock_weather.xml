@@ -70,6 +70,14 @@
         </LinearLayout>
     </LinearLayout>
 
+    <View
+        android:id="@+id/clock_hitbox"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
+
     <ImageView
         android:id="@+id/m10_scene"
         android:layout_width="match_parent"
@@ -78,4 +86,12 @@
         android:contentDescription="HTC Sense M10 scene"
         android:clickable="false"
         android:focusable="false" />
+    <View
+        android:id="@+id/weather_hitbox"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_gravity="top|left"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
 </FrameLayout>
