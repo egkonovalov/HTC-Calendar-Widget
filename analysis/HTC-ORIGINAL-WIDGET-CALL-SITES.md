@@ -110,3 +110,10 @@ DigitControl получает Marker tilt у root timeline. doTiltChanged(angle)
 - доказательство бинарной совместимости старого stock HTC host с M10 v14.
 
 Sense4 Weather не подключался. Это восстановление относится к самостоятельной логике сцены/анимации HTC.
+
+
+## Проверка реализации
+
+- GitHub Actions run #36 (ID 52769340993): успешно собран связанный граф всех четырёх M10 v14 сцен, включая родителей/детей timeline controls и полные decoded tracks. Артефакт: htc-original-m10-v14-decoded (ID 18248169602).
+- GitHub Actions run #44 (ID 52769942886): успешно прошли unit-тесты восстановленных playback scripts и сборка Android host adapter. APK-артефакт: htc-sense-clock-stage1-host-debug (ID 18249290864).
+- Это проверяет код, тесты и сборку, но не запуск на RugOne Xever 7. Android host по-прежнему не является полным Fusion FX renderer и не воспроизводит всю 3D сцену.
