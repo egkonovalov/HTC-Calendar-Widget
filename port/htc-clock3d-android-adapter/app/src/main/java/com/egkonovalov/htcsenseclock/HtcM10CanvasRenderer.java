@@ -351,7 +351,7 @@ public final class HtcM10CanvasRenderer {
         paint.setColor(style.color);
         paint.setTextAlign(Paint.Align.LEFT);
         for(PerspectiveLabel label:labels) {
-            String fontId=fontId(label.world.control);
+            String fontId=label.fontId;
             paint.setTypeface(Typeface.create(fontFamilyFromFontId(fontId),Typeface.NORMAL));
             paint.setTextSize(fontSizeFromFontId(fontId,
                     style.textSizePx/style.pixelsPerM10Unit));
