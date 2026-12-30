@@ -162,6 +162,23 @@ public class HtcM10TimelineExecutorTest {
         assertTrue(player.isPlaying(container.name));
     }
 
+    @Test public void loopingPlaybackReemitsItsFirstFrameAtEachCycleBoundary(){
+        FakeScheduler scheduler=new FakeScheduler();
+        List<Float> frames=new ArrayList<>();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene(),scheduler,
+                (name,frame,controls,done,event)->frames.add(frame),null,10);
+        player.playFrames("timeline.flip_minu",0,2,FusionFxPlaybackMode.LOOPING,
+                1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(20);
+        assertEquals(0f,frames.get(0),0.001f);
+        assertEquals(1f,frames.get(1),0.001f);
+        assertEquals(2f,frames.get(2),0.001f);
+        assertEquals(0f,frames.get(3),0.001f);
+        scheduler.advanceTo(30);
+        assertEquals(1f,frames.get(4),0.001f);
+        player.stop("timeline.flip_minu");
+    }
+
     @Test public void stopCancelsPendingPlayback(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
