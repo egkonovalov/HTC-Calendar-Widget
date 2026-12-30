@@ -3,7 +3,7 @@
 
 The outer property wrapper and keyframe record layout are validated against the
 original scenes. The second 32-bit word is a frame span: non-final spans reach
-the next keyframe, and the final span reaches TimelineDuration=500.
+the next keyframe, and the final span reaches the owning timeline's TimelineDuration.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def parse_record_stream(raw: bytes):
         pos = next_pos
     return records
 
-def decode_animated_property(name: str, raw_hex: str):
+def decode_animated_property(name: str, raw_hex: str, expected_duration: float | None = None):
     raw = bytes.fromhex(raw_hex)
     records = parse_record_stream(raw)
     if len(records) != 4 or tuple(tag for tag, _ in records) != RECORD_TAGS:
@@ -75,8 +75,8 @@ def decode_animated_property(name: str, raw_hex: str):
         if current["frame"] + current["span_frames"] != following["frame"]:
             raise ValueError("keyframe span does not reach the next keyframe")
     terminal_frame = frames[-1]["frame"] + frames[-1]["span_frames"]
-    if terminal_frame != 500:
-        raise ValueError(f"final keyframe span ends at {terminal_frame}, expected 500")
+    if expected_duration is not None and not math.isclose(terminal_frame, expected_duration, abs_tol=1e-4):
+        raise ValueError(f"final keyframe span ends at {terminal_frame}, expected {expected_duration}")
     return {
         "wrapper_type_id": records[0][1].hex(),
         "wrapper_auxiliary": struct.unpack("<I", records[1][1])[0],
@@ -92,11 +92,12 @@ def inspect(path: Path):
     scene = inspect_scene(path)
     animated = []
     for control in scene["controls"]:
+        timeline_duration = control["transform_properties"].get("TimelineDuration")
         for name, value in control["transform_properties"].items():
             if not isinstance(value, dict) or "raw_hex" not in value:
                 continue
             try:
-                decoded = decode_animated_property(name, value["raw_hex"])
+                decoded = decode_animated_property(name, value["raw_hex"], timeline_duration)
             except ValueError:
                 continue
             animated.append({
@@ -104,6 +105,7 @@ def inspect(path: Path):
                 "native_class": control["native_class"],
                 "property": name,
                 "node_offset": control["node_offset"],
+                "timeline_duration": timeline_duration,
                 **decoded,
             })
     return {"scene": path.name, "animated_property_count": len(animated),
@@ -125,8 +127,8 @@ def main():
         "# Original HTC M10 animated transform properties", "",
         "Decoded keyframe records embedded in animated transform properties. "
         "The second 32-bit word is interpreted as the span in frames. Every "
-        "non-final span reaches the next keyframe, and the final span reaches "
-        "frame 500, matching TimelineDuration=500.", ""
+        "non-final span reaches the next keyframe. The final span is checked "
+        "against TimelineDuration on the owning control when that value exists.", ""
     ]
     for scene in results:
         lines += [f'## {scene["scene"]}', "",
@@ -138,7 +140,7 @@ def main():
                 f'- Native class: {item["native_class"]}; node: {item["node_offset"]}',
                 f'- Keyframes: {item["keyframe_count"]}; stride: {item["record_stride"]} bytes; '
                 f'value components: {item["value_components"]}',
-                f'- Keyframe spans (frames): {sorted(set(k["span_frames"] for k in keys))}; terminal frame: {item["terminal_frame"]}',
+                f'- Timeline duration: {item["timeline_duration"]}; keyframe spans (frames): {sorted(set(k["span_frames"] for k in keys))}; terminal frame: {item["terminal_frame"]}',
                 f'- Frame range: {keys[0]["frame"]}–{keys[-1]["frame"]}',
                 f'- First value: {keys[0]["value"]}',
                 f'- Last value: {keys[-1]["value"]}', ""
