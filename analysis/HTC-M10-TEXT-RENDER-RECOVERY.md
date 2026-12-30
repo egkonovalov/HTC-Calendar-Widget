@@ -75,12 +75,16 @@ default texture/blend path remains in use pending contrary scene evidence.
 5. draws the glyphs through one projective homography so perspective is not
    replaced by an affine per-triangle approximation.
 
-This removes the earlier XY-only label placement. The labels are still drawn
-after the texture pass, and their native style flags, alignment, line layout,
-and shadow settings are not yet fully ported. FontID family, numeric size, and
-explicit B/I suffixes are now decoded and applied; native FontIdAttributes
-style bits, exact font resources/metrics, alignment, and line layout remain
-compatibility gaps.
+This removes the earlier XY-only label placement. Text labels are now
+interleaved with textured sprites at their authored M10 layer values: sprite
+ranges are rendered up to each text layer, the labels at that layer are drawn,
+and rendering continues with higher sprite layers. The original clock scene's
+layer-500 information label therefore appears below layer-601 weather labels
+and icons instead of being forced above every sprite. Same-layer text/sprite
+depth ordering is still not a shared native depth-sort queue. FontID family,
+numeric size, and explicit B/I suffixes are decoded and applied; native
+FontIdAttributes style bits, exact font resources/metrics, alignment, and
+line layout remain compatibility gaps.
 
 The Android property model now also preserves each raw M10 `wrapper_word`
 and `value_tag`, including for animated properties. This retains scalar and
@@ -94,7 +98,7 @@ values yet.
 1. Decode text `Size`, alignment, line height and color values from the
    original serialized wrappers, and map the remaining native style flags.
 2. Recover the original font resources and native font metrics/line layout.
-3. Merge text and sprite drawables into a common layer/depth render queue so
-   text is not unconditionally overlaid after all sprites.
+3. Extend the current layer-level interleaving into a shared depth-sort queue
+   for text and sprites that occupy the same native layer.
 4. Port shadow, multiline, ellipsis, background, and fade behavior only where
    the target clock/weather scenes actually use them.
