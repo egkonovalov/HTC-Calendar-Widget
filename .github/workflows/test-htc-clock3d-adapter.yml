@@ -34,7 +34,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Download, decode and package original HTC M10 scenes
-        working-directory: ../..
+        working-directory: .
         shell: bash
         run: |
           set -euo pipefail
