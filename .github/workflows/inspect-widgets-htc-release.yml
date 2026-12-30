@@ -57,25 +57,7 @@ jobs:
               echo "apktool manifest-only decode warning for $name" >> /tmp/htc-extract/apktool-warnings.txt
               tail -n 40 /tmp/apktool.log >> /tmp/htc-extract/apktool-warnings.txt
             }
-            python3 - "$apk" "$name" <<'PY'
-          import pathlib, sys, zipfile
-          apk, name = sys.argv[1], sys.argv[2]
-          out = pathlib.Path('/tmp/htc-extract/assets') / name
-          def wanted(path):
-              if path.startswith('assets/') and path.endswith('.m10'):
-                  return True
-              if not path.startswith('res/drawable'):
-                  return False
-              base = path.rsplit('/', 1)[-1]
-              return (base.startswith('preview_') and base.endswith(('.jpg', '.png'))) or (base.startswith('weather_') and base.endswith('.png'))
-          with zipfile.ZipFile(apk) as archive:
-              selected = [path for path in archive.namelist() if wanted(path)]
-              for entry in selected:
-                  target = out / entry
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_bytes(archive.read(entry))
-          print(f'{name}: extracted {len(selected)} matching assets')
-          PY
+            python3 port/htc-clock3d-android-adapter/scripts/extract_htc_assets.py "$apk" "$name"
           done
           {
             echo "# Selected HTC components"
