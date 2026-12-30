@@ -50,7 +50,7 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
             framework_apk = root / "com.htc.resources.apk"
             scene = root / "weather_m_15.m10"
             output = root / "out"
-            scene.write_bytes("weather_m_15.pn\0".encode("utf-16le"))
+            scene.write_bytes("weather_m_15.pn\0".encode("utf-16be"))
             with zipfile.ZipFile(framework_apk, "w") as archive:
                 archive.writestr(
                     "res/drawable-hdpi/common_m_weather_15.png", b"htc-weather-15")
