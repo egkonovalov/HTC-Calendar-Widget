@@ -144,6 +144,14 @@ def export_scene(scene, tree_scene=None):
                     item["decoded_vectors"] = instance["decoded_vectors"]
                 exported_instances.append(item)
             mask_property_instances[name] = exported_instances
+        mask_property_headers = []
+        for header in control.get("mask_property_headers", []):
+            mask_property_headers.append({
+                "name": header.get("name", ""),
+                "raw_hex": header.get("payload_hex", ""),
+                "wrapper_word": int(str(header.get("wrapper_tag", "0")), 16),
+                "value_tag": header.get("value_tag", ""),
+            })
         offset = control.get("offset")
         links = hierarchy.get(offset, {})
         controls.append({
@@ -161,6 +169,7 @@ def export_scene(scene, tree_scene=None):
             "markers": markers,
             "scene": props,
             "mask_property_instances": mask_property_instances,
+            "mask_property_headers": mask_property_headers,
         })
     return {
         "format": "htc-fusion-m10-runtime",
