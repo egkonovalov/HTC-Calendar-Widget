@@ -181,3 +181,41 @@ and trace the list/property loader that populates the storage at `+0x40`,
 then identify the actual Type-0 fallback contract.
 
 This correction intentionally blocks a premature flat-XYZ mask implementation.
+
+
+## Native mask property types and runtime layout (2026-12-31)
+
+The additional native type inventory resolves the C++ container types used by
+the mask properties. The native library contains both
+`ListProperty<List<Vector3T<RealFloat>>>` and
+`ListProperty<Vector3T<RealFloat>>` (as well as float-specialized vector
+list variants). The `Mask::RegisterProperties()` call sites bind the three
+geometry properties to object members at:
+
+| Property | Member offset | Runtime container |
+|---|---:|---|
+| `MaskVertices` | `+0x38` | nested list of Vector3 lists |
+| `MaskNormals` | `+0x4c` | Vector3 list |
+| `MaskPlanes` | `+0x60` | Vector3 list |
+
+The member's list storage begins eight bytes into the property object:
+`MaskVertices` data at `+0x40`, normals at `+0x50`, and planes at
+`+0x64`. This agrees with `Mask::GetMaskVertices()`: it returns the
+outer `MaskVertices` list's entry at `activeKeyframeIndex * 16`.
+`Mask::GenerateNormals()` traverses each selected inner list as 12-byte
+XYZ vectors. Therefore the 16-byte stride is the runtime outer-list entry
+stride; it is not a 16-byte vertex format. The selected per-keyframe
+vertex collection itself is a normal 3-float Vector3 list.
+
+The real exported source payload still does not pass the provisional flat
+vector decoder: each of the three nested records advertises four more payload
+bytes than are present in the wrapper bytes supplied to the exporter. The
+decoder consequently leaves the real values raw and does not mark the
+Android mask geometry as decoded. Synthetic fixtures that decode correctly
+are not evidence that the target scene's serialized nested-list framing has
+been recovered.
+
+The native property types and in-memory layout are now established. The
+remaining serialization gap is specifically the nested-list reader/writer
+format and the four-byte boundary discrepancy. Do not construct an Android
+mask from the provisional XYZ list until both are resolved.
