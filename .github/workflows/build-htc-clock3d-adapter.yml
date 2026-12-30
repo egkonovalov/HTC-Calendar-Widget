@@ -6,6 +6,9 @@ on:
       - "port/htc-clock3d-android-adapter/**"
       - ".github/workflows/build-htc-clock3d-adapter.yml"
       - ".github/workflows/acquire-m10-decoder.yml"
+      - "tools/m10_v14_reader.py"
+      - "tools/decode_m10_v14_properties.py"
+      - "tools/export_m10_android_runtime.py"
 permissions:
   contents: read
   actions: read
@@ -58,6 +61,17 @@ jobs:
           PY
           test "$(find app/src/main/assets/Port -name 's_*.m10' | wc -l)" -gt 0
           test "$(find app/src/main/assets/htc-v14 -name '*.m10' | wc -l)" -eq 4
+      - name: Export original M10 v14 scenes to Android runtime JSON
+        run: |
+          set -euo pipefail
+          python3 ../../tools/m10_v14_reader.py app/src/main/assets/htc-v14 \
+            --json /tmp/htc-m10-v14-tree.json
+          python3 ../../tools/decode_m10_v14_properties.py app/src/main/assets/htc-v14 \
+            --json /tmp/htc-m10-v14-properties.json
+          python3 ../../tools/export_m10_android_runtime.py /tmp/htc-m10-v14-properties.json \
+            --tree-json /tmp/htc-m10-v14-tree.json \
+            --output-dir app/src/main/assets/htc_m10
+          test "$(find app/src/main/assets/htc_m10 -name '*.json' | wc -l)" -eq 4
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
@@ -73,7 +87,11 @@ jobs:
             assets/htc-v14/clock_weather_half.m10 \
             assets/htc-v14/clock_weather_small.m10 \
             assets/htc-v14/weather_scene.m10 \
-            assets/htc-v14/weather_full.m10; do
+            assets/htc-v14/weather_full.m10 \
+            assets/htc_m10/clock_weather_half.m10.json \
+            assets/htc_m10/clock_weather_small.m10.json \
+            assets/htc_m10/weather_scene.m10.json \
+            assets/htc_m10/weather_full.m10.json; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
       - uses: actions/upload-artifact@v4
