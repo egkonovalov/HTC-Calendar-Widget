@@ -25,6 +25,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     private final boolean landscape;
     private final Map<String,String> textByControl;
     private final Map<String,HtcM10ControlFrame> frames = new LinkedHashMap<>();
+    private final Map<String,Float> digitFrames = new LinkedHashMap<>();
     private final Map<String,Boolean> visibility = new LinkedHashMap<>();
     private int completedHour, completedMinute;
 
@@ -46,8 +47,12 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
 
     @Override public synchronized void onDigitStep(String component,
             HtcDigitFlipSequence.Step step) {
-        HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState());
+        String root="hour".equals(component)
+                ? ClockWeatherControlNames.HOUR_FLIP_TIMELINE
+                : ClockWeatherControlNames.MINUTE_FLIP_TIMELINE;
+        HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState(),root);
         visibility.putAll(binding.visibilityOverrides());
+        digitFrames.putAll(binding.frameOverrides());
         invalidate();
     }
 
@@ -67,7 +72,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     public synchronized Bitmap render() {
         return HtcM10CanvasRenderer.renderClockWeatherScene(assets, scene,
                 widthPx, heightPx, density, landscape, textByControl,
-                new LinkedHashMap<>(frames), new LinkedHashMap<>(visibility));
+                new LinkedHashMap<>(frames), new LinkedHashMap<>(visibility), new LinkedHashMap<>(digitFrames));
     }
 
     public synchronized int completedHour() { return completedHour; }
@@ -75,6 +80,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     public synchronized Map<String,HtcM10ControlFrame> sampledFrames() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(frames));
     }
+    public synchronized Map<String,Float> digitFrameOverrides() { return Collections.unmodifiableMap(new LinkedHashMap<>(digitFrames)); }
     public synchronized Map<String,Boolean> visibilityOverrides() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(visibility));
     }
