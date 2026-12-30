@@ -23,6 +23,8 @@ NATIVE_TYPE_NAMES = {
     "04e4b2cc-3584-4a7a-8dca-e596542aec62": "FxHitbox",
     "8717b6db-0598-42e7-89c8-83eb97e3603d": "FxTimelineControl",
     "add8a1cd-7fc5-4e90-a40f-708e3dffdaa2": "ListItemAnimations",
+    "dfe642e7-c66f-4170-bd36-cb5153e60a5f": "FxSceneContainer",
+    "6e1188c0-8340-47d3-b6b9-2d4c059d1256": "FxCellSceneContainer",
 }
 PROPERTY_NAMES = [
     "Name", "Enabled", "InFrame", "Duration", "Layer", "LayerParent", "Position",
