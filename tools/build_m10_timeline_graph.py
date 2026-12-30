@@ -90,7 +90,7 @@ def build(properties, trees):
         walk(tree_scene.get("tree", []))
         timelines, timeline_by_offset = [], {}
         for control in scene.get("controls", []):
-            if control.get("native_class") != "FxTimelineControl": continue
+            if control.get("native_class") not in {"FxTimelineControl", "FxSceneContainer", "FxCellSceneContainer"}: continue
             props = control.get("scene_properties", {})
             markers = decode_markers(props["Markers"]) if props.get("Markers") else []
             playback = {
