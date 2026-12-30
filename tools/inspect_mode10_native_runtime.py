@@ -399,7 +399,7 @@ def inspect(item: dict) -> list[str]:
                 for offset, property_name in text_field_offsets.items():
                     hex_offset = f"0x{offset:x}"
                     decimal_offset = str(offset)
-                    if hex_offset in line or re.search(
+                    if re.search(rf"@\s*{re.escape(hex_offset)}\b", line) or re.search(
                             rf"#\s*{decimal_offset}(?:\D|$)", line):
                         text_field_accesses.append(
                             f"{property_name} @ {hex_offset} | {current_function} | {line.strip()}"
