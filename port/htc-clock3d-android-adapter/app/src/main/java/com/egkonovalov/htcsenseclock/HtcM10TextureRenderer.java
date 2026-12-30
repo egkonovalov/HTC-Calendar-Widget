@@ -25,10 +25,11 @@ import java.util.Map;
  *
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
  * that Timeline::BuildUpdateTree scans child nodes for the special "Camera"
- * entry and retains the result at +0x338. GetRenderCamera resolves that
- * reference on the current Timeline or an ancestor, then checks +0x33c as
- * fallback. The widget inherits this host-tree camera; its concrete host
- * instance and effective projection values are still unresolved.
+ * reference and retains the result at +0x338. GetRenderCamera checks the
+ * current Timeline, then ancestors only when they expose the "Viewport"
+ * property, then the local +0x33c fallback. This ownership algorithm is
+ * ported in HtcM10CameraBinding; the concrete host camera instance and
+ * effective projection values are still unresolved.
  * Keep this renderer orthographic until the inherited camera configuration
  * is recovered. Do not infer the active projection from Camera constructor
  * defaults or from FxHost::ProjectToZDepth, whose known call site is drag
