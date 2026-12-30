@@ -326,6 +326,34 @@ negative Z) nodes before nearer nodes. The adapter's ascending
 camera-space-Z comparator reproduces that ordering; source order is retained
 for equal depths.
 
+### Corrected native depth-sort scope boundaries (2026-12-30)
+
+A second instruction-level pass over `GraphicsDevice::Render(Node*)`
+(`0x5073c`) corrects the earlier simplified description above.
+
+- The node's native depth-sort flag is read at node offset `+0x308`;
+  its `DepthSortLevel` value is read at `+0x310`.
+- When a depth-sorted Timeline is entered while the device depth-sort
+  context at device offset `+0x80` is zero, the renderer saves the current
+  queued-node count at `+0x8c`, writes the Timeline's level into `+0x80`,
+  and invokes the Timeline's render method.
+- After the Timeline render returns, the previous device context is restored
+  and `FlushDepthSorting(savedQueueCount)` is called. The argument is the
+  queue start index, so only entries accumulated by this Timeline scope are
+  sorted/rendered at that boundary.
+- If a nested depth-sorted Timeline is encountered while a depth-sort context
+  is already active, the nonzero context takes the alternate path: it does
+  not replace the active level or open an independent inner flush scope.
+
+Therefore the native queue boundary is the outermost active DepthSort
+Timeline's render completion, not an arbitrary change of `DepthSortLevel`
+or a generic non-depth-sorted leaf. `DepthSortLevel` is a device rendering
+context value, not a per-sprite sort-group identifier. The adapter now
+retains the outermost active DepthSort Timeline as the queue owner when it
+walks nested ancestry; it no longer lets a nested flag replace that owner.
+This is still an Android Canvas approximation and does not reproduce native
+GL state/batching.
+
 ### Timeline DepthTest state and Canvas limitation
 
 The Timeline property registration and GLES2 backend confirm a separate
