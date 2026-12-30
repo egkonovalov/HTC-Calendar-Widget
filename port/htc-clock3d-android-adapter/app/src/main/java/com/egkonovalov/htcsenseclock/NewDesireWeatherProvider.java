@@ -46,10 +46,7 @@ public final class NewDesireWeatherProvider {
         Context app=context.getApplicationContext();
         SharedPreferences p=app.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
         long now=System.currentTimeMillis();
-        if(now-p.getLong(KEY_UPDATED,0L)<30L*60L*1000L) {
-            if(callback!=null) callback.onWeather(cached(app));
-            return;
-        }
+        if(now-p.getLong(KEY_UPDATED,0L)<30L*60L*1000L) return;
         EXECUTOR.execute(() -> {
             WeatherSnapshot snapshot;
             try { snapshot=load(app); }
