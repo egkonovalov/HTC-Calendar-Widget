@@ -77,3 +77,31 @@ The offsets are confirmed by the property-registration calls in `Camera::Registe
 ### What this narrows down
 
 The remaining unknown is now specific: find the concrete Rosie host call site that creates/attaches the root scene and invokes either `SetupDistance` or `SetupMillimeter`, including the values passed from the actual surface dimensions and widget bounds. Until that caller is recovered, the Android adapter must keep the camera projection explicitly marked as incomplete rather than approximating the original with guessed constants.
+
+
+## Fusion host native symbols recovered from libmode10fx.so
+
+The matching reference repository also contains `stockrom/system/lib/libmode10fx.so`. Its ELF dynamic symbol table is available and resolves the previously missing host-side functions. This is a stronger lead than the M10 scene library alone:
+
+| Native function | Address | Size | Relevance |
+|---|---:|---:|---|
+| `FxView::SetSurface(void*, DeviceFormat, width, height)` | `0xc2865` | 356 bytes | Receives the Java Surface and dimensions |
+| `FxHost::OnViewSurfaceChanged(FxView*)` | `0xa84f9` | 70 bytes | Host callback after surface changes |
+| `FxHost::SetupView(FxView const&)` | `0xabd11` | 684 bytes | Host-side view setup |
+| `FxHost::CreateDevice()` | `0xa7c55` | 44 bytes | Graphics device creation |
+| `FxHost::RenderView(FxView const&)` | `0xa7c81` | 108 bytes | Per-view render dispatch |
+| `FxHost::RenderThread_SetupFrame(...)` | `0xa7fe9` | 74 bytes | Render-frame setup |
+| `FxHost::ProjectToZDepth(Matrix4, Vector4, ...)` | `0xa77f1` | 1000 bytes | Host projection/depth conversion |
+| `FxHost::GetHost(bool)` | `0xaafb5` | 184 bytes | Native host selection/creation path |
+
+The JNI entry point `Java_com_htc_fusion_fx_FxViewObject_setSurface` is at `0xc29c9` (352 bytes) and is adjacent to the `FxView::SetSurface` implementation. This ties the Java SurfaceView callback directly to the native Fusion view and host lifecycle.
+
+### Updated trace target
+
+The next native call chain to disassemble is now bounded to actual symbols:
+
+`Java_FxViewObject_setSurface` -> `FxView::SetSurface` -> `FxHost::OnViewSurfaceChanged` -> `FxHost::SetupView` -> `FxHost::CreateDevice` / `RenderThread_SetupFrame` -> `FxHost::ProjectToZDepth`.
+
+The symbol table also confirms that the native host has an explicit world-to-screen/depth projection helper. This may expose the effective camera/viewport mapping without guessing FOV values. The symbols alone do not prove the exact call order or arguments; those still require instruction-level call-site tracing.
+
+The native host implementation is therefore no longer an entirely missing black box: the exact surface, setup, render and projection functions have been located. Their disassembly and call-site argument recovery are the next task.
