@@ -122,8 +122,12 @@ def decode_layer_wrapper_value(name: str, wrapper_tag: int):
 
 
 def decode_mask_vector_list(name: str, raw: bytes, wrapper_tag: int):
-    """Decode a nested M10 mask vector list; wrapper word carries the final float."""
-    if name not in {"MaskVertices", "MaskNormals", "MaskPlanes"} or len(raw) < 12:
+    """Decode simple MaskNormals/MaskPlanes Vector3 lists.
+
+    MaskVertices is a nested List<List<Vector3>> indexed by keyframe and is
+    deliberately left raw until its child-list framing is decoded.
+    """
+    if name not in {"MaskNormals", "MaskPlanes"} or len(raw) < 12:
         return None
     if struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
