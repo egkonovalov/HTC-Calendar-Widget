@@ -272,17 +272,40 @@ public final class HtcM10TextureRenderer {
 
     private static DepthContext depthContext(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control) {
+        List<HtcM10SceneAssetLoader.Control> ancestry=new ArrayList<>();
         HtcM10SceneAssetLoader.Control current=control;
         int guard=0;
         while(current!=null && guard++<=scene.controls.size()) {
-            if ("FxTimelineControl".equals(current.nativeClass)
-                    && booleanProperty(current,"DepthSort")) {
-                return new DepthContext(true,current.offset,
-                        intProperty(current,"DepthSortLevel",0));
-            }
+            ancestry.add(current);
             current=current.parentOffset==null ? null
                     : scene.controlAtOffset(current.parentOffset);
         }
+        Collections.reverse(ancestry);
+
+        DepthContext depthSort=DepthContext.NONE;
+        boolean depthTestEnabled=true;
+        String depthTestGroup=null;
+        for(HtcM10SceneAssetLoader.Control ancestor:ancestry) {
+            if (!"FxTimelineControl".equals(ancestor.nativeClass)) continue;
+
+            int depthTest=triStateProperty(ancestor,"DepthTest");
+            if (depthTest==0) {
+                depthTestEnabled=false;
+                depthTestGroup=null;
+            } else if (depthTest==1) {
+                if (!depthTestEnabled || depthTestGroup==null)
+                    depthTestGroup=ancestor.offset;
+                depthTestEnabled=true;
+            }
+
+            if (booleanProperty(ancestor,"DepthSort")) {
+                depthSort=new DepthContext(true,"sort:"+ancestor.offset,
+                        intProperty(ancestor,"DepthSortLevel",0));
+            }
+        }
+        if (depthSort.enabled) return depthSort;
+        if (depthTestEnabled && depthTestGroup!=null)
+            return new DepthContext(true,"test:"+depthTestGroup,0);
         return DepthContext.NONE;
     }
 
@@ -294,6 +317,18 @@ public final class HtcM10TextureRenderer {
         if (property.value instanceof Number)
             return ((Number)property.value).doubleValue()!=0.0;
         return false;
+    }
+
+    /** TimelineGL2 treats DepthTest as -1=inherit, 0=off, 1=on. */
+    private static int triStateProperty(HtcM10SceneAssetLoader.Control control,
+            String name) {
+        HtcM10SceneAssetLoader.Property property=control.properties.get(name);
+        if (property==null || property.isAnimated()) return -1;
+        if (property.value instanceof Boolean)
+            return (Boolean)property.value ? 1 : 0;
+        if (property.value instanceof Number)
+            return ((Number)property.value).intValue();
+        return -1;
     }
 
     private static int intProperty(HtcM10SceneAssetLoader.Control control,
