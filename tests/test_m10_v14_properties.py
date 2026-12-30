@@ -3,7 +3,7 @@ import unittest
 import uuid
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, STRING_MARKER,
+    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, STRING_MARKER,
     property_id,
 )
 
@@ -68,6 +68,23 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertAlmostEqual(result["samples"][0]["value_xyz"][1], 1.07)
         self.assertEqual(result["terminal"]["frame"], 10)
         self.assertEqual(result["terminal"]["mode_code"], 50)
+
+    def test_rotation_quaternion_track_and_terminal_metadata(self):
+        header = bytes.fromhex(
+            "e9a3153e42000000e7308d7ce7299450"
+            "420000001e23a82d0000000042000000"
+            "c0618c7c02000080820100003a671963"
+        )
+        sample = struct.pack("<IIffff", 0, 1, 0.0, 0.0, 0.0, 1.0)
+        terminal = struct.pack("<IIfff", 1, 35, -1.0, 0.0, 0.0)
+        result = decode_rotation_track(header + sample + terminal)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["samples"][0]["frame"], 0)
+        self.assertEqual(result["samples"][0]["mode_code"], 1)
+        self.assertEqual(result["samples"][0]["quaternion_xyzw"], [0.0, 0.0, 0.0, 1.0])
+        self.assertEqual(result["terminal"]["frame"], 1)
+        self.assertEqual(result["terminal"]["mode_code"], 35)
+        self.assertEqual(result["terminal"]["value_xyz"], [-1.0, 0.0, 0.0])
 
     def test_scalar_opacity_track(self):
         header = bytes.fromhex(
