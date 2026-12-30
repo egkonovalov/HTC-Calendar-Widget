@@ -90,6 +90,51 @@ public final class HtcM10CanvasRenderer {
         return bitmap;
     }
 
+    /**
+     * Render one orientation's real M10 text controls into the widget-sized
+     * transparent bitmap. The projection is fitted from the recovered label
+     * anchor coordinates; it does not assume dp units or a fabricated scene
+     * width/height. Frame zero is used only as the initial scene pose.
+     */
+    public static Bitmap renderClockWeatherLabels(HtcM10SceneAssetLoader.Scene scene,
+            int widthPx, int heightPx, float density, boolean landscape,
+            Map<String,String> textByControl) {
+        if (scene == null || textByControl == null)
+            throw new IllegalArgumentException("scene and text map are required");
+        if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
+            throw new IllegalArgumentException("invalid target viewport");
+
+        List<DrawableLabel> labels=new ArrayList<>();
+        Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
+        float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
+        float maxX=Float.NEGATIVE_INFINITY, maxY=Float.NEGATIVE_INFINITY;
+        String suffix=landscape ? "_l" : "_p";
+        for (int i=0;i<scene.controls.size();i++) {
+            HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
+            if (!"FxTextLabel".equals(control.nativeClass) || !control.name.endsWith(suffix)) continue;
+            Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+            for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+            HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
+            frames.put(control.name,frame);
+            HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+            if (!transform.hasPosition || !transform.visible) continue;
+            minX=Math.min(minX,transform.x); maxX=Math.max(maxX,transform.x);
+            minY=Math.min(minY,transform.y); maxY=Math.max(maxY,transform.y);
+        }
+        if (!Float.isFinite(minX) || !Float.isFinite(minY))
+            return Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
+        float sourceWidth=Math.max(1f,maxX-minX), sourceHeight=Math.max(1f,maxY-minY);
+        float margin=Math.max(4f,Math.min(widthPx,heightPx)*0.06f);
+        float scale=Math.min((widthPx-2f*margin)/sourceWidth,
+                (heightPx-2f*margin)/sourceHeight);
+        if (!Float.isFinite(scale) || scale <= 0f)
+            throw new IllegalArgumentException("M10 label bounds do not fit target viewport");
+        Style fitted=new Style(scale,margin-minX*scale,margin-minY*scale,
+                13f*density,0xffffffff,Typeface.DEFAULT);
+        return renderTextLabels(scene,widthPx,heightPx,fitted,textByControl,frames);
+    }
+
     private static final class DrawableLabel {
         final HtcM10SceneAssetLoader.Control control;
         final String text;
