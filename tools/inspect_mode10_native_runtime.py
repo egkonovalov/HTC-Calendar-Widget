@@ -204,9 +204,51 @@ def inspect(item: dict) -> list[str]:
         registered_names = []
         helper = ""
         texture_format_table = []
+        native_trace_disassembly = []
         if item["name"] == "libmode10.so":
             sections = elf_sections(data)
             texture_format_table = extract_texture_format_tables(data, sections)
+            # Discover camera/depth/render entry points from the verified ELF symbol
+            # table instead of guessing mangled names or fixed addresses.
+            candidates = []
+            for line in symbols.splitlines():
+                entry = line.split()
+                if len(entry) < 8 or entry[-1] == "UND":
+                    continue
+                mangled = entry[-1]
+                if not mangled.startswith("_ZN6fusion6mode10"):
+                    continue
+                demangled = subprocess.run(
+                    ["c++filt", mangled], text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, check=False
+                ).stdout.strip()
+                relevant_class = any(token in demangled for token in (
+                    "GraphicsDevice::", "Camera::", "Timeline::", "Node::"
+                ))
+                relevant_method = any(token in demangled for token in (
+                    "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
+                    "DepthTest", "DepthSort", "FlushDepth", "GetRenderCamera",
+                    "PolicyRender", "InternalRender", "GetParent", "RegisterProperties",
+                    "SetupDistance", "SetupMillimeter"
+                ))
+                if relevant_class and relevant_method:
+                    try:
+                        address = int(entry[1], 16) & ~1
+                        size = int(entry[2], 10)
+                    except (ValueError, IndexError):
+                        continue
+                    if size and size <= 0x3000:
+                        candidates.append((demangled, address, size))
+            seen = set()
+            for demangled, address, size in candidates:
+                key = (address, size)
+                if key in seen:
+                    continue
+                seen.add(key)
+                result = disassemble(lib, address, size)
+                native_trace_disassembly.append(
+                    f"### {demangled} (0x{address:x}, {size} bytes)\\n{result.strip()}"
+                )
             for symbol in TARGETS:
                 entry = next((line.split() for line in symbols.splitlines() if line.rstrip().endswith(symbol)), None)
                 if not entry or len(entry) < 8:
@@ -282,6 +324,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
+        "",
+        "### Camera, timeline and depth render-path symbol discovery",
+        "\n\n".join(native_trace_disassembly),
         "",
         "### Compression-related symbols",
         "\n".join(compression_symbols[:1000]),
