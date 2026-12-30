@@ -1,0 +1,72 @@
+# HTC M10 text rendering recovery
+
+Date: 2026-12-30  
+Branch: `port/new-desire-clock-weather`
+
+## Native Text property registration
+
+The ARM disassembly of `Text::RegisterProperties()` confirms these native
+properties:
+
+- `Size`
+- `HorzAlignment`, `VertAlignment`
+- `FontID`
+- `LineHeight`
+- `Ellipsis`
+- `FadingDirection`, `FadingEdgeStrength`
+- `Multiline`
+- `Shadow`, `ShadowDirection`, `ShadowDistance`, `ShadowColor`,
+  `ShadowOpacity`
+- `StyleID`
+- `LabelHeightMode`, `MaxLineCount`, `LineHeightMode`
+- `EnableBackGround`
+
+This confirms that the previous single-size/single-font Canvas text pass was
+only a placeholder. The scene's FxTextLabel control also carries host-side
+properties such as `Color`, font size, link styling, background, and
+fade-on-change options. These values must be decoded with their exact wrapper
+semantics; the raw wrapper word must not automatically be treated as a float
+or enum.
+
+## Sprite material properties
+
+`Sprite::RegisterSpriteProperties()` independently confirms:
+
+- `Size`
+- `DiffuseColor`
+- `DiffuseMap`
+- `BlendMode`
+- `AntiAliased`
+- `Vertices`
+
+The adapter already reads `AntiAliased` and applies it to Android bitmap
+filtering per sprite. The remaining material work is to verify actual
+DiffuseColor/BlendMode/texture behavior from the target scene data before
+adding rendering changes.
+
+## Android text renderer change
+
+`HtcM10CanvasRenderer.drawPerspectiveTextLabels()` now:
+
+1. resolves each label through the complete parent hierarchy;
+2. applies inherited position, pivot, scale, quaternion rotation, visibility,
+   and opacity;
+3. maps its local text bounds through the recovered HTC device camera;
+4. clips the label quad against all six homogeneous frustum planes;
+5. draws the glyphs through one projective homography so perspective is not
+   replaced by an affine per-triangle approximation.
+
+This removes the earlier XY-only label placement. The labels are still drawn
+after the texture pass, and their native font/style/alignment/shadow settings
+are not yet fully ported. The current Typeface and text-size values remain
+fallbacks until FontID and FxTextLabel wrapper values are decoded.
+
+## Next steps
+
+1. Decode `Text::FontID`, `Size`, alignment, line height and color values
+   from the original serialized wrappers.
+2. Recover the font resources and native font metrics/line layout.
+3. Merge text and sprite drawables into a common layer/depth render queue so
+   text is not unconditionally overlaid after all sprites.
+4. Port shadow, multiline, ellipsis, background, and fade behavior only where
+   the target clock/weather scenes actually use them.
