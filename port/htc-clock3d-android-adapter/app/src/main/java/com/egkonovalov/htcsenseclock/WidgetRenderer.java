@@ -154,7 +154,8 @@ final class WidgetRenderer {
             conditionRoot=conditionScene==null?null:conditionPlaybackRoot(conditionScene);
             conditionTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
                     conditionScene,scheduler,
-                    (name,frame,controls,completed,event)->sink.onConditionTimelineFrame(controls),
+                    (name,frame,controls,completed,event)->
+                            onConditionTimelineFrame(name,controls,completed),
                     null,33L);
         }
         private static String conditionPlaybackRoot(HtcM10SceneAssetLoader.Scene scene) {
@@ -180,6 +181,15 @@ final class WidgetRenderer {
             if(conditionTimeline!=null&&conditionRoot!=null)
                 conditionTimeline.playMarker(conditionRoot,"In",FusionFxPlaybackMode.STOP_AT_END,
                         1.0f,true,0,FusionFxTimeMapFunction.LINEAR);
+        }
+        void onConditionTimelineFrame(String name,
+                Map<String,HtcM10ControlFrame> controls,boolean completed) {
+            sink.onConditionTimelineFrame(controls);
+            if(completed&&conditionTimeline!=null&&conditionRoot!=null
+                    &&conditionRoot.equals(name)) {
+                conditionTimeline.playMarker(conditionRoot,"Rest",FusionFxPlaybackMode.LOOPING,
+                        1.0f,true,0,FusionFxTimeMapFunction.LINEAR);
+            }
         }
         void stop() {
             controller.stop();
