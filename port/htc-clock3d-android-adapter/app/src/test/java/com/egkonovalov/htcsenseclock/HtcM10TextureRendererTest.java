@@ -1,0 +1,32 @@
+package com.egkonovalov.htcsenseclock;
+
+import static org.junit.Assert.assertArrayEquals;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class HtcM10TextureRendererTest {
+    private HtcM10SceneAssetLoader.Control control(Map<String,HtcM10SceneAssetLoader.Property> props) {
+        return new HtcM10SceneAssetLoader.Control("0x10",null,Collections.emptyList(),
+                "fogLow.png","FxDynamicImage",null,null,false,new JSONObject(),
+                new JSONObject(),Collections.emptyList(),props);
+    }
+
+    @Test public void mapsBitmapSourceThroughRecoveredVerticallyFlippedUvCoordinates() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("TextureUV",HtcM10SceneAssetLoader.Property.value(
+                new JSONArray("[[0,1],[1,1],[1,0],[0,0]]")));
+        assertArrayEquals(new float[]{0,200,100,200,100,0,0,0},
+                HtcM10TextureRenderer.sourcePoints(control(props),100,200),0.001f);
+    }
+
+    @Test public void usesStandardBitmapCornersWhenNoUvPayloadExists() throws Exception {
+        assertArrayEquals(new float[]{0,0,100,0,100,200,0,200},
+                HtcM10TextureRenderer.sourcePoints(control(Collections.emptyMap()),100,200),0.001f);
+    }
+}
