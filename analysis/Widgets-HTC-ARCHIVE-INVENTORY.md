@@ -207,3 +207,7 @@ AndroidManifest.xml:54: error: ERROR getting 'android:label' attribute: attribut
 
 Проверить реализацию часов/погоды, Weather/Location, Rosie/Fusion FX, M10-сцены, погодные ресурсы и нативные библиотеки.
 Sense4 Weather не подключается на этом этапе: сначала оценивается самостоятельный оригинальный HTC Clock/Weather.
+
+## Next-stage extraction
+
+A separate artifact htc-clock-weather-source-components contains the four selected APKs, decoded resources, manifests, and extracted M10 / preview assets.
