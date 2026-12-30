@@ -107,6 +107,19 @@ public final class HtcM10CanvasRenderer {
     public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
             HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
             float density, boolean landscape, Map<String,String> textByControl) {
+        return renderClockWeatherScene(assets, scene, widthPx, heightPx, density,
+                landscape, textByControl, null, null);
+    }
+
+    /**
+     * Render with the live DigitControl frame samples and inherited tile visibility.
+     * Frame maps use stable M10 source offsets, never repeated display names.
+     */
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            Map<String,HtcM10ControlFrame> frameOverrides,
+            Map<String,Boolean> visibilityOverrides) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
@@ -121,9 +134,10 @@ public final class HtcM10CanvasRenderer {
                 Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
                 for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
-                HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
+                HtcM10ControlFrame frame=frameOverrides == null ? null : frameOverrides.get(control.offset);
+                if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
-                frames.put(control.name,frame);
+                if (!frames.containsKey(control.name)) frames.put(control.name,frame);
                 HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
                 if (transform.hasPosition && transform.visible) {
                     minX=Math.min(minX,transform.x); maxX=Math.max(maxX,transform.x);
@@ -133,7 +147,8 @@ public final class HtcM10CanvasRenderer {
                 Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
                 for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
-                HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
+                HtcM10ControlFrame frame=frameOverrides == null ? null : frameOverrides.get(control.offset);
+                if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
                 try {
                     HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(control,frame);
@@ -161,7 +176,7 @@ public final class HtcM10CanvasRenderer {
         Canvas canvas=new Canvas(output);
         if (assets != null) {
             try {
-                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames);
+                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames,visibilityOverrides);
             } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
                 // Text labels remain available if a particular source texture is absent.
             }
