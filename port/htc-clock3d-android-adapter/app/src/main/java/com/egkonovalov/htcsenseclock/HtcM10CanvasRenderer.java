@@ -100,28 +100,51 @@ public final class HtcM10CanvasRenderer {
     public static Bitmap renderClockWeatherLabels(HtcM10SceneAssetLoader.Scene scene,
             int widthPx, int heightPx, float density, boolean landscape,
             Map<String,String> textByControl) {
+        return renderClockWeatherScene(null,scene,widthPx,heightPx,density,landscape,textByControl);
+    }
+
+    /** Render original HTC image quads first, then the scene's dynamic text labels. */
+    public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl) {
         if (scene == null || textByControl == null)
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
             throw new IllegalArgumentException("invalid target viewport");
 
-        List<DrawableLabel> labels=new ArrayList<>();
         Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
         float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
         float maxX=Float.NEGATIVE_INFINITY, maxY=Float.NEGATIVE_INFINITY;
         String suffix=landscape ? "_l" : "_p";
-        for (int i=0;i<scene.controls.size();i++) {
-            HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
-            if (!"FxTextLabel".equals(control.nativeClass) || !control.name.endsWith(suffix)) continue;
-            Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
-            for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
-                if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
-            HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
-            frames.put(control.name,frame);
-            HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
-            if (!transform.hasPosition || !transform.visible) continue;
-            minX=Math.min(minX,transform.x); maxX=Math.max(maxX,transform.x);
-            minY=Math.min(minY,transform.y); maxY=Math.max(maxY,transform.y);
+        for (HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if ("FxTextLabel".equals(control.nativeClass) && control.name.endsWith(suffix)) {
+                Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+                for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                    if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+                HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
+                frames.put(control.offset,frame);
+                frames.put(control.name,frame);
+                HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+                if (transform.hasPosition && transform.visible) {
+                    minX=Math.min(minX,transform.x); maxX=Math.max(maxX,transform.x);
+                    minY=Math.min(minY,transform.y); maxY=Math.max(maxY,transform.y);
+                }
+            } else if (HtcM10TextureNameResolver.looksLikeTextureControl(control.name)) {
+                Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+                for (Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                    if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+                HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(control,0f,easing);
+                frames.put(control.offset,frame);
+                try {
+                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(control,frame);
+                    if (bounds != null) {
+                        minX=Math.min(minX,bounds.left); maxX=Math.max(maxX,bounds.right);
+                        minY=Math.min(minY,bounds.top); maxY=Math.max(maxY,bounds.bottom);
+                    }
+                } catch (org.json.JSONException invalidGeometry) {
+                    // Preserve the source record; a surface with incomplete geometry is skipped.
+                }
+            }
         }
         if (!Float.isFinite(minX) || !Float.isFinite(minY))
             return Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
@@ -130,10 +153,23 @@ public final class HtcM10CanvasRenderer {
         float scale=Math.min((widthPx-2f*margin)/sourceWidth,
                 (heightPx-2f*margin)/sourceHeight);
         if (!Float.isFinite(scale) || scale <= 0f)
-            throw new IllegalArgumentException("M10 label bounds do not fit target viewport");
+            throw new IllegalArgumentException("M10 scene bounds do not fit target viewport");
         Style fitted=new Style(scale,margin-minX*scale,margin-minY*scale,
                 13f*density,0xffffffff,Typeface.DEFAULT);
-        return renderTextLabels(scene,widthPx,heightPx,fitted,textByControl,frames);
+
+        Bitmap output=Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(output);
+        if (assets != null) {
+            try {
+                HtcM10TextureRenderer.draw(canvas,assets,scene,fitted,frames);
+            } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
+                // Text labels remain available if a particular source texture is absent.
+            }
+        }
+        Bitmap labels=renderTextLabels(scene,widthPx,heightPx,fitted,textByControl,frames);
+        canvas.drawBitmap(labels,0f,0f,null);
+        labels.recycle();
+        return output;
     }
 
     private static final class DrawableLabel {
