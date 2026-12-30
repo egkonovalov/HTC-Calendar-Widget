@@ -205,6 +205,7 @@ def inspect(item: dict) -> list[str]:
                                  text=True, stdout=subprocess.PIPE, check=False).stdout
         disassembly = []
         registered_names = []
+        class_registration_names = []
         helper = ""
         timeline_camera_lookup_helper = ""
         timeline_camera_lookup_table = ""
@@ -274,6 +275,10 @@ def inspect(item: dict) -> list[str]:
                 if "RegisterProperties" in symbol:
                     registered_names.extend((symbol, name)
                                              for name in extract_registered_names(result, data, sections))
+                if symbol == "_ZN6fusion6mode1010InitializeEPKNS0_14IHostInterfaceE":
+                    class_registration_names.extend(
+                        extract_registered_names(result, data, sections)
+                    )
             # Resolve direct ARM/Thumb call sites for camera construction and setup.
             # This avoids guessing host defaults from property registration alone.
             full_disassembly = run(
@@ -460,6 +465,14 @@ def inspect(item: dict) -> list[str]:
                                          for name in extract_registered_names(result, data, sections))
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
+    class_registration_table = []
+    for name in class_registration_names:
+        value = 5381
+        for byte in name.encode("ascii", "replace"):
+            value = (value * 33 + byte) & 0xffffffff
+        class_registration_table.append(
+            f"| {name} | 0x{value & 0x7fffffff:08x} |"
+        )
     key_strings = [line for line in strings.splitlines() if KEYWORDS.search(line)]
     compression_symbols = [line for line in symbols.splitlines() if KEYWORDS.search(line)]
     return [
