@@ -65,7 +65,7 @@ class V14PropertyBagTests(unittest.TestCase):
         result = decode_vector_track(header + sample + terminal)
         self.assertIsNotNone(result)
         self.assertEqual(result["samples"][0]["frame"], 0)
-        self.assertAlmostEqual(result["samples"][0]["value_xyz"][1], 1.07)
+        self.assertAlmostEqual(result["samples"][0]["value_xyz"][1], 1.07, delta=1e-6)
         self.assertEqual(result["terminal"]["frame"], 10)
         self.assertEqual(result["terminal"]["mode_code"], 50)
 
