@@ -36,7 +36,12 @@ the weather scene also uses `HelveticaNeueLT Pro 35 Th140` and
 field at `FontIdAttributes + 0x14`, alongside family and style flags. The
 adapter resolves family and numeric size suffixes and now recognizes trailing
 `B`/`I` style suffixes (including `Roboto22B`) when creating the Android
-typeface. The native FontIdAttributes style bits are still not fully mapped.
+typeface. Android's `sans-serif` family is used for Roboto, and the HTC
+`HelveticaNeueLT Pro 35 Th` family is mapped to `sans-serif-thin` as a
+fallback: no TTF/OTF font files were found in the original clock/weather APKs
+or the inspected HTC resource APK. This is a visual substitute, not the
+original Helvetica font. The native FontIdAttributes style bits are still not
+fully mapped.
 
 ## Sprite material properties
 
