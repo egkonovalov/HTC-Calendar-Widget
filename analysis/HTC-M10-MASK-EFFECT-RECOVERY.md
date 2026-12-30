@@ -209,3 +209,32 @@ the selected triangle mesh. JVM tests cover serialized Type 0 → runtime
 Type 2, keyframe-floor selection, triangle interiors and edges, camera-ray
 plane intersection, inverse parent transforms, and a translated,
 non-uniformly-scaled mask parent.
+
+## Native list descriptors and the weather hitbox (2026-12-31)
+
+The mask in `clock_weather_half.m10` is a child of the `FxHitbox` control
+`button.weather.hitbox` at offset `0x1c80`; the mask child is at `0x2098`.
+This identifies it as the source weather interaction region, not a generic
+visual sprite mask.
+
+The full native callers clarify the 16-byte stride. `Mask::GetMaskVertices()`
+returns the active entry at `Mask + 0x40 + activeIndex * 16`. Both
+`Sprite::ClipToMask()` and `Mask::PointInMask()` then read a data pointer at
+descriptor offset `+4` and a vector count at `+8`; the vertex loop advances
+by 12 bytes and reads three float32 components. The 16-byte stride therefore
+belongs to the per-keyframe list descriptor, while each actual vertex is a
+12-byte XYZ vector. The first and last descriptor words remain unidentified.
+
+This resolves the earlier ambiguity about the meaning of the 16-byte stride,
+but not the partition of the 21 serialized XYZ vectors among the two
+`Keyframes` values (`30.0`, `31.0`). The adapter deliberately does not divide
+the vector pool proportionally or claim an exact active-frame polygon.
+
+For widget interaction only, the adapter projects the **union of all decoded
+mask vertices** through the same parent transform, fitted scene scale and
+device camera used by the renderer. It uses that conservative screen-space
+bounding rectangle for a transparent weather click overlay; the rest of the
+widget is the clock click target. This is a rectangular Android `RemoteViews`
+hit area, padded slightly for usability, not a port of native polygon hit
+testing or sprite clipping. The exact per-keyframe polygon and Type-0 native
+fallback semantics remain open and are not used to claim rendering support.
