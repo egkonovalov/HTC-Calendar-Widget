@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Extract HTC Mode10 texture resources referenced by original M10 scenes."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+
+TEXTURE_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
+IMAGE_SUFFIXES = (".png", ".pn", ".jpg", ".jpeg", ".webp", ".qtc")
+ALIASES = {
+    "raw8_Lens_Flare2.png": ("res/drawable/gl_lens_flare2.png", "name alias inferred from HTC resource table"),
+    "mirage_lightyellow.png": ("res/drawable/gl_mirage_lightyellow.png", "name alias inferred from HTC resource table"),
+    "common_footer_update.pn": ("res/drawable-hdpi/common_update_footer.9.png", "footer resource alias; visual equivalence not yet proven"),
+    "common_divider_double_dark.9.pn": ("res/drawable-hdpi/common_divider_double.9.png", "divider resource alias; dark variant equivalence not yet proven"),
+}
+SUPPLEMENTAL = (
+    re.compile(r"common_digit_(?:[0-9]|colon)\.png$", re.I),
+    re.compile(r"common_[ms]_weather_\d+\.png$", re.I),
+    re.compile(r"common_2x2_weather_\d+\.png$", re.I),
+)
+
+
+def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
+    refs: dict[str, list[str]] = defaultdict(list)
+    for path in paths:
+        raw = path.read_bytes()
+        for match in TEXTURE_RE.finditer(raw):
+            try:
+                value = match.group().decode("utf-16le").rstrip("\x00").strip()
+            except UnicodeDecodeError:
+                continue
+            if value.lower().endswith(IMAGE_SUFFIXES):
+                refs[value].append(f"{path.name}@0x{match.start():x}")
+    return dict(sorted(refs.items(), key=lambda item: item[0].lower()))
+
+
+def extract(apk_path: Path, scene_paths: list[Path], output: Path) -> dict:
+    refs = scene_texture_names(scene_paths)
+    output.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(apk_path) as archive:
+        names = archive.namelist()
+        lower_to_name = {name.lower(): name for name in names}
+        extracted = {}
+        unmatched = []
+        for requested in refs:
+            candidates = []
+            alias = ALIASES.get(requested)
+            if alias:
+                candidates.append((alias[0], alias[1]))
+            if requested.lower().endswith(".pn"):
+                base = requested[:-3]
+                candidates.extend([
+                    (f"res/drawable-hdpi/{base}.9.png", "same basename .pn to .9.png candidate"),
+                    (f"res/drawable-hdpi/{base}.png", "same basename .pn to .png candidate"),
+                    (f"res/drawable/{base}.png", "same basename .pn to drawable PNG candidate"),
+                ])
+            else:
+                candidates.extend([
+                    (f"res/drawable-hdpi/{requested}", "exact basename in drawable-hdpi"),
+                    (f"res/drawable/{requested}", "exact basename in drawable"),
+                    (f"res/raw/{requested}", "exact basename in raw"),
+                ])
+            chosen = None
+            for candidate, reason in candidates:
+                actual = lower_to_name.get(candidate.lower())
+                if actual:
+                    chosen = (actual, reason)
+                    break
+            if not chosen:
+                unmatched.append(requested)
+                continue
+            actual, reason = chosen
+            data = archive.read(actual)
+            dest_name = Path(actual).name
+            dest = output / dest_name
+            dest.write_bytes(data)
+            extracted[requested] = {
+                "asset": f"htc_textures/{dest_name}",
+                "source_apk_entry": actual,
+                "mapping_note": reason,
+                "references": refs[requested],
+            }
+
+        supplemental = []
+        for entry in names:
+            if not entry.startswith(("res/drawable-hdpi/", "res/drawable/")):
+                continue
+            if not entry.lower().endswith(".png"):
+                continue
+            base = Path(entry).name
+            if any(pattern.fullmatch(base) for pattern in SUPPLEMENTAL):
+                if base in {Path(x["source_apk_entry"]).name for x in extracted.values()}:
+                    continue
+                dest = output / base
+                if not dest.exists():
+                    dest.write_bytes(archive.read(entry))
+                supplemental.append({"asset": f"htc_textures/{base}", "source_apk_entry": entry})
+
+    manifest = {
+        "source_apk": apk_path.name,
+        "scene_files": [str(path) for path in scene_paths],
+        "requested_texture_names": refs,
+        "resolved": extracted,
+        "unresolved": unmatched,
+        "supplemental_assets": supplemental,
+    }
+    (output / "texture-map.json").write_text(
+        json.dumps(extracted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (output / "texture-manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    lines = [
+        "# HTC M10 texture extraction",
+        "",
+        f"- Requested names: {len(refs)}",
+        f"- Resolved: {len(extracted)}",
+        f"- Unresolved: {len(unmatched)}",
+        f"- Supplemental common digits/weather icons: {len(supplemental)}",
+        "",
+        "| M10 resource name | Extracted APK resource | Mapping note |",
+        "|---|---|---|",
+    ]
+    for requested, info in extracted.items():
+        lines.append(f"| {requested} | {info['source_apk_entry']} | {info['mapping_note']} |")
+    for requested in unmatched:
+        lines.append(f"| {requested} | — | not found; no alias guessed |")
+    (output / "texture-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", required=True, type=Path)
+    parser.add_argument("--scenes", required=True, type=Path, nargs="+")
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    scene_paths = []
+    for path in args.scenes:
+        scene_paths.extend(sorted(path.rglob("*.m10")) if path.is_dir() else [path])
+    if not scene_paths:
+        raise SystemExit("no M10 scene files supplied")
+    manifest = extract(args.apk, scene_paths, args.output)
+    print(f"scenes={len(scene_paths)} requested={len(manifest['requested_texture_names'])} "
+          f"resolved={len(manifest['resolved'])} unresolved={len(manifest['unresolved'])}")
+
+
+if __name__ == "__main__":
+    main()
