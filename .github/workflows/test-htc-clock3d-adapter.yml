@@ -131,6 +131,8 @@ jobs:
             /tmp/htc-m10-source/tree.json
             /tmp/htc-m10-source/properties.json
             /tmp/htc-m10-source/clock_weather_half.m10
+            /tmp/HtcClock3DWidget.apk
+            /tmp/HtcWeather3DWidget.apk
           if-no-files-found: error
       - name: Install ARM native disassembly tools
         run: |
