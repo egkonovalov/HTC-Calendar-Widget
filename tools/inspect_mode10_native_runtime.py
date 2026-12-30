@@ -259,7 +259,7 @@ def inspect(item: dict) -> list[str]:
                 ))
                 relevant_method = any(token in demangled for token in (
                     "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
-                    "DepthTest", "DepthSort", "FlushDepth", "GetRenderCamera",
+                    "DepthTest", "DepthSort", "SortAndRender", "FlushDepth", "GetRenderCamera",
                     "PolicyRender", "InternalRender", "UpdateTree", "BuildUpdateTree", "GetParent", "RegisterProperties", "CreateInstance",
                     "SetupDistance", "SetupMillimeter", "Camera::Camera"
                 ))
