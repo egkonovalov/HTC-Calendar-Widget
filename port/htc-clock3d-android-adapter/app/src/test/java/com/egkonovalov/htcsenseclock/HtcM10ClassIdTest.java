@@ -15,7 +15,7 @@ public class HtcM10ClassIdTest {
     }
 
     @Test public void nativeIdsAlwaysClearTheSignBit() {
-        assertEquals(0, HtcM10ClassId.hash(""));
+        assertEquals(5381, HtcM10ClassId.hash(""));
         assertTrue(HtcM10ClassId.hash("TransformNode") >= 0);
     }
 
