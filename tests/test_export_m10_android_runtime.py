@@ -68,6 +68,19 @@ class RuntimeSceneExportTests(unittest.TestCase):
         self.assertEqual(by_name["child"]["child_offsets"], ["0x30"])
         self.assertEqual(by_name["grandchild"]["parent_offset"], "0x20")
 
+    def test_skips_non_control_records_when_linking_control_ancestors(self):
+        scene = {"file": "scene.m10", "controls": [
+            {"offset": "0x10", "control_name": "root", "scene_properties": {}},
+            {"offset": "0x30", "control_name": "nested", "scene_properties": {}},
+        ]}
+        tree = {"tree": [{"offset": 16, "children": [
+            {"offset": 24, "children": [{"offset": 48, "children": []}]}
+        ]}]}
+        result = export_scene(scene, tree)
+        by_name = {control["name"]: control for control in result["controls"]}
+        self.assertEqual(by_name["nested"]["parent_offset"], "0x10")
+        self.assertEqual(by_name["root"]["child_offsets"], ["0x30"])
+
     def test_does_not_promote_incomplete_terminal_record_to_key(self):
         scene = {"file": "scene.m10", "controls": [{
             "scene_properties": {"Rotation": {"decoded_track": {
