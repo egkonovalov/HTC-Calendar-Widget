@@ -67,6 +67,14 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
                     (f"res/drawable/{requested}", "exact basename in drawable"),
                     (f"res/raw/{requested}", "exact basename in raw"),
                 ])
+                if requested.lower().endswith(".png"):
+                    base = requested[:-4]
+                    candidates.extend([
+                        (f"res/drawable-hdpi/{base}.pn", "same basename PNG to HTC .pn texture"),
+                        (f"{base}.pn", "same basename PNG to HTC .pn texture"),
+                        (f"res/drawable-hdpi/{base}.9.png", "same basename nine-patch candidate"),
+                        (f"{base}.9.png", "same basename nine-patch APK entry"),
+                    ])
             chosen = None
             for apk_path, archive, lower_to_name in indexes:
                 for candidate, reason in candidates:
