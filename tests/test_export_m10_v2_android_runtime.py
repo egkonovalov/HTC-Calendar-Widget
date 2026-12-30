@@ -47,6 +47,8 @@ class M10V2RuntimeExportTests(unittest.TestCase):
         self.assertEqual(sprite["parent_offset"],"0x10")
         self.assertEqual(sprite["scene"]["Vertices"]["value"],
                          [[0,0,0],[10,0,0],[10,10,0],[0,10,0]])
+        self.assertEqual(sprite["scene"]["TextureUV"]["value"],
+                         [[0,0],[1,0],[1,1],[0,1]])
         self.assertEqual([m["name"] for m in root["markers"]],["In","Rest"])
         self.assertEqual(sprite["native_class"],"FxDynamicImage")
         self.assertEqual(sprite["scene"]["Opacity"]["kind"],"scalar")
