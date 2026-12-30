@@ -159,7 +159,7 @@ public final class HtcM10CanvasRenderer {
         HtcM10TextureAssetLoader textures=null;
         if(assets!=null) {
             try { textures=HtcM10TextureAssetLoader.open(assets); }
-            catch(java.io.IOException unavailableTextures) { /* Keep text-only rendering available. */ }
+            catch(java.io.IOException | org.json.JSONException unavailableTextures) { /* Keep text-only rendering available. */ }
         }
         return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
                 textByControl,frameOverrides,visibilityOverrides,digitFrameOverrides,
