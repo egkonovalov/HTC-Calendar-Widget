@@ -311,10 +311,99 @@ public final class HtcM10CanvasRenderer {
                 }
             }
         }
-        Bitmap labels=renderTextLabels(scene,widthPx,heightPx,fitted,textByControl,frames);
-        canvas.drawBitmap(labels,0f,0f,null);
-        labels.recycle();
+        HtcM10CameraMatrices textCamera=new HtcM10CameraMatrices(
+                HtcM10DeviceCameraSetup.create(widthPx,heightPx));
+        drawPerspectiveTextLabels(canvas,scene,fitted,textByControl,frames,textCamera);
         return output;
+    }
+
+    /**
+     * Draw native M10 text labels through the same hierarchy and camera as
+     * textured sprites. The text quad is clipped in homogeneous clip space,
+     * then a single projective homography preserves perspective across glyphs.
+     */
+    private static void drawPerspectiveTextLabels(Canvas canvas,
+            HtcM10SceneAssetLoader.Scene scene,Style style,
+            Map<String,String> textByControl,Map<String,HtcM10ControlFrame> frames,
+            HtcM10CameraMatrices camera) {
+        List<PerspectiveLabel> labels=new ArrayList<>();
+        for(int i=0;i<scene.controls.size();i++) {
+            HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
+            if(!"FxTextLabel".equals(control.nativeClass)) continue;
+            String text=textByControl.get(control.name);
+            if(text==null||text.isEmpty()) continue;
+            try {
+                HtcM10HierarchyTransform.World world=
+                        HtcM10HierarchyTransform.resolve(scene,control,frames);
+                if(!world.visible||world.opacity<=0f) continue;
+                labels.add(new PerspectiveLabel(text,world,i));
+            } catch(IllegalArgumentException malformedTransform) {
+                // An incomplete optional label track must not abort the clock scene.
+            }
+        }
+        Collections.sort(labels,Comparator
+                .comparingInt((PerspectiveLabel label)->label.world.layer)
+                .thenComparingInt(label->label.sourceOrder));
+
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+        paint.setColor(style.color);
+        paint.setTextSize(style.textSizePx/style.pixelsPerM10Unit);
+        paint.setTypeface(style.typeface);
+        paint.setTextAlign(Paint.Align.LEFT);
+        for(PerspectiveLabel label:labels) {
+            Paint.FontMetrics metrics=paint.getFontMetrics();
+            float textWidth=paint.measureText(label.text);
+            if(!Float.isFinite(textWidth)||textWidth<=0f) continue;
+            float top=metrics.ascent,bottom=metrics.descent;
+            float[] local={0f,top,textWidth,top,textWidth,bottom,0f,bottom};
+            float[][] clipVertices=new float[4][6];
+            float[] projected=new float[8];
+            boolean valid=true;
+            for(int corner=0;corner<4;corner++) {
+                HtcM10HierarchyTransform.Point point=label.world.map(
+                        local[corner*2],local[corner*2+1],0f);
+                float[] clip=camera.clipCoordinates(
+                        point.x*style.pixelsPerM10Unit+style.originX,
+                        point.y*style.pixelsPerM10Unit+style.originY,
+                        point.z*style.pixelsPerM10Unit);
+                if(Math.abs(clip[3])<1e-6f) { valid=false; break; }
+                projected[corner*2]=(clip[0]/clip[3]+1f)*0.5f*canvas.getWidth();
+                projected[corner*2+1]=(1f-clip[1]/clip[3])*0.5f*canvas.getHeight();
+                clipVertices[corner]=new float[]{
+                        clip[0],clip[1],clip[2],clip[3],local[corner*2],local[corner*2+1]
+                };
+            }
+            if(!valid) continue;
+            List<float[]> polygon=HtcM10CameraClipper.clip(clipVertices);
+            if(polygon.size()<3) continue;
+            Path clipPath=new Path();
+            for(int i=0;i<polygon.size();i++) {
+                float[] v=polygon.get(i);
+                if(v[3]<=0f) { valid=false; break; }
+                float x=(v[0]/v[3]+1f)*0.5f*canvas.getWidth();
+                float y=(1f-v[1]/v[3])*0.5f*canvas.getHeight();
+                if(i==0) clipPath.moveTo(x,y); else clipPath.lineTo(x,y);
+            }
+            if(!valid) continue;
+            clipPath.close();
+            Matrix localToSurface=new Matrix();
+            if(!localToSurface.setPolyToPoly(local,0,projected,0,4)) continue;
+            paint.setAlpha(Math.round(label.world.opacity*255f));
+            int save=canvas.save();
+            canvas.clipPath(clipPath);
+            canvas.concat(localToSurface);
+            canvas.drawText(label.text,0f,0f,paint);
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private static final class PerspectiveLabel {
+        final String text;
+        final HtcM10HierarchyTransform.World world;
+        final int sourceOrder;
+        PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder) {
+            this.text=text; this.world=world; this.sourceOrder=sourceOrder;
+        }
     }
 
     /** Returns the authored root-timeline viewport in world M10 coordinates, or null if absent. */
