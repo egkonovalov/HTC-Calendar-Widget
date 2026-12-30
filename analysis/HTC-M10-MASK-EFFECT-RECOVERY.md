@@ -135,3 +135,41 @@ simple proportional slicing until `GetMaskVertices` and `ClipToMask`
 have been traced through their list indexing.
 
 This raw decode is source-artifact analysis, not a completed mask renderer.
+
+
+## Native mask container correction (2026-12-31)
+
+The successful full native disassembly workflow (run `52850417813`) exposed
+an important distinction that supersedes the earlier flat-vector interpretation
+above. `Mask::GetMaskVertices()` at `0x54f54` performs:
+
+- load active keyframe index from Mask offset `+0x8c`;
+- load the vertex-storage base pointer from offset `+0x40`;
+- return `base + index * 16`.
+
+Therefore the active index addresses a sequence of **16-byte entries**, not
+a flat array of XYZ triples. The earlier description of the entire
+`MaskVertices` blob as 21 independent XYZ vertices is not established and
+must not be used as the renderer's data model. Likewise, the two 3-float
+records found by a superficial payload interpretation do not yet prove the
+native meaning or cardinality of `MaskNormals` and `MaskPlanes`.
+
+The latest packaged APK confirms that the exported raw values for
+`MaskVertices`, `MaskNormals`, and `MaskPlanes` each have four fewer
+bytes after the nested record header than the nested size word advertises.
+The loader currently preserves these bytes rather than silently accepting
+them as valid vector arrays. The earlier synthetic decoder tests only prove
+the decoder's handling of well-formed fixtures; they do not validate this
+real scene payload. This discrepancy must be resolved at the source-record
+boundary before enabling decoded geometry.
+
+The full `Sprite::ClipToMask()` disassembly is now available through
+`0x6246a`. It confirms that Type 1 enters the polygon clipping loop and
+calls `GetMaskVertices()`; Type 0 takes a separate JNI/diagnostic fallback
+path before common sprite selection. It is not yet safe to label Type 0 as
+a polygon mask or to infer that the fallback is equivalent to clipping.
+The next recovery step is to decode the 16-byte per-keyframe entry layout
+and trace the list/property loader that populates the storage at `+0x40`,
+then identify the actual Type-0 fallback contract.
+
+This correction intentionally blocks a premature flat-XYZ mask implementation.
