@@ -81,6 +81,30 @@ if assets.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)
 
+# Preserve an explicit inventory of the original AClock scene binaries.
+# These M10 files are the source of truth for scene-node and nested-mask parsing.
+import hashlib
+import json
+aclock_root = out / "resources" / "assets" / "aclock"
+m10_inventory = []
+if aclock_root.exists():
+    for scene_path in sorted(aclock_root.rglob("*.m10")):
+        raw = scene_path.read_bytes()
+        version = int.from_bytes(raw[4:8], "little") if raw[:4] == b"!01m" and len(raw) >= 8 else None
+        m10_inventory.append({
+            "path": str(scene_path.relative_to(out / "resources")).replace("\\\\", "/"),
+            "size": len(raw),
+            "version": version,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+        })
+(out / "ACLOCK_M10_FILES.json").write_text(json.dumps(m10_inventory, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
+with (out / "ACLOCK_M10_INVENTORY.md").open("w", encoding="utf-8") as report:
+    report.write("# Original New Desire AClock M10 scene inventory" + chr(10) * 2)
+    report.write("Scene files: " + str(len(m10_inventory)) + chr(10) * 2)
+    report.write("| File | M10 version | Bytes | SHA-256 |" + chr(10) + "|---|---:|---:|---|" + chr(10))
+    for item in m10_inventory:
+        report.write("| " + item["path"] + " | " + str(item["version"]) + " | " + str(item["size"]) + " | " + item["sha256"] + " |" + chr(10))
+
 with (out / "SOURCE_SUMMARY.txt").open("w", encoding="utf-8") as w:
     w.write("APK decode root: " + str(root) + NL)
     w.write("Smali roots: " + ", ".join(str(x.name) for x in smali_roots) + NL)
