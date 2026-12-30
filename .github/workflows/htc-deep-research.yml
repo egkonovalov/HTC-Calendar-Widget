@@ -103,7 +103,7 @@ jobs:
           python3 tools/trace_month_widget.py original/htccalendarwidgets3d.apk
 
       - name: Inspect HTC Sense native runtime
-        if: ${{ inputs.include_native_runtime }}
+        if: ${{ github.event_name == 'push' || inputs.include_native_runtime }}
         run: |
           python3 tools/inspect_mode10fx_runtime.py
           python3 tools/inspect_mode10_native_runtime.py
