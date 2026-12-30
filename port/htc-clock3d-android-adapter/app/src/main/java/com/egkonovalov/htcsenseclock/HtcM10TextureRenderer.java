@@ -71,7 +71,8 @@ public final class HtcM10TextureRenderer {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
             if (textures.resolveKey(control.name) == null) continue;
             HtcM10ControlFrame frame = frameFor(control, frameByControl);
-            HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+            HtcM10HierarchyTransform.World transform=
+                    HtcM10HierarchyTransform.resolve(scene,control,frameByControl);
             if (!transform.visible || transform.opacity <= 0f
                     || hasHiddenAncestor(scene, control, visibilityOverrides)) continue;
             float[][] vertices=vertices(control);
@@ -102,6 +103,9 @@ public final class HtcM10TextureRenderer {
             canvas.translate(sprite.transform.x + sprite.pivot[0],
                     sprite.transform.y + sprite.pivot[1]);
             canvas.scale(sprite.transform.scaleX,sprite.transform.scaleY);
+            float[] q=sprite.transform.rotation;
+            if (Math.abs(q[0])<1e-5f && Math.abs(q[1])<1e-5f)
+                canvas.rotate((float)Math.toDegrees(2.0*Math.atan2(q[2],q[3])));
             paint.setAlpha(Math.round(sprite.transform.opacity*255f));
             canvas.drawBitmap(sprite.bitmap,null,sprite.destination,paint);
             canvas.restoreToCount(save);
@@ -155,12 +159,12 @@ public final class HtcM10TextureRenderer {
     private static final class Sprite {
         final HtcM10SceneAssetLoader.Control control;
         final Bitmap bitmap;
-        final HtcM10RenderTransform transform;
+        final HtcM10HierarchyTransform.World transform;
         final float[] pivot;
         final RectF destination;
         final int sourceOrder;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
-               HtcM10RenderTransform transform,float[] pivot,RectF destination,int sourceOrder) {
+               HtcM10HierarchyTransform.World transform,float[] pivot,RectF destination,int sourceOrder) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
             this.pivot=pivot; this.destination=destination; this.sourceOrder=sourceOrder;
         }
