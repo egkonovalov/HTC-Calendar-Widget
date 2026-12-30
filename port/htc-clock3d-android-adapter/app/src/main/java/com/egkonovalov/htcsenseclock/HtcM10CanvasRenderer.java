@@ -294,6 +294,51 @@ public final class HtcM10CanvasRenderer {
         return output;
     }
 
+    /** Recreates the renderer's fixed scene fit so interactive M10 hitboxes share its pixel coordinates. */
+    static Style fittedStyleForScene(HtcM10SceneAssetLoader.Scene scene,int widthPx,int heightPx,
+            float density,boolean landscape) {
+        if(scene==null||widthPx<=0||heightPx<=0||!Float.isFinite(density)||density<=0f)return null;
+        Map<String,HtcM10ControlFrame> projectionFrames=new java.util.LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+            for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                if(entry.getValue().isAnimated())easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+            try { projectionFrames.put(control.offset,HtcM10ControlFrame.evaluate(control,0f,easing)); }
+            catch(IllegalArgumentException malformedTrack) { /* optional track */ }
+        }
+        float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
+        float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
+        String suffix=landscape?"_l":"_p";
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if("FxTextLabel".equals(control.nativeClass)&&control.name.endsWith(suffix)) {
+                HtcM10ControlFrame frame=projectionFrames.get(control.offset);
+                if(frame==null)continue;
+                HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+                if(transform.hasPosition&&transform.visible) {
+                    minX=Math.min(minX,transform.x);maxX=Math.max(maxX,transform.x);
+                    minY=Math.min(minY,transform.y);maxY=Math.max(maxY,transform.y);
+                }
+            } else if(HtcM10TextureNameResolver.looksLikeTextureControl(control.name)) {
+                try {
+                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(scene,control,projectionFrames);
+                    if(bounds!=null) {
+                        minX=Math.min(minX,bounds.left);maxX=Math.max(maxX,bounds.right);
+                        minY=Math.min(minY,bounds.top);maxY=Math.max(maxY,bounds.bottom);
+                    }
+                } catch(org.json.JSONException invalidGeometry) { /* incomplete optional sprite */ }
+            }
+        }
+        if(!Float.isFinite(minX)||!Float.isFinite(minY))return null;
+        try {
+            float[] authored=rootSceneViewportBounds(scene,projectionFrames);
+            if(authored!=null) {minX=authored[0];minY=authored[1];maxX=authored[2];maxY=authored[3];}
+        } catch(org.json.JSONException malformedRoot) { /* retain visible-content bounds */ }
+        float sourceWidth=Math.max(1f,maxX-minX),sourceHeight=Math.max(1f,maxY-minY);
+        float margin=Math.max(4f,Math.min(widthPx,heightPx)*0.06f);
+        float scale=Math.min((widthPx-2f*margin)/sourceWidth,(heightPx-2f*margin)/sourceHeight);
+        if(!Float.isFinite(scale)||scale<=0f)return null;
+        return new Style(scale,margin-minX*scale,margin-minY*scale,13f*density,0xffffffff,Typeface.DEFAULT);
+    }
     static TreeSet<Integer> textLabelLayers(
             HtcM10SceneAssetLoader.Scene scene,Map<String,String> textByControl,
             Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides) {
