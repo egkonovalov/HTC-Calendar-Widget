@@ -84,7 +84,9 @@ def main():
         }
         resolved.append(name)
     map_path.write_text(json.dumps(texture_map,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    report={"dynamic_image_names":len(wanted),"resolved":resolved,"unresolved":unresolved,
+    report={"dynamic_image_names":len(wanted),
+            "mapped_total":len(wanted)-len(unresolved)-len(ambiguous),
+            "newly_resolved":len(resolved),"resolved":resolved,"unresolved":unresolved,
             "ambiguous":ambiguous,"near_matches":near_matches}
     (args.output/"m10-v2-texture-resolution.json").write_text(
         json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
