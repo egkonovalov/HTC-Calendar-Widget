@@ -236,6 +236,7 @@ def inspect(item: dict) -> list[str]:
         camera_factory_struct_trace = []
         texture_format_table = []
         native_trace_disassembly = []
+        render_node_disassembly = ""
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
