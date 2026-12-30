@@ -2,6 +2,13 @@ name: Inspect original HTC M10 v14 scenes
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+    paths:
+      - '.github/workflows/inspect-htc-m10-v14.yml'
+      - 'tools/m10_v14_forensics.py'
+      - 'tests/test_m10_v14_forensics.py'
 
 permissions:
   contents: read
