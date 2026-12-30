@@ -42,6 +42,14 @@ jobs:
           Includes decoded HTC clock/weather smali, resources and assets for port analysis.
           This is original ROM code, not a port/build for Android 16.
           EOF
+      - name: Decode original clock/weather M10 scenes
+        run: |
+          python3 tools/analyze_htc_clock_weather_m10.py \
+            decoded/assets/Port/clock_weather.m10 \
+            decoded/assets/Port/Clock_Weather_4x1.m10 \
+            --json report/clock-weather-m10.json \
+            --report report/clock-weather-m10.md
+          cat report/clock-weather-m10.md
       - name: Inspect HTC Rosie, Fusion FX and weather/location dependencies
         run: |
           set -euo pipefail
