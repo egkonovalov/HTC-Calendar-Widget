@@ -389,6 +389,10 @@ def inspect(item: dict) -> list[str]:
             native_trace_disassembly.extend([
                 "### Sprite::ClipToMask full body (0x61fa0)\n"
                 + disassemble(lib, 0x61fa0, 0x4d0).strip(),
+                "### Nested ListProperty<Vector3> load callback (0x5546c)\n"
+                + disassemble(lib, 0x5546c, 0xe8).strip(),
+                "### Simple Vector3 list copy/load helper (0x56518)\n"
+                + disassemble(lib, 0x56518, 0x64).strip(),
                 "### Mask::InternalUpdate (0x54f60)\n"
                 + disassemble(lib, 0x54f60, 0x1a8).strip(),
                 "### Mask::GetMaskVertices (0x54f54)\n"
