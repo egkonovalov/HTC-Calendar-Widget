@@ -96,10 +96,9 @@ final class AgendaWidgetRenderer {
         views.setImageViewBitmap(R.id.compact_tearoff, buildCompactTearoff(context));
         attachCalendarSelectionIntent(context, views, R.id.compact_day, 50000 + id);
 
-        if (!hasCalendarPermission(context)) {
-            // Bind the three original Calendar_4x1.m10 text controls to their
-        // corresponding runtime fields; the extra countdown/location lines
-        // remain compatibility extensions and do not replace M10 controls.
+        // Apply the original M10 typography on every refresh, not only while
+        // calendar permission is missing. Previously these bindings were inside
+        // the permission-denied branch, so normal event data bypassed HTC styling.
         OriginalM10WidgetStyle.apply(context, views, "Calendar_4x1.m10",
                 "textlabel.calendar_4x1_01", R.id.compact_day, 530f, 13f, 0xFFBFC4C9);
         OriginalM10WidgetStyle.apply(context, views, "Calendar_4x1.m10",
@@ -113,7 +112,8 @@ final class AgendaWidgetRenderer {
                 android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
         views.setTextColor(R.id.compact_location, 0xFFB8C0C7);
 
-                views.setTextViewText(R.id.compact_day, "Календарь");
+        if (!hasCalendarPermission(context)) {
+            views.setTextViewText(R.id.compact_day, "Календарь");
             views.setTextViewText(R.id.compact_countdown, "");
             views.setTextViewText(R.id.compact_title, "Разрешите доступ");
             views.setTextViewText(R.id.compact_location, "Нажмите, чтобы продолжить");
