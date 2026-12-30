@@ -11,12 +11,13 @@ import java.util.Map;
  * frame_delta_to_next is timing metadata, not an easing identifier.
  */
 public final class HtcM10ControlFrame {
-    public final String controlName;
+    public final String controlName, controlOffset;
     public final float frame;
     private final Map<String, Object> values;
 
-    private HtcM10ControlFrame(String controlName, float frame, Map<String, Object> values) {
+    private HtcM10ControlFrame(String controlName, String controlOffset, float frame, Map<String, Object> values) {
         this.controlName = controlName;
+        this.controlOffset = controlOffset;
         this.frame = frame;
         this.values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
     }
@@ -55,7 +56,7 @@ public final class HtcM10ControlFrame {
                     throw new IllegalStateException("unsupported M10 track kind: " + track.kind());
             }
         }
-        return new HtcM10ControlFrame(control.name, frame, result);
+        return new HtcM10ControlFrame(control.name, control.offset, frame, result);
     }
 
     public boolean has(String propertyName) { return values.containsKey(propertyName); }
