@@ -493,8 +493,7 @@ def inspect(item: dict) -> list[str]:
                     except (RuntimeError, struct.error):
                         pointer = 0
                     target = pointer & ~1
-                    nearest = next((name for address, name in reversed(native_symbol_addresses)
-                                    if address <= target and target - address < 0x100), "unlabeled")
+                    nearest = "unlabeled"
                     detail = relocation_line.strip() + f" ; addend=0x{pointer:08x} ; {nearest}"
                     if target:
                         detail += "\\n" + disassemble(lib, target, 0x90).strip()
