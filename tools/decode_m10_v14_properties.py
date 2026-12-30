@@ -445,6 +445,8 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 if decoded is not None:
                     entry["decoded_vectors"] = decoded
                 mask_property_instances.setdefault(name, []).append(entry)
+            if name == "Type":
+                entry["decoded"] = int(wrapper["tag"])
             if name == "Keyframes":
                 decoded = decode_mask_keyframes(raw)
                 if decoded is not None:
