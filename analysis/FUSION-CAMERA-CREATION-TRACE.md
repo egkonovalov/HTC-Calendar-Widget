@@ -231,3 +231,37 @@ tests the recovered values:
 These are native IDs, not guessed constants. The Camera factory can therefore
 be referred to by the same identifier the original mode10 class factory
 expects.
+
+## Clock scene Camera-node audit (2026-12-30)
+
+The original HTC clock APK was decoded again with the native mode10 class
+registry added to `decode_m10_v2_scene_nodes.py`. The v2 scene decoder now
+recognizes factory ID `0x2b4171ce` as native `Camera` and retains unnamed
+Camera nodes instead of filtering them out.
+
+For the exact `clock_weather.m10` scene:
+
+- File size: 707,624 bytes; M10 version 2.
+- 632 named controls were recovered.
+- No node with native class `Camera` was found.
+- No `Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`,
+  or `Viewport` camera-property block was emitted for this scene.
+
+The separate Rosie audit also found no serialized camera properties in any
+of the 16 widget-container scenes or in `Rosie_screen.m10`. Thus the clock
+scene and its Rosie wrapper do not author the render camera. This is now a
+source-backed negative finding, not just a failed text search.
+
+### Consequence for camera inheritance
+
+Because the clock root Timeline has no Camera child to bind at
+`Timeline + 0x338`, its render camera must come from an ancestor Timeline
+or the local fallback reference `+0x33c`. The native ancestor search is
+Timeline-gated, as already recovered. The remaining target is therefore the
+runtime host's root Timeline/camera creation and attachment, not the clock
+scene's serialized node list.
+
+The camera class factory is still relevant: it proves the native runtime can
+instantiate Camera objects. It does not prove that this particular host
+creation path uses that factory. Do not yet wire constructor defaults or a
+perspective matrix into the Android renderer.
