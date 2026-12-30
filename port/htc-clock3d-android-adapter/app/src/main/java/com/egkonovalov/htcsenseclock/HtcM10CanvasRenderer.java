@@ -338,7 +338,7 @@ public final class HtcM10CanvasRenderer {
                 HtcM10HierarchyTransform.World world=
                         HtcM10HierarchyTransform.resolve(scene,control,frames);
                 if(!world.visible||world.opacity<=0f) continue;
-                labels.add(new PerspectiveLabel(text,world,i));
+                labels.add(new PerspectiveLabel(text,world,i,fontId(control)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
             }
@@ -423,16 +423,21 @@ public final class HtcM10CanvasRenderer {
         return end>0?fontId.substring(0,end):"sans-serif";
     }
 
-    private static String fontId(HtcM10HierarchyTransform.World world) {
-        return world.fontId;
+    private static String fontId(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.property("FontID");
+        return property!=null && property.value instanceof String
+                ? (String)property.value : null;
     }
 
     private static final class PerspectiveLabel {
         final String text;
         final HtcM10HierarchyTransform.World world;
         final int sourceOrder;
-        PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder) {
+        final String fontId;
+        PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,
+                int sourceOrder,String fontId) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
+            this.fontId=fontId;
         }
     }
 
