@@ -379,7 +379,9 @@ public final class HtcM10SceneAssetLoader {
         static Property value(Object value, long wrapperWord, String valueTag) {
             return new Property(value, null, null, null, null, null, wrapperWord, valueTag);
         }
-        static Property raw(String hex) { return raw(hex, null, 0L, null); }
+        static Property raw(String hex) {
+            return new Property(null, null, null, null, hex, null, 0L, null);
+        }
         static Property raw(String hex, JSONArray vectors) throws JSONException {
             return raw(hex, vectors, 0L, null);
         }
