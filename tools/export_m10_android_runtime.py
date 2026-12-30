@@ -117,6 +117,7 @@ def export_scene(scene, tree_scene=None):
             "bag_uuid": control.get("bag_uuid"),
             "bag_truncated": bool(control.get("bag_truncated")),
             "properties": bag,
+            "unknown_properties": control.get("unknown_properties", []),
             "playback": playback,
             "markers": markers,
             "scene": props,
