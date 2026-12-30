@@ -21,7 +21,7 @@ public final class HtcM10HierarchyTransform {
         public final boolean visible,rotationResolved;
         World(float x,float y,float z,float sx,float sy,float sz,float opacity,float[] q,
               int layer,boolean visible,boolean rotationResolved) {
-            this.x=x;this.y=y;this.z=z;this.scaleX=sx;this.scaleY=sy;
+            this.x=x;this.y=y;this.z=z;this.scaleX=sx;this.scaleY=sy;this.scaleZ=sz;
             this.opacity=opacity;this.rotation=q;this.layer=layer;
             this.visible=visible;this.rotationResolved=rotationResolved;
         }
