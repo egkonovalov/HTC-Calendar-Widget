@@ -170,20 +170,37 @@ def extract_texture_format_tables(data: bytes, sections):
 
 def extract_registered_names(disassembly: str, data: bytes, sections):
     names = []
-    ldr_pattern = re.compile(r"^\s*([0-9a-f]+):.*ldr\s+r0,\s*\[pc,\s*#\d+\]\s*@\s*\(([0-9a-f]+)", re.M)
-    for match in ldr_pattern.finditer(disassembly):
-        tail = disassembly[match.end():match.end() + 500]
-        length_match = re.search(r"^\s*[0-9a-f]+:.*movs\s+r1,\s*#(\d+)", tail, re.M)
-        add_match = re.search(r"^\s*([0-9a-f]+):.*add\s+r0,\s*pc", tail, re.M)
-        if not length_match or not add_match:
+    lines = disassembly.splitlines()
+    ldr_pattern = re.compile(r"^\\s*([0-9a-f]+):.*ldr\\s+r0,\\s*\\[pc,\\s*#\\d+\\]\\s*@\\s*\\(([0-9a-f]+)", re.I)
+    length_pattern = re.compile(r"^\\s*[0-9a-f]+:.*movs\\s+r1,\\s*#(\\d+)", re.I)
+    add_pattern = re.compile(r"^\\s*([0-9a-f]+):.*add\\s+r0,\\s*pc", re.I)
+    for index, line in enumerate(lines):
+        match = ldr_pattern.match(line)
+        if not match:
             continue
-        length = int(length_match.group(1))
+        # Property registration often loads the literal before setting r1;
+        # mode10::Initialize sets r1 first. Search a small instruction window
+        # on both sides instead of assuming one instruction ordering.
+        window_start = max(0, index - 4)
+        window_end = min(len(lines), index + 6)
+        length_candidates = []
+        add_candidates = []
+        for candidate_index in range(window_start, window_end):
+            length_match = length_pattern.match(lines[candidate_index])
+            if length_match:
+                length_candidates.append((abs(candidate_index - index), length_match))
+            add_match = add_pattern.match(lines[candidate_index])
+            if add_match and candidate_index > index:
+                add_candidates.append((candidate_index, add_match))
+        if not length_candidates or not add_candidates:
+            continue
+        length = int(min(length_candidates, key=lambda item: item[0])[1].group(1))
         literal_address = int(match.group(2), 16)
         literal = struct.unpack("<I", read_vaddr(data, sections, literal_address, 4))[0]
-        add_address = int(add_match.group(1), 16)
+        add_address = int(add_candidates[0][1].group(1), 16)
         string_address = (literal + add_address + 4) & 0xffffffff
         raw = read_vaddr(data, sections, string_address, length)
-        value = raw.decode("ascii", "replace").rstrip("\0")
+        value = raw.decode("ascii", "replace").rstrip("\\0")
         if value and all(32 <= ord(ch) <= 126 for ch in value):
             names.append(value)
     return names
