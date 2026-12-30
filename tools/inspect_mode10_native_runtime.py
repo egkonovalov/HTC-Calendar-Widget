@@ -206,6 +206,8 @@ def inspect(item: dict) -> list[str]:
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
+        timeline_camera_symbols = []
+        camera_slot_accesses = []
         if item["name"] == "libmode10.so":
             sections = elf_sections(data)
             texture_format_table = extract_texture_format_tables(data, sections)
