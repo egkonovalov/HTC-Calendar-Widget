@@ -63,6 +63,15 @@ final class WidgetRenderer {
             HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                     context.getAssets(),scene,widthPx,heightPx,density,landscape,labels,
                     java.time.LocalTime.now().getHour(),java.time.LocalTime.now().getMinute());
+            if(weather.wmoCode>=0) {
+                try {
+                    String conditionAsset=WmoToHtcWeatherScene.assetName(weather.wmoCode,weather.night);
+                    sink.setConditionScene(HtcM10SceneAssetLoader.loadConditionScene(
+                            context.getAssets(),conditionAsset));
+                } catch(IOException|JSONException conditionSceneUnavailable) {
+                    // Keep weather text even when a legacy M10 condition scene is unavailable.
+                }
+            }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
                     manager,widgetId,scene,sink);
             sink.setRenderListener(session::publish);
