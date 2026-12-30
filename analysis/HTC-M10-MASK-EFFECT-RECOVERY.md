@@ -35,12 +35,16 @@ exports `ClipToMask(Mask const*)` and `ClipToMasks()`, so masks can participate
 in sprite-geometry clipping as well. The native clipper branches on the mask's Type field: Type 1 enters the
 polygon/plane clipping path, while `Mask::PointInMask()` enters its polygon
 hit-test path only for Type 2. The one mask in `clock_weather_half.m10` has
-serialized Type 0. The Type-0 branch in `Sprite::ClipToMask()` is separate from the
-Type-1 polygon clip loop. The earlier disassembly window ended before the
-Type-0 branch's complete body, so its contract and its effect on sprite
-selection remain unresolved. The native analysis window has now been extended
-to the full function boundary; do not classify Type 0 as a diagnostic-only
-path or remove it until that complete trace has been reviewed. `GraphicsDevice::Render(Node*)` separately checks
+serialized Type 0. The complete Type-0 branch is now recovered. It does not call
+`GetMaskVertices()` or enter the polygon loop. Instead, it constructs and
+emits a level-3 native diagnostic through `Debug::Trace()`, then follows the
+common `InternalSelect()` path using the Sprite's original selection geometry
+and returns the pass-through status. `Sprite::ClipToMasks()` treats status 1
+as continue/pass, status 0 as reject, and status 2 as stop processing further
+masks. Therefore the target scene's Type-0 mask is a pass-through for
+selection geometry; it does not require the 21-point polygon to reproduce the
+visible clock artwork. Keep the native diagnostic/pass-through behavior, but
+do not implement Type-0 as polygon clipping. `GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
 
