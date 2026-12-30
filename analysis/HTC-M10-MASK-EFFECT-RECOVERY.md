@@ -70,22 +70,13 @@ artifact:
 | `weather_full.m10` | 0 | 0 |
 
 The half-size clock scene's mask child is at source offset `0x2098`, parent
-`0x1c80`. It retains all seven native mask properties. The three geometry
-values are preserved as raw source bytes; their actual nested-list
-serialization is not yet decoded by the Android exporter. Each wrapper
-contains a `0x7c989e34` nested record. The size word is four bytes larger
-than the byte sequence remaining after the wrapper and nested record header.
-The strict simple-vector decoder therefore rejects these real payloads and
-leaves them raw. Synthetic fixtures only validate well-formed simple
-Vector3 lists; they do not establish the nested-list wire format.
-
-Native type recovery establishes that `MaskVertices` is
-`List<List<Vector3>>`, indexed by active keyframe, while `MaskNormals` and
-`MaskPlanes` are `List<Vector3>`. The selected inner vertex list uses
-12-byte XYZ elements; the outer runtime entries have a 16-byte stride.
-The nested-list wire format and frame mapping are now recovered. The target
-mask loads as Type 2, so these two triangle meshes are required to restore its
-original touch region; they do not block draw-time clock composition.
+`0x1c80`. It retains all seven native mask properties. The geometry is now
+fully decoded according to the native property types: `MaskVertices` is a
+nested list with two keyframe meshes, and `MaskNormals`/`MaskPlanes` are
+separate Vector3 lists. Each keyframe mesh contains 21 XYZ vectors (seven
+triangles); the two keyframes are `30.0` and `31.0`. The target mask loads
+as runtime Type 2 and uses these meshes for hit testing, not draw-time
+sprite clipping.
 
 ## Effect classes
 
@@ -109,21 +100,24 @@ scenes. They remain unsupported general Fusion capabilities.
 - `HtcM10SceneAssetLoader.Control.isMask()` identifies a native mask child
   only when the complete `Keyframes`, `MaskVertices`, `MaskNormals`, and
   `MaskPlanes` property signature is present.
-- `hasRawMaskGeometry()` confirms that the three geometry payloads remain
-  available as raw data. It deliberately does not claim that they are decoded.
-- JVM tests cover complete mask signature recognition, partial-signature
-  rejection, and missing raw geometry rejection.
+- The exporter preserves the property header separately from the nested
+  per-keyframe vertex lists; the Android model exposes decoded frame meshes,
+  keyframe times, and the native runtime Type default.
+- `HtcM10MaskHitTester` mirrors native Type-2 triangle half-space tests and
+  keyframe-floor selection. `HtcM10SceneHitTester` resolves the parent
+  transform and supports both scene-space and screen-pixel hit testing by
+  camera-ray/plane intersection.
+- JVM tests cover mask signature validation, frame selection, triangle
+  winding/interior/edge behavior, camera unprojection, and parent transforms.
 
 ## Remaining work
 
-1. Connect `containsScreenPoint` to the interactive widget surface's tap
-   dispatch and route clock/weather actions through the recovered hit region.
-2. Verify the hit region against the original clock/weather interaction
-   targets on the device and keep keyframe updates synchronized with playback.
-3. Preserve the non-Type-1 diagnostic/pass-through behavior in
-   `Sprite::ClipToMask`; Type 2 does not clip sprite selection geometry.
-4. Keep Type-1 polygon/plane selection clipping as a separate capability for
-   scenes that actually use Type 1.
+1. Connect `containsScreenPoint` to the actual widget interaction
+   dispatch if the chosen Android widget surface exposes touch coordinates;
+   otherwise retain the native-equivalent clock/weather click zones.
+2. Verify the original hit region and action routing on the target device,
+   with keyframe updates synchronized to scene playback.
+3. Keep Type-1 polygon clipping separate; the four target scenes do not use it.
 
 
 ## Type-2 hit-test winding parity (2026-12-31)
@@ -148,22 +142,17 @@ immediately after that four-byte wrapper.
 | `MaskNormals` | `0x00000182` | `0x7c989e34` | 24 | 20 |
 | `MaskPlanes` | `0x00000182` | `0x7c989e34` | 24 | 20 |
 
-The initial flat-XYZ interpretation of these records was provisional and is
-superseded by the native type recovery below. The exported wrapper bytes are
-four bytes shorter than each nested record's advertised payload, so none of
-the three real scene records is accepted by the strict flat-vector decoder.
-The native property types must be respected: vertices are a nested list,
-while normals and planes are simple Vector3 lists.
+This section records the initial raw-byte inspection only. Its flat-vector
+interpretation was provisional and is superseded by the native property type
+and nested-list recovery in the following section. The four-byte size
+discrepancy is a property-wrapper framing detail; it does not mean the
+per-keyframe mesh data is truncated.
 
 The `Keyframes` value is exactly two float32 values: `30.0` and `31.0`.
 Native `Mask::InternalUpdate` binary-searches the keyframe array and stores
-the selected index at object offset `+0x8c`. The raw payload and native
-active-index behavior are now both known. What is not yet established is
-how the nested-list payload maps to the two per-keyframe inner Vector3 lists.
-Do not split the raw bytes proportionally or treat the entire property as one
-flat polygon until the list-property deserializer is recovered.
-
-This raw decode is source-artifact analysis, not a completed mask renderer.
+the selected index at object offset `+0x8c`. The subsequent native
+`ListProperty<List<Vector3>>` analysis resolves how the two inner lists are
+stored and selected. Do not use the initial flat-XYZ interpretation.
 
 
 ## Native mask property types and runtime layout (2026-12-31)
