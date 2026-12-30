@@ -54,7 +54,7 @@ public final class HtcM10MaskHitTester {
     }
 
     private static boolean containsTriangle(float[] a, float[] b, float[] c,
-                                             float x, float y, float z) {
+                                             float x, float y) {
         // The native edge-plane normals are perpendicular to the triangle's
         // normal, so the test is a projected local-XY half-space test.
         float d0 = cross2(b[0] - a[0], b[1] - a[1], x - a[0], y - a[1]);
