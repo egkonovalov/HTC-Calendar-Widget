@@ -71,6 +71,7 @@ jobs:
           python3 -m unittest tests/test_decode_m10_tree.py
           python3 -m unittest tests/test_extract_m10_control_hierarchy.py
           python3 -m unittest tests/test_decode_m10_transform_properties.py
+          python3 -m unittest tests/test_decode_m10_v2_scene_nodes.py
           python3 tools/analyze_m10_payload.py app/src/main/assets/original-scenes --window 16384
           python3 tools/decode_m10_tree.py app/src/main/assets/original-scenes --report docs/M10_TREE_DECODE.md --json docs/M10_TREE_DECODE.json
           python3 tools/extract_m10_control_hierarchy.py app/src/main/assets/original-scenes --report docs/M10_CONTROL_HIERARCHY.md --json docs/M10_CONTROL_HIERARCHY.json
