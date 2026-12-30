@@ -29,6 +29,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Run Android unit tests
+        run: gradle -p port/htc-clock3d-android-adapter testDebugUnitTest
       - name: Build adapter
         run: gradle -p port/htc-clock3d-android-adapter assembleDebug
       - name: Upload debug APK
