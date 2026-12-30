@@ -5,40 +5,60 @@ import org.junit.Test;
 import java.util.*;
 import static org.junit.Assert.*;
 
+/** Fixture offsets are taken from the decoded original clock_weather_half.m10. */
 public class HtcDigitControlTopologyTest {
     private static HtcM10SceneAssetLoader.Control c(String offset,String name,String type) {
         return new HtcM10SceneAssetLoader.Control(offset,null,Collections.emptyList(),name,type,
                 null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
     }
-    private static HtcM10SceneAssetLoader.Scene scene() {
+    private static HtcM10SceneAssetLoader.Scene actualScene() {
         List<HtcM10SceneAssetLoader.Control> list=new ArrayList<>();
-        list.add(c("0x10","timeline.flip_minu","FxTimelineControl"));
-        String[] layers={"bottom_0","bottom_1","top_0","top_1"};
-        for(int i=0;i<layers.length;i++) {
-            long base=0x20+i*0x10;
-            list.add(c("0x"+Long.toHexString(base),"timeline."+layers[i]+"_minu","FxTimelineControl"));
-            list.add(c("0x"+Long.toHexString(base+1),"timeline.fir","FxTimelineControl"));
-            list.add(c("0x"+Long.toHexString(base+2),"timeline.seco","FxTimelineControl"));
-        }
-        list.add(c("0x80","timeline.flip_ho","FxTimelineControl"));
+        list.add(c("0x3778","timeline.flip_minu","FxTimelineControl"));
+        add(list,"timeline.top_0_minu","0x421c","0x4cf8","0x8bd8");
+        add(list,"timeline.top_1_minu","0xd068","0xdb58","0x11a38");
+        add(list,"timeline.bottom_0_minu","0x15e88","0x169a8","0x1a888");
+        add(list,"timeline.bottom_1_minu","0x1f430","0x1ff24","0x23e04");
+        list.add(c("0x28a6c","timeline.flip_ho","FxTimelineControl"));
+        add(list,"timeline.top_0_ho","0x29504","0x2a0d0","0x2dff4");
+        add(list,"timeline.top_1_ho","0x324cc","0x330ac","0x36fd0");
+        add(list,"timeline.bottom_0_ho","0x3b468","0x3c044","0x3ff64");
+        add(list,"timeline.bottom_1_ho","0x45bcc","0x467b0","0x4a6d0");
+        list.add(c("0x43e90","timeline.am_","FxTimelineControl"));
+        list.add(c("0x4e5fc","timeline.am_","FxTimelineControl"));
+        list.add(c("0x503f8","Clock_weather_type","FxSceneContainer"));
         Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
         for(HtcM10SceneAssetLoader.Control x:list) names.putIfAbsent(x.name,x);
         return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",list,names);
     }
-    @Test public void scopesFourFlattenedLayersToTheRequestedDigitRoot() {
-        HtcDigitControlTopology topology=HtcDigitControlTopology.inspect(scene(),"timeline.flip_minu");
-        assertEquals(4,topology.layers().size());
-        assertEquals("bottom_0",topology.layers().get(0).name);
-        assertEquals(Collections.singletonList("0x21"),
-                topology.layers().get(0).timelineOffsets.get("timeline.first"));
-        assertTrue(topology.hasCompleteLayerSet());
+    private static void add(List<HtcM10SceneAssetLoader.Control> list,String layer,
+            String layerOffset,String firstOffset,String secondOffset) {
+        list.add(c(layerOffset,layer,"FxTimelineControl"));
+        list.add(c(firstOffset,"timeline.fir","FxTimelineControl"));
+        list.add(c(secondOffset,"timeline.seco","FxTimelineControl"));
     }
-    @Test public void refusesToInventHourLayersWhenOnlyMinuteLayersExist() {
-        try {
-            HtcDigitControlTopology.inspect(scene(),"timeline.flip_ho");
-            fail("missing hour layers must be rejected");
-        } catch(IllegalStateException expected) {
-            assertTrue(expected.getMessage().contains("timeline.bottom_0_ho"));
-        }
+    @Test public void mapsMinuteSlotsToTheActualM10SourceOffsets() {
+        HtcDigitControlTopology t=HtcDigitControlTopology.inspect(actualScene(),"timeline.flip_minu");
+        assertTrue(t.hasCompleteLayerSet());
+        Map<String,HtcDigitControlTopology.Layer> byName=new LinkedHashMap<>();
+        for(HtcDigitControlTopology.Layer layer:t.layers()) byName.put(layer.name,layer);
+        assertEquals("0x15e88",byName.get("bottom_0").offset);
+        assertEquals(Collections.singletonList("0x169a8"),
+                byName.get("bottom_0").timelineOffsets.get("timeline.first"));
+        assertEquals(Collections.singletonList("0x1a888"),
+                byName.get("bottom_0").timelineOffsets.get("timeline.second"));
+        assertEquals("0x421c",byName.get("top_0").offset);
+    }
+    @Test public void mapsHourSlotsAndKeepsAmPmAsAnOptionalDescendant() {
+        HtcDigitControlTopology t=HtcDigitControlTopology.inspect(actualScene(),"timeline.flip_ho");
+        assertTrue(t.hasCompleteLayerSet());
+        Map<String,HtcDigitControlTopology.Layer> byName=new LinkedHashMap<>();
+        for(HtcDigitControlTopology.Layer layer:t.layers()) byName.put(layer.name,layer);
+        assertEquals("0x3b468",byName.get("bottom_0").offset);
+        assertEquals(Collections.singletonList("0x3c044"),
+                byName.get("bottom_0").timelineOffsets.get("timeline.first"));
+        assertEquals(Collections.singletonList("0x3ff64"),
+                byName.get("bottom_0").timelineOffsets.get("timeline.second"));
+        assertEquals(Collections.singletonList("0x43e90"),
+                byName.get("bottom_0").timelineOffsets.get("timeline.am_pm"));
     }
 }
