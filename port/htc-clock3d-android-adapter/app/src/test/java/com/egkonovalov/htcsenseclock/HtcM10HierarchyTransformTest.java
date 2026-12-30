@@ -91,6 +91,56 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(1f,point.y,1e-5f);
         assertEquals(0f,point.z,1e-5f);
     }
+    @Test public void appliesDigitLayerFlipQuaternionFromFlattenedM10Timeline() throws Exception {
+        float half=(float)Math.sqrt(.5);
+        Map<String,HtcM10SceneAssetLoader.Property> flipProps=new LinkedHashMap<>();
+        flipProps.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[150,150]")));
+        flipProps.put("PivotPosition",HtcM10SceneAssetLoader.Property.value(new JSONArray("[-150,-150]")));
+        flipProps.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0},new float[][]{{half,0,0,half}}),null,null));
+        HtcM10SceneAssetLoader.Control root=named("0x10","timeline.flip_minu","FxTimelineControl",Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control layer=named("0x20","timeline.top_0_minu","FxTimelineControl",Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control flip=named("0x21","til","unmapped",flipProps);
+        HtcM10SceneAssetLoader.Control first=named("0x22","timeline.fir","FxTimelineControl",Collections.emptyMap());
+        Map<String,HtcM10SceneAssetLoader.Property> spriteProps=new LinkedHashMap<>();
+        spriteProps.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[51,34]")));
+        spriteProps.put("PivotPosition",HtcM10SceneAssetLoader.Property.value(new JSONArray("[-51,-34]")));
+        HtcM10SceneAssetLoader.Control sprite=named("0x23","9_top","unmapped",spriteProps);
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=Arrays.asList(root,layer,flip,first,sprite);
+        Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control c:controls) names.put(c.name,c);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",controls,names);
+        HtcM10ControlFrame flipFrame=HtcM10ControlFrame.evaluate(flip,0,
+                Collections.singletonMap("Rotation",FusionFxTimeMapFunction.LINEAR));
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,sprite,
+                Collections.singletonMap(flip.offset,flipFrame));
+        assertTrue(world.rotationResolved);
+        assertEquals(half,world.rotation[0],1e-5f);
+        assertEquals(half,world.rotation[3],1e-5f);
+        HtcM10HierarchyTransform.Point point=world.map(0,1,0);
+        assertEquals(-149f,point.z,1e-4f);
+    }
+
+    @Test public void staticSpritePivotPlacesItsTopLeftAtM10Origin() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[51,34]")));
+        props.put("PivotPosition",HtcM10SceneAssetLoader.Property.value(new JSONArray("[-51,-34]")));
+        HtcM10SceneAssetLoader.Control item=control("pivot",null,props);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("fixture.m10",
+                Collections.singletonList(item),Collections.emptyMap());
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,item,
+                Collections.emptyMap());
+        HtcM10HierarchyTransform.Point point=world.map(0,0,0);
+        assertEquals(0f,point.x,1e-5f);
+        assertEquals(0f,point.y,1e-5f);
+    }
+
+    private static HtcM10SceneAssetLoader.Control named(String offset,String name,String type,
+            Map<String,HtcM10SceneAssetLoader.Property> properties) {
+        return new HtcM10SceneAssetLoader.Control(offset,null,Collections.emptyList(),name,type,
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),properties);
+    }
+
     @Test public void preservesStaticZPositionAndScale() throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[1,2,3]")));
