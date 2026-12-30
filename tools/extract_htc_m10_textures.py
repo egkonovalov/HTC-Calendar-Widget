@@ -9,7 +9,10 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-TEXTURE_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
+TEXTURE_PATTERNS = (
+    (re.compile(rb"(?:[\x20-\x7e]\x00){3,}"), "utf-16le"),
+    (re.compile(rb"(?:\x00[\x20-\x7e]){3,}"), "utf-16be"),
+)
 IMAGE_SUFFIXES = (".png", ".pn", ".jpg", ".jpeg", ".webp", ".qtc")
 ALIASES = {
     "raw8_Lens_Flare2.png": ("res/drawable/gl_lens_flare2.png", "name alias inferred from HTC resource table"),
@@ -33,13 +36,14 @@ def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
     refs: dict[str, list[str]] = defaultdict(list)
     for path in paths:
         raw = path.read_bytes()
-        for match in TEXTURE_RE.finditer(raw):
-            try:
-                value = match.group().decode("utf-16le").rstrip("\x00").strip()
-            except UnicodeDecodeError:
-                continue
-            if value.lower().endswith(IMAGE_SUFFIXES):
-                refs[value].append(f"{path.name}@0x{match.start():x}")
+        for pattern, encoding in TEXTURE_PATTERNS:
+            for match in pattern.finditer(raw):
+                try:
+                    value = match.group().decode(encoding).rstrip("\x00").strip()
+                except UnicodeDecodeError:
+                    continue
+                if value.lower().endswith(IMAGE_SUFFIXES):
+                    refs[value].append(f"{path.name}@0x{match.start():x}")
     return dict(sorted(refs.items(), key=lambda item: item[0].lower()))
 
 
