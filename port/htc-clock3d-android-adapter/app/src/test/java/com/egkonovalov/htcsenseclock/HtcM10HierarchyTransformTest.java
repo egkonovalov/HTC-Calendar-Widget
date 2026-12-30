@@ -71,6 +71,26 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(1f,point.z,1e-5f);
         assertTrue(world.rotationResolved);
     }
+    @Test public void composesChildRotationBeforeParentNonUniformScale() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> parentProps=new LinkedHashMap<>();
+        parentProps.put("Scale",HtcM10SceneAssetLoader.Property.value(new JSONArray("[2,1,1]")));
+        Map<String,HtcM10SceneAssetLoader.Property> childProps=new LinkedHashMap<>();
+        float half=(float)Math.sqrt(.5);
+        childProps.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0},new float[][]{{0,0,half,half}}),null,null));
+        HtcM10SceneAssetLoader.Control parent=control("p3d",null,parentProps);
+        HtcM10SceneAssetLoader.Control child=control("c3d","p3d",childProps);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("fixture.m10",
+                Arrays.asList(parent,child),Collections.emptyMap());
+        HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(child,0,
+                Collections.singletonMap("Rotation",FusionFxTimeMapFunction.LINEAR));
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,child,
+                Collections.singletonMap("c3d",frame));
+        HtcM10HierarchyTransform.Point point=world.map(1,0,0);
+        assertEquals(0f,point.x,1e-5f);
+        assertEquals(1f,point.y,1e-5f);
+        assertEquals(0f,point.z,1e-5f);
+    }
     @Test public void preservesStaticZPositionAndScale() throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[1,2,3]")));
