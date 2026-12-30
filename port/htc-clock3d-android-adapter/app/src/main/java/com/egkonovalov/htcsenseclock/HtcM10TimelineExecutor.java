@@ -120,7 +120,7 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         long elapsed=Math.max(0L,scheduler.nowMillis()-p.startedAt);
         float distance=Math.abs(p.end-p.start);
         float progress=Math.min(1f, elapsed*p.speed/(distance*frameDurationMs));
-        float eased=FusionFxTimeMap.apply(p.map,progress);
+        float eased=FusionFxTimeMap.map(p.map,progress);
         float frame=p.start+(p.end-p.start)*eased;
         emit(p.name,frame,false,false);
         if (progress >= 1f) {
@@ -138,7 +138,7 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             }
         } else {
             p.task=new Runnable(){ @Override public void run(){ tick(p); } };
-            scheduler.postDelayed(p.task,Math.min(frameDurationMs,Math.max(1L,(long)(frameDurationMs/progress))));
+            scheduler.postDelayed(p.task,frameDurationMs);
         }
     }
 
