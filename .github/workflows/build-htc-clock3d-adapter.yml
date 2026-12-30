@@ -70,6 +70,24 @@ jobs:
           PY
           test "$(find app/src/main/assets/Port -name 's_*.m10' | wc -l)" -gt 0
           test "$(find app/src/main/assets/htc-v14 -name '*.m10' | wc -l)" -eq 4
+      - name: Decode original HTC M10 v2 weather condition scenes
+        run: |
+          set -euo pipefail
+          python3 ../../tools/decode_m10_v2_scene_nodes.py app/src/main/assets/Port \
+            --json /tmp/htc-m10-v2-weather-scenes.json \
+            --report /tmp/htc-m10-v2-weather-scenes.md
+          test -s /tmp/htc-m10-v2-weather-scenes.json
+          python3 - <<'PY'
+          import json, pathlib
+          data=json.loads(pathlib.Path('/tmp/htc-m10-v2-weather-scenes.json').read_text())
+          scenes=data.get('scenes', [])
+          if not scenes:
+              raise SystemExit('No HTC M10 v2 weather scenes were decoded')
+          named=[s for s in scenes if s.get('file','').startswith(('s_','weather_m_'))]
+          if not named:
+              raise SystemExit('No named HTC weather condition scenes were decoded')
+          print(f"decoded_m10_v2_scenes={len(scenes)} named_weather_scenes={len(named)}")
+          PY
       - name: Export original M10 v14 scenes to Android runtime JSON
         run: |
           set -euo pipefail
@@ -151,6 +169,13 @@ jobs:
             assets/htc_textures/common_digit_0.png; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: htc-m10-v2-weather-scene-analysis
+          path: |
+            /tmp/htc-m10-v2-weather-scenes.json
+            /tmp/htc-m10-v2-weather-scenes.md
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: htc-sense-clock-stage1-host-debug
