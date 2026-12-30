@@ -44,6 +44,7 @@ TARGETS = [
     "_ZN6fusion6mode1016GetHostInterfaceEv",
     "_ZN6fusion6mode1014GraphicsDevice6RenderEPNS0_4NodeE",
     "_ZN6fusion6mode1014GraphicsDevice13SortAndRenderEj",
+    "_ZN6fusion6mode1012RadixSortF_8EPfS1_PjS2_j",
     "_ZN6fusion6mode1014GraphicsDevice17FlushDepthSortingEj",
     "_ZN6fusion6mode1014GraphicsDevice15GetActiveCameraEv",
     "_ZN6fusion6mode104Node18RegisterPropertiesEv",
