@@ -44,6 +44,16 @@ def build(properties, trees):
             props = control.get("scene_properties", {})
             entry = props.get("Markers")
             markers = decode_markers(entry) if entry else []
+            playback = {}
+            for prop in ("Enabled", "TimelineInFrame", "TimelineDuration", "PlaybackSpeed",
+                         "PlaybackMode", "FramesPerSecond", "PlaybackState", "Frozen"):
+                entry = props.get(prop)
+                if entry is not None:
+                    word = int(entry.get("wrapper_tag", "0"), 16)
+                    playback[prop] = {
+                        "wrapper_word_hex": "0x%08x" % word,
+                        "float32": struct.unpack("<f", struct.pack("<I", word))[0],
+                    }
             curves = {}
             for prop, value in props.items():
                 track = value.get("decoded_track")
@@ -54,7 +64,7 @@ def build(properties, trees):
                                     "terminal_frame": track.get("terminal", {}).get("frame")}
             timelines.append({"name": control.get("control_name"), "offset": control.get("offset"),
                               "ancestors": ancestors.get(int(control["offset"], 16), []),
-                              "markers": markers, "curves": curves})
+                              "markers": markers, "playback_fields": playback, "curves": curves})
         result.append({"scene": scene.get("file"), "timelines": timelines})
     return result
 
@@ -67,12 +77,16 @@ def render(graph):
     "- Неполное имя последнего маркера сохраняется с флагом truncated и исходной объявленной длиной.",
     "- Номера кадров и терминальные кадры берутся из декодированных исходных кривых.", ""]
     for scene in graph:
-        lines += [f"## {scene['scene']}", "", "| Timeline control | Parent path (outer → inner) | Markers (frame/type/name) | Curves |", "|---|---|---|---|"]
+        lines += [f"## {scene['scene']}", "", "| Timeline control | Parent path (outer → inner) | Markers (frame/type/name) | Curves and raw playback fields |", "|---|---|---|---|"]
         for item in scene["timelines"]:
             parent = " → ".join(item["ancestors"]) or "root"
             marks = "; ".join(f"{m['frame']}/{m['type']}/{m['name']}" + (f" [truncated; declared {m['declared_chars']}]" if m.get("truncated") else "") for m in item["markers"]) or "—"
             curves = "; ".join(f"{k}: {v['key_count']} keys, terminal {v['terminal_frame']}" for k, v in item["curves"].items()) or "нет декодированных кривых"
-            lines.append(f"| {item['name']} ({item['offset']}) | {parent} | {marks} | {curves} |")
+            playback = "; ".join(
+                f"{k}={v['float32']:g} (raw {v['wrapper_word_hex']})"
+                for k, v in item.get("playback_fields", {}).items()
+            ) or "—"
+            lines.append(f"| {item['name']} ({item['offset']}) | {parent} | {marks} | {curves}; playback: {playback} |")
         lines.append("")
     lines += ["## Подтверждённые связи и сценарные подсказки", "",
     "- В часовой сцене дерево явно группирует flip_minu / flip_ho → tile_flip_anim_* → top_* / bottom_*; внутри цифровых блоков повторяются отдельные timeline.fir и timeline.seco. Повторяющиеся имена имеют разные offsets и не являются одним объектом.",
@@ -82,7 +96,7 @@ def render(graph):
     "- В погодной сцене четыре timeline.forecast_0N_fir имеют одинаковые последовательности Build → Idle → Exit и Build_L → Idle_L → Exit с собственными Rotation/Scale/Opacity кривыми.",
     "", "## Что ещё не восстановлено", "",
     "- Числовая семантика типов маркеров (11, 21, 30, 31 и др.) и точное поведение Build/Idle/Exit/Flip.",
-    "- Числовые значения и смысл PlaybackMode, PlaybackState, FramesPerSecond, TimelineDuration и terminal_word.",
+    "- Сырые значения PlaybackMode, PlaybackState, FramesPerSecond, TimelineDuration и PlaybackSpeed извлекаются из wrapper tag; семантика enum и единицы измерения требуют подтверждения по native runtime.",
     "- Правила интерполяции (в том числе quaternion slerp) и внешние события, запускающие timeline.",
     "- Структурная вложенность восстановлена, но она не заменяет native Fusion FX runtime.", ""]
     return "\n".join(lines)
