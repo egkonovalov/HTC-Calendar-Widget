@@ -2,7 +2,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tools.decode_m10_transform_properties import (inspect_scene, property_id, decode_value,\n                                                   decode_markers, decode_mask_vector_list)
+from tools.decode_m10_transform_properties import inspect_scene, property_id, decode_value, decode_markers, decode_mask_vector_list
 
 class M10TransformDecodeTests(unittest.TestCase):
     def test_djb2_property_ids(self):
