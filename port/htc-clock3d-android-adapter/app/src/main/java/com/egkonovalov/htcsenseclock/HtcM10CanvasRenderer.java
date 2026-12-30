@@ -230,18 +230,19 @@ public final class HtcM10CanvasRenderer {
         }
         HtcM10SceneAssetLoader.Control minuteEnd=scene.timeline("timeline.flip_ho");
         if(minuteEnd!=null&&target<offset(minuteEnd.offset)) groupEnd=Math.min(groupEnd,offset(minuteEnd.offset));
-        String suffix=null;
+        HtcM10SceneAssetLoader.Control hourRoot=scene.timeline("timeline.flip_ho");
+        String expectedSuffix=hourRoot!=null&&target>=offset(hourRoot.offset)?"_ho":"_minu";
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
             String n=c.name;
-            if(!(n.matches("timeline\\.(bottom_[01]|top_[01])_(minu|ho)"))) continue;
+            if(!n.matches("timeline\\.(bottom_[01]|top_[01])"+expectedSuffix)) continue;
             long at=offset(c.offset);
-            if(at<=target&&at>layerStart){layerStart=at;suffix=n.endsWith("_minu")?"_minu":"_ho";}
+            if(at<=target&&at>layerStart){layerStart=at;}
         }
         if(layerStart<0||target>=groupEnd) return null;
         long nextLayer=Long.MAX_VALUE;
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
             String n=c.name;
-            if(n.matches("timeline\\.(bottom_[01]|top_[01])_(minu|ho)")) {
+            if(n.matches("timeline\\.(bottom_[01]|top_[01])"+expectedSuffix)) {
                 long at=offset(c.offset); if(at>layerStart) nextLayer=Math.min(nextLayer,at);
             }
         }
