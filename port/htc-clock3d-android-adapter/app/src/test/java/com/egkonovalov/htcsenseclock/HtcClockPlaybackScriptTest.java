@@ -41,6 +41,22 @@ public class HtcClockPlaybackScriptTest {
         ), port.calls);
     }
 
+    @Test public void minuteAndHourHelpersUseExactM10RootTimelineNames() {
+        RecordingPort minute = new RecordingPort();
+        assertTrue(HtcClockPlaybackScript.playMinuteFlip(minute, 1));
+        assertTrue(minute.calls.get(0).startsWith(
+                "frames:" + ClockWeatherControlNames.MINUTE_FLIP_TIMELINE + ":0:0:"));
+        assertTrue(minute.calls.get(1).startsWith(
+                "frames:" + ClockWeatherControlNames.MINUTE_FLIP_TIMELINE + ":0:10:"));
+
+        RecordingPort hour = new RecordingPort();
+        assertTrue(HtcClockPlaybackScript.playHourFlip(hour, 2));
+        assertTrue(hour.calls.get(0).startsWith(
+                "frames:" + ClockWeatherControlNames.HOUR_FLIP_TIMELINE + ":0:0:"));
+        assertTrue(hour.calls.get(1).startsWith(
+                "frames:" + ClockWeatherControlNames.HOUR_FLIP_TIMELINE + ":0:10:"));
+    }
+
     @Test public void digitLayoutMatchesOriginalSingleDoubleAnd24HourRules() {
         HtcDigitLayoutState single = HtcDigitLayoutState.forNumber(7, 60);
         assertEquals(0, single.tensFrame);
