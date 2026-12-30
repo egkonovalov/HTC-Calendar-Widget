@@ -35,11 +35,12 @@ exports `ClipToMask(Mask const*)` and `ClipToMasks()`, so masks can participate
 in sprite-geometry clipping as well. The native clipper branches on the mask's Type field: Type 1 enters the
 polygon/plane clipping path, while `Mask::PointInMask()` enters its polygon
 hit-test path only for Type 2. The one mask in `clock_weather_half.m10` has
-serialized Type 0. The Type-0 branch in `Sprite::ClipToMask()` follows a
-separate diagnostic/fallback path and does not enter the Type-1 polygon clip
-loop. Thus the target scene's one mask is not evidence that the visible clock
-composition needs Type-1 polygon clipping, although the exact meaning of Type
-0 and its fallback behavior should be verified before removing it. `GraphicsDevice::Render(Node*)` separately checks
+serialized Type 0. The Type-0 branch in `Sprite::ClipToMask()` is separate from the
+Type-1 polygon clip loop. The earlier disassembly window ended before the
+Type-0 branch's complete body, so its contract and its effect on sprite
+selection remain unresolved. The native analysis window has now been extended
+to the full function boundary; do not classify Type 0 as a diagnostic-only
+path or remove it until that complete trace has been reviewed. `GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
 
