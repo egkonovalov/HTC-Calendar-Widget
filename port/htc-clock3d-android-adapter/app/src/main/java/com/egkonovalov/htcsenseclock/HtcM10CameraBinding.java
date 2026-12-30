@@ -15,15 +15,15 @@ public final class HtcM10CameraBinding {
     /**
      * Minimal view of the native Node/Timeline properties needed by the
      * recovered algorithm. cameraProperty() represents the special "Camera"
-     * reference queried on a child; hasViewportProperty() represents the
-     * ancestor's "Viewport" property test.
+     * reference queried on a child; hasTimelineProperty() represents the
+     * ancestor's "Timeline" property test.
      */
     public interface Node {
         Node parent();
         Camera cameraReference();
         Camera fallbackCamera();
         Camera cameraProperty();
-        boolean hasViewportProperty();
+        boolean hasTimelineProperty();
     }
 
     /** Opaque camera handle; projection data is intentionally not assumed. */
@@ -46,7 +46,7 @@ public final class HtcM10CameraBinding {
     /**
      * Mirrors Timeline::GetRenderCamera():
      * 1. current Timeline +0x338;
-     * 2. ancestors that expose "Viewport", using their +0x338;
+     * 2. ancestors that expose "Timeline", using their +0x338;
      * 3. current Timeline +0x33c fallback.
      */
     public static Camera resolveRenderCamera(Node timeline) {
@@ -60,7 +60,7 @@ public final class HtcM10CameraBinding {
             if (guard++ > 4096) {
                 throw new IllegalArgumentException("cyclic Fusion parent chain");
             }
-            if (ancestor.hasViewportProperty()) {
+            if (ancestor.hasTimelineProperty()) {
                 Camera inherited = ancestor.cameraReference();
                 if (inherited != null) return inherited;
             }
