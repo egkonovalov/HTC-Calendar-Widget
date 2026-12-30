@@ -383,6 +383,16 @@ def inspect(item: dict) -> list[str]:
                 + disassemble(lib, 0x54f54, 0x30).strip(),
                 "### Sprite::ClipToMasks (0x62470)\n"
                 + disassemble(lib, 0x62470, 0x50).strip(),
+                "### Mask::Load (0x55bc8)\n"
+                + disassemble(lib, 0x55bc8, 0x40).strip(),
+                "### Mask copy constructor (0x55c18)\n"
+                + disassemble(lib, 0x55c18, 0x110).strip(),
+                "### Mask default constructor (0x55cfc)\n"
+                + disassemble(lib, 0x55cfc, 0xb0).strip(),
+                "### Mask::PointInMask full body (0x5556c)\n"
+                + disassemble(lib, 0x5556c, 0x2e0).strip(),
+                "### Mask::GenerateNormals (0x558d8)\n"
+                + disassemble(lib, 0x558d8, 0x1dc).strip(),
             ])
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
