@@ -358,6 +358,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
         bag = (decode_property_bag(data[bag_node["payload_start"]:bag_node["payload_end"]])
                if bag_node is not None else None)
         properties = {}
+        mask_property_instances = {}
         unknown_properties = []
         for wrapper in parent["children"]:
             children = wrapper["children"]
@@ -436,6 +437,8 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 if decoded is not None:
                     entry["decoded"] = decoded
             properties[name] = entry
+            if name in ("MaskVertices", "MaskNormals", "MaskPlanes"):
+                mask_property_instances.setdefault(name, []).append(entry)
         if bag is None and not properties:
             continue
         bag_properties = bag["properties"] if bag else {}
@@ -451,6 +454,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             "bag_truncated": bag["truncated"] if bag else False,
             "bag_properties": bag_properties,
             "scene_properties": properties,
+            "mask_property_instances": mask_property_instances,
             "unknown_properties": unknown_properties,
         })
     counts = {}
