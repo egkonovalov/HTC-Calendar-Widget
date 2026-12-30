@@ -352,7 +352,7 @@ public final class HtcM10CanvasRenderer {
         paint.setTextAlign(Paint.Align.LEFT);
         for(PerspectiveLabel label:labels) {
             String fontId=label.fontId;
-            paint.setTypeface(Typeface.create(fontFamilyFromFontId(fontId),Typeface.NORMAL));
+            paint.setTypeface(Typeface.create(fontFamilyFromFontId(fontId),fontStyleFromFontId(fontId)));
             paint.setTextSize(fontSizeFromFontId(fontId,
                     style.textSizePx/style.pixelsPerM10Unit));
             Paint.FontMetrics metrics=paint.getFontMetrics();
@@ -401,14 +401,25 @@ public final class HtcM10CanvasRenderer {
         }
     }
 
+    private static int fontStyleSuffixStart(String fontId) {
+        int end=fontId==null?0:fontId.length();
+        while(end>0) {
+            char suffix=fontId.charAt(end-1);
+            if(suffix=='B'||suffix=='I') end--;
+            else break;
+        }
+        return end;
+    }
+
     static float fontSizeFromFontId(String fontId,float fallback) {
         if(fontId==null) return fallback;
-        int start=fontId.length();
+        int end=fontStyleSuffixStart(fontId);
+        int start=end;
         while(start>0 && (Character.isDigit(fontId.charAt(start-1))
                 || fontId.charAt(start-1)=='.')) start--;
-        if(start==fontId.length()||start==0) return fallback;
+        if(start==end||start==0) return fallback;
         try {
-            float size=Float.parseFloat(fontId.substring(start));
+            float size=Float.parseFloat(fontId.substring(start,end));
             return Float.isFinite(size)&&size>0f?size:fallback;
         } catch(NumberFormatException invalid) {
             return fallback;
@@ -417,10 +428,22 @@ public final class HtcM10CanvasRenderer {
 
     static String fontFamilyFromFontId(String fontId) {
         if(fontId==null||fontId.isEmpty()) return "sans-serif";
-        int end=fontId.length();
+        int end=fontStyleSuffixStart(fontId);
         while(end>0 && (Character.isDigit(fontId.charAt(end-1))
                 || fontId.charAt(end-1)=='.')) end--;
         return end>0?fontId.substring(0,end):"sans-serif";
+    }
+
+    static int fontStyleFromFontId(String fontId) {
+        if(fontId==null) return Typeface.NORMAL;
+        int end=fontStyleSuffixStart(fontId);
+        String suffix=fontId.substring(end);
+        boolean bold=suffix.indexOf('B')>=0;
+        boolean italic=suffix.indexOf('I')>=0;
+        if(bold&&italic) return Typeface.BOLD_ITALIC;
+        if(bold) return Typeface.BOLD;
+        if(italic) return Typeface.ITALIC;
+        return Typeface.NORMAL;
     }
 
     private static String fontId(HtcM10SceneAssetLoader.Control control) {
