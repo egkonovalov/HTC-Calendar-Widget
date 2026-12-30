@@ -54,3 +54,48 @@ The Canvas bridge therefore maps the four bitmap corners to the four recovered q
 This is a textured-quad Canvas bridge, not the original native Fusion FX renderer. The M10 parent/group transform relationship, quaternion-driven 3D flip projection, perspective, and texture-coordinate/material semantics are not yet fully recovered. The current renderer therefore does not establish that the original 3D flip animation is visually correct on-device.
 
 Sense4 Weather has not been connected; the original-widget restoration stage remains separate.
+
+
+## Native mode10 camera and depth-property registration (confirmed from ROM library)
+
+A later read-only disassembly of the matching Android reference-ROM `libmode10.so` changes the scope of the earlier conclusion: the M10 scene export does not expose camera/FOV settings, but the native engine absolutely has a camera model and depth pipeline. This is now established from the library's symbols, property-registration routines, and graphics-device API—not inferred from property names alone.
+
+Reference library:
+- Source: `MiCode/patchrom_sensation`, commit `9ab16c8fad4a599ca4cd158b41cf1689762117a3`, `stockrom/system/lib/libmode10.so`.
+- SHA-256: `3ec52b584ef3badc9e1dffb97c936abedc1b5680349f85887cf07bef0290bfa7`.
+- ELF: 32-bit ARM shared object, not an Android 16-compatible runtime dependency. It remains analysis-only and is not packaged in the port.
+
+### Camera property schema
+
+`fusion::mode10::Camera::RegisterProperties()` registers these six native properties:
+
+- `Ortho`
+- `HorizontalFOV`
+- `VerticalFOV`
+- `NearClip`
+- `FarClip`
+- `Viewport`
+
+The class also exposes native setup routines `Camera::SetupDistance(...)` and `Camera::SetupMillimeter(...)`. The graphics-device API includes `SetViewport`, `GetViewport`, `GetProjectionMatrix`, and `GetActiveCamera`.
+
+This confirms that HTC's engine supports both orthographic/perspective camera configuration and explicit clipping/viewport state. It does **not** yet tell us the actual values used by the clock widget: no camera control with these properties has been identified in the decoded clock/weather M10 scene, and the exported M10 data still contains no such property values. Do not invent a FOV, clipping range, or camera distance.
+
+### Timeline depth property schema
+
+`fusion::mode10::Timeline::RegisterProperties()` registers three distinct properties:
+
+- `DepthTest`
+- `DepthSort`
+- `DepthSortLevel`
+
+The native graphics device separately exposes `IsDepthTestEnabled()`, `SetDepthTestEnabled(bool)`, and `FlushDepthSorting(unsigned int)`. This establishes that depth testing and depth sorting are separate engine features, and that the three M10 timeline properties are genuine native timeline properties—not arbitrary exporter labels.
+
+The property-registration disassembly shows that the three names are registered on the native Timeline class. It does not, by itself, establish the serialized enum/boolean representation, default values, inheritance rules, or exact rendering order. The M10 exporter now preserves each property's original wrapper word and raw child payload. In the clock/weather scenes, `DepthSort` wrapper words are consistently `0xFFFFFFFF`, `DepthSortLevel` are `0x00000000`, while `DepthTest` wrapper words vary. These values remain uninterpreted until the native property serialization/type implementation is traced. In particular, do not convert `0xFFFFFFFF` to a guessed boolean or sort mode.
+
+### Consequence for the port
+
+The current Canvas bridge must continue to be described as a partial renderer. We now have native evidence that the original engine supports camera projection and timeline depth operations, but we have not yet recovered the exact camera instance/state and the serialized meaning of the three depth properties for the clock flip timelines. The next reverse-engineering pass should trace the native property serializer and timeline render path, then correlate those findings with the original clock scene's timeline hierarchy and raw wrapper values.
+
+The old Fusion FX Java API also confirms that `FxView` is backed by a `SurfaceView` and forwards the actual `Surface`, format, width, and height to `FxViewObject.setSurface(...)`. Thus the render-surface dimensions are supplied by the host view; their absence from M10 scene properties is expected and is not evidence that the native renderer has no viewport.
+
+No original native library is copied into the Android 16 port. Sense4 Weather remains unconnected pending completion of the standalone original-widget stage.
