@@ -1,0 +1,185 @@
+package com.egkonovalov.htcsenseclock;
+
+import android.content.res.AssetManager;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Loads the normalized runtime representation exported from original M10 v14
+ * files. Raw M10 parsing remains in the verified offline decoder; this Android
+ * loader consumes its loss-aware JSON export from assets/htc_m10/.
+ */
+public final class HtcM10SceneAssetLoader {
+    private static final String FORMAT = "htc-fusion-m10-runtime";
+    private static final int VERSION = 1;
+    private HtcM10SceneAssetLoader() {}
+
+    public static Scene load(AssetManager assets, String sceneFile)
+            throws IOException, JSONException {
+        if (sceneFile == null || !sceneFile.matches("[A-Za-z0-9_.-]+\\.m10"))
+            throw new IllegalArgumentException("invalid M10 scene filename");
+        String path = "htc_m10/" + sceneFile + ".json";
+        try (InputStream input = assets.open(path)) {
+            JSONObject root = new JSONObject(readUtf8(input));
+            if (!FORMAT.equals(root.optString("format")) || root.optInt("format_version", -1) != VERSION)
+                throw new JSONException("unsupported HTC M10 runtime asset format");
+            if (!sceneFile.equals(root.optString("scene")))
+                throw new JSONException("scene filename does not match asset payload");
+            JSONArray sourceControls = root.getJSONArray("controls");
+            if (root.optInt("control_count", -1) != sourceControls.length())
+                throw new JSONException("control count mismatch");
+            List<Control> controls = new ArrayList<>();
+            Map<String, Control> byName = new LinkedHashMap<>();
+            for (int i = 0; i < sourceControls.length(); i++) {
+                JSONObject item = sourceControls.getJSONObject(i);
+                Control control = parseControl(item);
+                controls.add(control);
+                if (!control.name.isEmpty() && !byName.containsKey(control.name))
+                    byName.put(control.name, control);
+            }
+            return new Scene(sceneFile, controls, byName);
+        }
+    }
+
+    private static Control parseControl(JSONObject item) throws JSONException {
+        String name = item.optString("name", "");
+        String nativeClass = item.optString("native_class", "unmapped");
+        String guid = nullableString(item, "class_guid");
+        String bagUuid = nullableString(item, "bag_uuid");
+        boolean truncated = item.optBoolean("bag_truncated", false);
+        JSONObject bag = item.optJSONObject("properties");
+        JSONObject sourceProperties = item.getJSONObject("scene");
+        Map<String, Property> properties = new LinkedHashMap<>();
+        java.util.Iterator<String> names = sourceProperties.keys();
+        while (names.hasNext()) {
+            String key = names.next();
+            properties.put(key, parseProperty(sourceProperties.getJSONObject(key)));
+        }
+        return new Control(name, nativeClass, guid, bagUuid, truncated,
+                bag == null ? new JSONObject() : bag, properties);
+    }
+
+    private static Property parseProperty(JSONObject item) throws JSONException {
+        if (item.has("kind")) {
+            String kind = item.getString("kind");
+            JSONArray keyArray = item.getJSONArray("keys");
+            int[] frames = new int[keyArray.length()];
+            float[][] values = new float[keyArray.length()][];
+            float[] scalars = new float[keyArray.length()];
+            for (int i = 0; i < keyArray.length(); i++) {
+                JSONObject key = keyArray.getJSONObject(i);
+                frames[i] = key.getInt("frame");
+                JSONArray vector = key.getJSONArray("value");
+                if ("scalar".equals(kind)) {
+                    if (vector.length() != 1) throw new JSONException("scalar key must have one component");
+                    scalars[i] = finite((float) vector.getDouble(0));
+                    values[i] = new float[]{scalars[i]};
+                } else {
+                    int expected = "vector3".equals(kind) ? 3 : "quaternion".equals(kind) ? 4 : -1;
+                    if (expected < 0 || vector.length() != expected)
+                        throw new JSONException("unsupported track kind or key width: " + kind);
+                    values[i] = new float[expected];
+                    for (int j = 0; j < expected; j++) values[i][j] = finite((float) vector.getDouble(j));
+                }
+                if (i > 0 && frames[i] <= frames[i - 1])
+                    throw new JSONException("track frames are not strictly increasing");
+            }
+            HtcM10DecodedTrack track;
+            if ("scalar".equals(kind)) track = HtcM10DecodedTrack.scalar(frames, scalars);
+            else if ("vector3".equals(kind)) track = HtcM10DecodedTrack.vector3(frames, values);
+            else if ("quaternion".equals(kind)) track = HtcM10DecodedTrack.quaternion(frames, values);
+            else throw new JSONException("unknown M10 track kind: " + kind);
+            return Property.track(track, item.optJSONObject("terminal"), item.optString("header_hex", null));
+        }
+        if (item.has("value")) return Property.value(item.get("value"));
+        if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"));
+        throw new JSONException("property has no recognized representation");
+    }
+
+    private static String nullableString(JSONObject object, String key) {
+        return object.isNull(key) ? null : object.optString(key, null);
+    }
+
+    private static float finite(float value) throws JSONException {
+        if (!Float.isFinite(value)) throw new JSONException("non-finite M10 value");
+        return value;
+    }
+
+    private static String readUtf8(InputStream input) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+        return output.toString(StandardCharsets.UTF_8.name());
+    }
+
+    public static final class Scene {
+        public final String fileName;
+        public final List<Control> controls;
+        private final Map<String, Control> byName;
+        Scene(String fileName, List<Control> controls, Map<String, Control> byName) {
+            this.fileName = fileName;
+            this.controls = Collections.unmodifiableList(new ArrayList<>(controls));
+            this.byName = Collections.unmodifiableMap(new LinkedHashMap<>(byName));
+        }
+        public Control control(String name) { return byName.get(name); }
+    }
+
+    public static final class Control {
+        public final String name, nativeClass, classGuid, bagUuid;
+        public final boolean bagTruncated;
+        /** Original property-bag strings retained without semantic rewriting. */
+        public final JSONObject bagProperties;
+        public final Map<String, Property> properties;
+        Control(String name, String nativeClass, String classGuid, String bagUuid,
+                boolean bagTruncated, JSONObject bagProperties, Map<String, Property> properties) {
+            this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
+            this.bagUuid = bagUuid; this.bagTruncated = bagTruncated;
+            this.bagProperties = bagProperties;
+            this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
+        }
+        public Property property(String name) { return properties.get(name); }
+    }
+
+    public static final class Property {
+        public final Object value;
+        public final HtcM10DecodedTrack track;
+        public final JSONObject terminalMetadata;
+        public final String headerHex, rawHex;
+        private Property(Object value, HtcM10DecodedTrack track, JSONObject terminal,
+                         String headerHex, String rawHex) {
+            this.value = value; this.track = track; this.terminalMetadata = terminal;
+            this.headerHex = headerHex; this.rawHex = rawHex;
+        }
+        static Property value(Object value) { return new Property(value, null, null, null, null); }
+        static Property raw(String hex) { return new Property(null, null, null, null, hex); }
+        static Property track(HtcM10DecodedTrack track, JSONObject terminal, String header) {
+            return new Property(null, track, terminal, header, null);
+        }
+        public boolean isAnimated() { return track != null; }
+        public float sampleScalar(float frame, FusionFxTimeMapFunction easing) {
+            if (track == null) throw new IllegalStateException("property is not animated");
+            return track.sampleScalar(frame, easing);
+        }
+        public float[] sampleVector3(float frame, FusionFxTimeMapFunction easing) {
+            if (track == null) throw new IllegalStateException("property is not animated");
+            return track.sampleVector3(frame, easing);
+        }
+        public float[] sampleQuaternion(float frame, FusionFxTimeMapFunction easing) {
+            if (track == null) throw new IllegalStateException("property is not animated");
+            return track.sampleQuaternion(frame, easing);
+        }
+    }
+}
