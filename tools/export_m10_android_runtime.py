@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Export decoded original M10 scenes to compact Android runtime JSON assets.
+
+Input is the JSON array emitted by decode_m10_v14_properties.py. The output
+retains decoded static properties, complete animation keys, incomplete terminal
+records as metadata, and timeline markers. It never fills missing components.
+"""
+from __future__ import annotations
+import argparse, json, math
+from pathlib import Path
+
+def finite_values(values):
+    return isinstance(values, list) and all(
+        isinstance(v, (int, float)) and math.isfinite(v) for v in values
+    )
+
+def export_scene(scene):
+    controls = []
+    for control in scene.get("controls", []):
+        props = {}
+        for name, entry in control.get("scene_properties", {}).items():
+            if "decoded_track" in entry:
+                track = entry["decoded_track"]
+                samples = track.get("samples", [])
+                if not samples:
+                    continue
+                first = samples[0]
+                if "value" in first:
+                    kind, value_key = "scalar", "value"
+                elif "value_xyz" in first:
+                    kind, value_key = "vector3", "value_xyz"
+                elif "quaternion_xyzw" in first:
+                    kind, value_key = "quaternion", "quaternion_xyzw"
+                else:
+                    continue
+                keys = []
+                valid = True
+                for sample in samples:
+                    value = sample.get(value_key)
+                    if not isinstance(sample.get("frame"), int) or not finite_values(value):
+                        valid = False
+                        break
+                    if keys and sample["frame"] <= keys[-1]["frame"]:
+                        valid = False
+                        break
+                    keys.append({"frame": sample["frame"], "value": value})
+                if not valid:
+                    continue
+                props[name] = {
+                    "kind": kind,
+                    "keys": keys,
+                    # Incomplete terminal payload is retained, never promoted to a key.
+                    "terminal": track.get("terminal"),
+                    "header_hex": track.get("header_hex"),
+                }
+            elif "decoded" in entry:
+                props[name] = {"value": entry["decoded"]}
+            elif "payload_hex" in entry:
+                props[name] = {"raw_hex": entry["payload_hex"]}
+        bag = control.get("bag_properties", {})
+        controls.append({
+            "name": control.get("control_name") or "",
+            "native_class": control.get("native_class") or "unmapped",
+            "class_guid": control.get("class_guid"),
+            "bag_uuid": control.get("bag_uuid"),
+            "bag_truncated": bool(control.get("bag_truncated")),
+            "properties": bag,
+            "scene": props,
+        })
+    return {
+        "format": "htc-fusion-m10-runtime",
+        "format_version": 1,
+        "source": "original HTC M10 v14",
+        "scene": scene.get("file", ""),
+        "control_count": len(controls),
+        "controls": controls,
+    }
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path, help="JSON from decode_m10_v14_properties.py --json")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    scenes = json.loads(args.input.read_text(encoding="utf-8"))
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for scene in scenes:
+        model = export_scene(scene)
+        if not model["scene"]:
+            raise ValueError("scene is missing its source filename")
+        destination = args.output_dir / (model["scene"] + ".json")
+        destination.write_text(json.dumps(model, ensure_ascii=False, separators=(",", ":")) + "\n",
+                               encoding="utf-8")
+        print(f"{destination}: {model['control_count']} controls")
+
+if __name__ == "__main__":
+    main()
