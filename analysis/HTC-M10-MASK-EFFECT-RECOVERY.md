@@ -115,14 +115,14 @@ scenes. They remain unsupported general Fusion capabilities.
 ## Remaining work
 
 1. Recover the exact serialized list format for `MaskVertices`,
-   `MaskNormals`, and `MaskPlanes`, including their header/count fields.
-2. Map the native active-keyframe index to the correct vertex-set range.
-3. Trace `Sprite::ClipToMask` / `ClipToMasks` and identify which mask geometry
-   each sprite consumes.
-4. Port the local-space polygon/plane hit test and connect it to the widget's
-   touch target behavior if the original interaction requires it.
-5. Implement sprite clipping using the recovered mask vertices and active
-   keyframe, then test the half-size scene against its original composition.
+   `MaskNormals`, and `MaskPlanes`, including the four-byte boundary
+   discrepancy and nested-list framing.
+2. Map the native active-keyframe index to the correct inner Vector3 list.
+3. Preserve Type-0 diagnostic/pass-through behavior in the selection update
+   path; it does not require polygon clipping.
+4. Implement Type-1 polygon/plane clipping of Sprite selection geometry.
+5. Implement Type-2 local-space point-in-mask hit testing only where the
+   original scene interaction uses it.
 
 The renderer's homogeneous six-plane frustum clipping is a separate camera
 primitive and does not substitute for native mask hit testing.
@@ -158,44 +158,6 @@ simple proportional slicing until `GetMaskVertices` and `ClipToMask`
 have been traced through their list indexing.
 
 This raw decode is source-artifact analysis, not a completed mask renderer.
-
-
-## Native mask container correction (2026-12-31)
-
-The successful full native disassembly workflow (run `52850417813`) exposed
-an important distinction that supersedes the earlier flat-vector interpretation
-above. `Mask::GetMaskVertices()` at `0x54f54` performs:
-
-- load active keyframe index from Mask offset `+0x8c`;
-- load the vertex-storage base pointer from offset `+0x40`;
-- return `base + index * 16`.
-
-Therefore the active index addresses a sequence of **16-byte entries**, not
-a flat array of XYZ triples. The earlier description of the entire
-`MaskVertices` blob as 21 independent XYZ vertices is not established and
-must not be used as the renderer's data model. Likewise, the two 3-float
-records found by a superficial payload interpretation do not yet prove the
-native meaning or cardinality of `MaskNormals` and `MaskPlanes`.
-
-The latest packaged APK confirms that the exported raw values for
-`MaskVertices`, `MaskNormals`, and `MaskPlanes` each have four fewer
-bytes after the nested record header than the nested size word advertises.
-The loader currently preserves these bytes rather than silently accepting
-them as valid vector arrays. The earlier synthetic decoder tests only prove
-the decoder's handling of well-formed fixtures; they do not validate this
-real scene payload. This discrepancy must be resolved at the source-record
-boundary before enabling decoded geometry.
-
-The full `Sprite::ClipToMask()` disassembly is now available through
-`0x6246a`. It confirms that Type 1 enters the polygon clipping loop and
-calls `GetMaskVertices()`; Type 0 takes a separate JNI/diagnostic fallback
-path before common sprite selection. It is not yet safe to label Type 0 as
-a polygon mask or to infer that the fallback is equivalent to clipping.
-The next recovery step is to decode the 16-byte per-keyframe entry layout
-and trace the list/property loader that populates the storage at `+0x40`,
-then identify the actual Type-0 fallback contract.
-
-This correction intentionally blocks a premature flat-XYZ mask implementation.
 
 
 ## Native mask property types and runtime layout (2026-12-31)
