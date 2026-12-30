@@ -45,15 +45,25 @@ def build(properties, trees):
             entry = props.get("Markers")
             markers = decode_markers(entry) if entry else []
             playback = {}
-            for prop in ("Enabled", "TimelineInFrame", "TimelineDuration", "PlaybackSpeed",
-                         "PlaybackMode", "FramesPerSecond", "PlaybackState", "Frozen"):
+            integer_fields = {"Enabled", "TimelineInFrame", "FramesPerSecond", "Frozen"}
+            float_view_fields = {"TimelineDuration", "Duration", "PlaybackSpeed",
+                                 "PlaybackMode", "PlaybackState"}
+            for prop in ("Enabled", "TimelineInFrame", "TimelineDuration", "Duration",
+                         "PlaybackSpeed", "PlaybackMode", "FramesPerSecond",
+                         "PlaybackState", "Frozen"):
                 entry = props.get(prop)
                 if entry is not None:
                     word = int(entry.get("wrapper_tag", "0"), 16)
-                    playback[prop] = {
+                    field = {
                         "wrapper_word_hex": "0x%08x" % word,
-                        "float32": struct.unpack("<f", struct.pack("<I", word))[0],
+                        "raw_uint32": word,
                     }
+                    if prop in integer_fields:
+                        field["raw_type_note"] = "preserved as uint32; semantic type not inferred"
+                    elif prop in float_view_fields:
+                        field["float32_view"] = struct.unpack("<f", struct.pack("<I", word))[0]
+                        field["raw_type_note"] = "float32 view only; runtime type/meaning unconfirmed"
+                    playback[prop] = field
             curves = {}
             for prop, value in props.items():
                 track = value.get("decoded_track")
@@ -83,7 +93,8 @@ def render(graph):
             marks = "; ".join(f"{m['frame']}/{m['type']}/{m['name']}" + (f" [truncated; declared {m['declared_chars']}]" if m.get("truncated") else "") for m in item["markers"]) or "—"
             curves = "; ".join(f"{k}: {v['key_count']} keys, terminal {v['terminal_frame']}" for k, v in item["curves"].items()) or "нет декодированных кривых"
             playback = "; ".join(
-                f"{k}={v['float32']:g} (raw {v['wrapper_word_hex']})"
+                f"{k}=raw {v['wrapper_word_hex']}" +
+                (f", float32-view {v['float32_view']:g}" if "float32_view" in v else "")
                 for k, v in item.get("playback_fields", {}).items()
             ) or "—"
             lines.append(f"| {item['name']} ({item['offset']}) | {parent} | {marks} | {curves}; playback: {playback} |")
