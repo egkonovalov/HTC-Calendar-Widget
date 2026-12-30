@@ -37,3 +37,19 @@ Implement a decoded-track sampler that:
 5. accepts the time-map function as an explicit playback parameter.
 
 Only after this sampler is tested against original HTC playback should it be connected to the widget's scene renderer.
+
+## Absolute-frame sampler added
+
+`HtcM10FrameSampler` now accepts strictly increasing absolute frame indices and
+complete scalar, vec3, or quaternion key arrays. It locates the surrounding
+keys, derives normalized progress from the frame positions, and delegates to
+the interpolation layer. Values before the first key and after the last
+complete key are held at the nearest complete key. This is deliberately
+conservative: the incomplete terminal records are not converted into invented
+values.
+
+Unit tests cover scalar interpolation, vector hold behavior, quaternion
+normalization, and rejection of duplicate/non-increasing frame positions.
+
+This is still a pure numerical layer. M10 JSON decoding, native timing units,
+playback-event scheduling, and renderer integration remain separate tasks.
