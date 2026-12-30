@@ -43,7 +43,7 @@ public final class FusionFxTimeMap {
             case 21: y = Math.pow(2,10*x-10); break;
             case 22: y = 1-Math.pow(2,-10*x); break;
             case 23: y = x<.5 ? Math.pow(2,20*x-10)/2 : 1-Math.pow(2,-20*x+10)/2; break;
-            case 24: y = x<.5 ? (1-Math.pow(2,-20*x))/2 : .5 + Math.pow(2,20*x-20)/2; break;
+            case 24: y = x==.5 ? .5 : (x<.5 ? (1-Math.pow(2,-20*x))/2 : .5 + Math.pow(2,20*x-20)/2); break;
             case 25: y = 1-Math.sqrt(1-x*x); break;
             case 26: y = Math.sqrt(1-Math.pow(x-1,2)); break;
             case 27: y = x<.5 ? (1-Math.sqrt(1-Math.pow(2*x,2)))/2
