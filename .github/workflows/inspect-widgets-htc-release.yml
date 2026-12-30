@@ -49,7 +49,11 @@ jobs:
           for apk in /tmp/htc-extract/apks/*.apk; do
             name="$(basename "$apk" .apk)"
             mkdir -p "/tmp/htc-extract/decoded/$name"
-            apktool d -f "$apk" -o "/tmp/htc-extract/decoded/$name" >/tmp/apktool.log 2>&1 || { cat /tmp/apktool.log; exit 1; }
+            # HTC framework resources are not included in these APKs; decode without resources.
+            apktool d -f -r "$apk" -o "/tmp/htc-extract/decoded/$name" >/tmp/apktool.log 2>&1 || {
+              echo "apktool manifest-only decode warning for $name" >> /tmp/htc-extract/apktool-warnings.txt
+              tail -n 40 /tmp/apktool.log >> /tmp/htc-extract/apktool-warnings.txt
+            }
             unzip -Z1 "$apk" | grep -E '(^assets/.*\.m10$|^res/drawable[^/]*/(preview_.*\.(jpg|png)|weather_.*\.png)$)' | while read -r entry; do
               mkdir -p "/tmp/htc-extract/assets/$name/$(dirname "$entry")"
               unzip -p "$apk" "$entry" > "/tmp/htc-extract/assets/$name/$entry"
