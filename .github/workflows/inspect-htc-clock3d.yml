@@ -176,8 +176,9 @@ jobs:
           curl -fL --retry 3 "$BASE/framework/com.htc.resources.apk" -o com.htc.resources.apk
           sudo -H apktool if framework-res.apk
           sudo -H apktool if com.htc.resources.apk
-          apktool d -f source-apks/com.htc.clock3dwidget-v315059916.apk -o decoded-clock
-          apktool d -f source-apks/com.htc.widget3d.weather-v417057806.apk -o decoded-weather
+          sudo -H apktool d -f source-apks/com.htc.clock3dwidget-v315059916.apk -o decoded-clock
+          sudo -H apktool d -f source-apks/com.htc.widget3d.weather-v417057806.apk -o decoded-weather
+          sudo chmod -R a+rX decoded-clock decoded-weather
           mkdir -p embedded-htc-widget-source/clock embedded-htc-widget-source/weather
           find decoded-clock -type d -path '*/smali*/com/htc/clock3dwidget' -exec cp -a {} embedded-htc-widget-source/clock/ \;
           find decoded-weather -type d -path '*/smali*/com/htc/widget3d/weather' -exec cp -a {} embedded-htc-widget-source/weather/ \;
