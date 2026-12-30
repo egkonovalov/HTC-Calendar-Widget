@@ -165,7 +165,7 @@ final class AgendaWidgetRenderer {
         String month = new SimpleDateFormat("MMM", locale).format(today.getTime())
                 .replace(".", "").toUpperCase(locale);
         return new OriginalMonthSceneRenderer().renderCompactTearoffText(
-                month, today.get(Calendar.DAY_OF_MONTH));
+                context, month, today.get(Calendar.DAY_OF_MONTH));
     }
     private static android.graphics.Bitmap buildTearoff(Context context) {
         Calendar today = Calendar.getInstance();
