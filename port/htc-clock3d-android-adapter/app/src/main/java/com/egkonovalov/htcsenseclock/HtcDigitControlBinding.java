@@ -31,6 +31,20 @@ public final class HtcDigitControlBinding {
     public List<BoundSlot> slots(){return slots;}
     public BoundSlot slot(int i){return slots.get(i);}
 
+    public void applyTo(HtcM10TimelineExecutor executor) {
+        if(executor==null) throw new IllegalArgumentException("executor is required");
+        for(BoundSlot slot:slots) {
+            executor.setFrameAtOffset(slot.timelines.first,slot.digits.tensFrame);
+            executor.setFrameAtOffset(slot.timelines.second,slot.digits.onesFrame);
+            executor.setVisibleAtOffset(slot.timelines.first,slot.digits.showDoubleDigits);
+            executor.setVisibleAtOffset(slot.timelines.second,slot.digits.showDoubleDigits);
+            if(slot.timelines.center!=null) {
+                executor.setFrameAtOffset(slot.timelines.center,slot.digits.centerFrame);
+                executor.setVisibleAtOffset(slot.timelines.center,slot.digits.showCenterDigit);
+            }
+        }
+    }
+
     public Map<String,Boolean> visibilityOverrides() {
         Map<String,Boolean> result=new LinkedHashMap<>();
         for(BoundSlot slot:slots) {
