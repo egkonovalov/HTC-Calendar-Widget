@@ -88,3 +88,35 @@ could distort the clock digits and weather scenes.
 
 This report deliberately distinguishes proven facts from unresolved runtime
 ownership. No Sense4 Weather integration is involved in this stage.
+
+## Additional cross-reference result from the full libmode10 disassembly
+
+The latest native report contains the full ARM/Thumb disassembly around every
+symbolically resolved reference to the camera constructor and projection
+setup methods.
+
+- The only visible direct `Camera::SetupDistance` branch annotation is in
+  the `LayoutICU::LayoutParagraph` region (around 0x53bd4). This is a font
+  layout path, not the Rosie/FxWorkspace render path; it is excluded as a
+  widget-camera setup candidate.
+- No direct `Camera::SetupMillimeter` caller is identified in the pinned
+  `libmode10.so` disassembly.
+- The constructor is called by a small allocation/factory thunk around
+  0x58084. That thunk allocates 0x384 bytes and constructs a Camera. This
+  proves Camera instances can be created through the native class factory,
+  but does not prove that the widget host creates or attaches one.
+- `Timeline::GetRenderCamera()` reads the camera references at offsets
+  0x338 and 0x33c. If the first is empty, it walks parent nodes and checks
+  their corresponding camera reference; it then falls back to the second
+  reference on the current timeline. This narrows the missing write sites:
+  recover the code that populates those two reference slots and the parent
+  chain used by the workspace.
+
+## Updated implementation boundary
+
+The Android adapter must not synthesize a camera from the default
+constructor values. The native code currently provides no verified call
+that configures the Rosie widget camera with either projection helper.
+The correct next target is the writer/initializer for Timeline offsets
+0x338/0x33c and the workspace's root scene hierarchy. The renderer remains
+unchanged until that ownership path is recovered.
