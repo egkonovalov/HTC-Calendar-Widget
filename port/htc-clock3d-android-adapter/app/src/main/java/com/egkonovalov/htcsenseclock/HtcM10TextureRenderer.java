@@ -134,12 +134,9 @@ public final class HtcM10TextureRenderer {
             canvas.scale(style.pixelsPerM10Unit,style.pixelsPerM10Unit);
             canvas.translate(style.originX/style.pixelsPerM10Unit,
                     style.originY/style.pixelsPerM10Unit);
-            float[] source={
-                    0f,0f,
-                    sprite.bitmap.getWidth(),0f,
-                    sprite.bitmap.getWidth(),sprite.bitmap.getHeight(),
-                    0f,sprite.bitmap.getHeight()
-            };
+            // Respect the original M10 TextureUV mapping recovered for this quad.
+            // Falling back to bitmap corners is already handled by sourcePoints().
+            float[] source=sprite.source;
             float[] target=new float[8];
             for(int corner=0;corner<4;corner++) {
                 float[] vertex=sprite.vertices[corner];
