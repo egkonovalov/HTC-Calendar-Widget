@@ -221,6 +221,9 @@ jobs:
           if icon_control is None or len(icon_control.get("scene",{}).get("Vertices",{}).get("value",[]))!=4:
               raise SystemExit("weather_m_01 static icon quad was not exported")
           texture_map=json.loads((base/"htc_textures/texture-map.json").read_text())
+          icon_aliases=[key for key in texture_map if key.startswith("weather_m_") and key.endswith(".pn")]
+          if len(icon_aliases)!=44:
+              raise SystemExit(f"Expected 44 same-ID HTC medium weather icon aliases, got {len(icon_aliases)}")
           if texture_map.get("weather_m_01.pn",{}).get("asset")!="htc_textures/common_m_weather_01.png":
               raise SystemExit("weather_m_01 does not resolve to its matching HTC medium icon")
           if len(icon_control.get("scene",{}).get("Vertices",{}).get("value",[]))!=4:
