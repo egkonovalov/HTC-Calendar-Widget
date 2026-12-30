@@ -18,7 +18,8 @@ The Android adapter now has a standalone provider implementation based on the re
 - Decodes the original M10 v2 dense and sparse animation tracks for Position, Scale, Rotation and Opacity. The 1,032 raw transform tracks audited across the mapped condition scenes fit the two recovered layouts: value-only samples indexed by frame, or sparse frame/delta/value records. Sparse frame deltas are internally consistent.
 - Runs each selected condition scene from its original `In` marker through the next distinct marker (`Rest`) and forwards the sampled child-control frames into the weather-scene renderer.
 - Resolves additional M10 v2 image names only by exact APK resource basename. The latest build resolves 21 of 152 unique dynamic-image names without ambiguous matches. Representative per-scene coverage: `s_01` 10/12, `s_15` 6/11, `s_33` 1/1, `s_41` 25/32, `s_44` 8/8.
-- Selects the `s_XX.m10` asset from the New Desire condition ID and composites its static image layers into the original v14 `scenecontainer.forecast_weather_sta` quad using the recovered 480-unit container and parent transform.
+- Selects the `s_XX.m10` asset from the New Desire condition ID and composites its image layers into the original v14 `scenecontainer.forecast_weather_sta` quad using the recovered 480-unit container and parent transform.
+- Plays the selected scene's topmost timeline ancestor from `In` through the next distinct marker (`Rest`), samples its dense/sparse transform tracks and applies those samples while drawing directly into the transformed container. The renderer reuses decoded bitmaps across frames and avoids allocating an intermediate 480x480 bitmap on every animation tick.
 
 ## Permission flow
 
@@ -27,7 +28,8 @@ The launcher activity requests coarse/fine location permission. After the permis
 ## Still not complete
 
 - The v2-to-v14 container bridge uses the recovered 480-unit container geometry and transform. The recovered scene tracks and introductory marker animation are sampled by the Canvas bridge, but persistent Rest-state loops, all nested timeline scheduling and native Fusion FX effects/depth behavior are not yet equivalent to HTC's engine.
-- The condition scene composition has passed CI compilation and unit-test checks; it has not yet been visually compared against native HTC output on the RugOne device.
+- The condition scene composition and Android adapter have passed CI compilation and unit-test checks. It has not yet been visually compared against native HTC output on the RugOne device.
+- Some M10 v2 image names remain unresolved by exact APK basename matching (no lookalike substitution is made). Current coverage for the mapped scenes is recorded in the texture-resolution report packaged with the APK.
 - The Canvas renderer is still not native Fusion FX: it does not yet provide the original HTC camera, perspective, material/depth pipeline or all weather effects.
 - No device-side test has been performed. CI compilation and unit tests are necessary but do not prove location permission, network behavior, widget process lifecycle or visual correctness on Android 16.
 
