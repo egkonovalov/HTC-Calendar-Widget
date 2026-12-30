@@ -323,6 +323,7 @@ def inspect(item: dict) -> list[str]:
                     "PolicyRender", "InternalRender", "UpdateTree", "BuildUpdateTree", "GetParent", "RegisterProperties", "CreateInstance",
                     "SetupDistance", "SetupMillimeter", "Camera::Camera",
                     "AddMask", "RemoveMask", "MaskSelectDetect", "HasMask",
+                    "GetMaskVertices", "GetMaskNormals", "GetMaskPlanes", "PointInMask",
                     "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
                     "PostRender", "OverrideDraw", "InternalUpdate",
                     "BlendMode", "Material", "Texture::Initialize",
