@@ -32,7 +32,7 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
     @Override public void onReceive(Context context,Intent intent) {
         super.onReceive(context,intent);
         String action=intent==null?null:intent.getAction();
-        if (Intent.ACTION_TIME_SET.equals(action)
+        if (Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)) {
             int[] ids=AppWidgetManager.getInstance(context).getAppWidgetIds(
