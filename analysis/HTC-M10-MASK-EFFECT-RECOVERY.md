@@ -30,24 +30,28 @@ pointer into the native vertex storage using that active index. The native
 transform-local space, invokes mask selection, and recurses through parent
 TransformNodes.
 
-This establishes a confirmed hit-selection path. The Sprite class also
-exports `ClipToMask(Mask const*)` and `ClipToMasks()`. The complete native
-body shows that this path updates Sprite's internal selection geometry: it
-obtains the current selection vertices, clips them against mask planes for
-Type 1, and passes the resulting geometry back through `InternalSelect()`.
-This is not a draw-time GL polygon clip. The native clipper branches on the
-mask Type: Type 1 enters polygon/plane selection clipping, while
-`Mask::PointInMask()` enters its polygon hit-test path only for Type 2.
+Native `Mask::Load()` supplies an important default: after loading the
+property list, it checks the runtime Type field at `+0x20`; if it is zero,
+it writes Type 2. The target scene serializes Type 0, so its effective
+runtime type is **Type 2**, not Type 0.
 
-The only mask in `clock_weather_half.m10` has Type 0. Its complete native
-branch does not call `GetMaskVertices()` or enter the polygon loop. It emits
-a level-3 diagnostic through `Debug::Trace()`, then follows the common
-`InternalSelect()` path with the Sprite's original selection geometry and
-returns pass-through status. `Sprite::ClipToMasks()` treats status 1 as
-continue/pass, status 0 as reject, and status 2 as stop processing further
-masks. Thus the target scene's Type-0 mask does not require polygon clipping
-to reproduce the visible clock artwork. Preserve the diagnostic/pass-through
-behavior; do not implement Type 0 as a polygon mask.
+The Sprite class also exports `ClipToMask(Mask const*)` and
+`ClipToMasks()`. This path updates Sprite selection geometry only for
+Type 1, using polygon/plane clipping. For every non-Type-1 type, including
+the target's effective Type 2, the native function emits a level-3
+diagnostic, follows the common `InternalSelect()` path with the original
+selection geometry, and returns pass-through status. `Sprite::ClipToMasks()`
+treats status 1 as continue/pass, status 0 as reject, and status 2 as stop.
+
+The target's Type-2 mask instead participates in hit testing:
+`TransformNode::MaskSelectDetect()` iterates the transform's masks and
+calls `Mask::PointInMask()`; a false result rejects that selection path.
+The Type-2 branch of `PointInMask()` consumes the active keyframe's inner
+Vector3 list in groups of three, testing the point against each triangle.
+The Type-1 branch uses the `MaskPlanes` Vector3 list. Thus the target mask
+is a touch-selection mesh, not a draw-time clip for the visible clock
+artwork. Its nested vertex serialization still must be decoded before
+the original touch region can be reproduced accurately.
 `GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
