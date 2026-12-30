@@ -12,7 +12,7 @@ public class HtcClockDigitPlaybackControllerTest {
         long now;
         final List<Runnable> tasks=new ArrayList<>();
         @Override public long nowMillis(){return now;}
-        @Override public void postDelayed(Runnable task,long delay){tasks.add(task);}
+        @Override public void postDelayed(Runnable task,long delay){if(delay==0) task.run(); else tasks.add(task);}
         @Override public void remove(Runnable task){tasks.remove(task);}
     }
 
@@ -53,13 +53,22 @@ public class HtcClockDigitPlaybackControllerTest {
         assertTrue(controller.isMinuteAnimating());
         assertFalse(controller.isHourAnimating());
 
-        controller.stop();
+        FakeScheduler nextScheduler=new FakeScheduler();
         steps.clear();
-        controller.onTimeChanged(8,11); // 10 -> 11 changes only the ones position.
+        HtcClockDigitPlaybackController nextController=new HtcClockDigitPlaybackController(
+                scene(),nextScheduler,new HtcClockDigitPlaybackController.Sink() {
+            @Override public void onDigitStep(String component,HtcDigitFlipSequence.Step step) {
+                steps.add(component+":"+step.fromNumber+">"+step.toNumber+":"+step.playbackSpeed);
+            }
+            @Override public void onTimelineFrame(String timeline,float frame,
+                    java.util.Map<String,HtcM10ControlFrame> controls,boolean completed,boolean event) {}
+            @Override public void onDigitComplete(String component,int value) {}
+        },8,10,16);
+        nextController.onTimeChanged(8,11); // 10 -> 11 changes only the ones position.
         assertEquals(1,steps.size());
         assertEquals("minute:10>11:0.5",steps.get(0));
-        assertEquals(8,controller.lastHour());
-        assertEquals(11,controller.lastMinute());
+        assertEquals(8,nextController.lastHour());
+        assertEquals(11,nextController.lastMinute());
     }
 
     @Test public void hourAndMinuteUseSeparateOriginalRootTimelines() {
