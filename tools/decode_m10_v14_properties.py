@@ -99,9 +99,9 @@ def decode_vector_track(raw: bytes):
 
     Layout validated in both clock scene variants:
       48-byte typed header;
-      zero or more 20-byte samples: uint32 frame, uint32 mode, float32 x/y/z;
+      zero or more 20-byte samples: uint32 frame, uint32 frame_delta_to_next, float32 x/y/z;
       16-byte terminal sample: uint32 frame, uint32 mode, float32 x/y.
-    Mode codes are preserved as integers; their semantics are not yet known.
+    The second word is preserved as an integer; its observed value is the frame distance to the next sample.
     """
     signature = [
         (0, "e9a3153e"), (4, "42000000"), (8, "e7308d7c"),
@@ -124,7 +124,7 @@ def decode_vector_track(raw: bytes):
         values = struct.unpack_from("<fff", raw, offset + 8)
         if not all(math.isfinite(value) for value in values):
             return None
-        samples.append({"frame": frame, "mode_code": mode, "value_xyz": list(values)})
+        samples.append({"frame": frame, "frame_delta_to_next": mode, "value_xyz": list(values)})
     terminal_offset = 48 + sample_count * 20
     terminal_frame, terminal_mode = struct.unpack_from("<II", raw, terminal_offset)
     terminal_xy = struct.unpack_from("<ff", raw, terminal_offset + 8)
@@ -169,7 +169,7 @@ def decode_scalar_track(raw: bytes):
     return {
         "header_hex": raw[:48].hex(),
         "samples": samples,
-        "terminal": {"frame": terminal[0], "mode_code": terminal[1]},
+        "terminal": {"frame": terminal[0], "terminal_word": terminal[1]},
     }
 
 def decode_rotation_track(raw: bytes):
