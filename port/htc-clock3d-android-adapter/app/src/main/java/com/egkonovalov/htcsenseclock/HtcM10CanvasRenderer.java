@@ -404,7 +404,7 @@ public final class HtcM10CanvasRenderer {
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
                         propertyFloat(control,"ShadowDistance",0f)!=0f,
-                        fontSizeFromFontId(fontId(control),style.fontSize)));
+                        fontSizeFromFontId(fontId(control),style.textSizePx/style.pixelsPerM10Unit)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
             }
