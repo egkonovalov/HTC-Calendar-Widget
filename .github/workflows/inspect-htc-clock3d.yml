@@ -23,8 +23,9 @@ jobs:
           mkdir -p report
           aapt dump badging HtcClock3DWidget.apk > report/badging.txt
           aapt dump xmltree HtcClock3DWidget.apk AndroidManifest.xml > report/manifest-tree.txt
-          apktool if framework-res.apk
-          apktool d -f HtcClock3DWidget.apk -o decoded
+          sudo -H apktool if framework-res.apk
+          sudo -H apktool d -f HtcClock3DWidget.apk -o decoded
+          sudo chmod -R a+rX decoded
           cp decoded/AndroidManifest.xml report/
           cp apk-sha256.txt report/
           find decoded/res -type f | sort > report/resources.txt
