@@ -520,7 +520,8 @@ public final class HtcM10CanvasRenderer {
     }
 
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
-        return propertyInt(control,"VertAlignment",0);
+        int value=propertyInt(control,"VertAlignment",0);
+        return value>=0&&value<=2?value:0;
     }
 
     static int ellipsisModeFromControl(HtcM10SceneAssetLoader.Control control) {
