@@ -298,6 +298,7 @@ def inspect(item: dict) -> list[str]:
         sprite_property_disassembly = ""
         font_library_disassembly = ""
         local_text_method_disassembly = []
+        local_symbols = ""
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
