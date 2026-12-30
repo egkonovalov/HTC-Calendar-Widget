@@ -132,6 +132,18 @@ def export_scene(scene, tree_scene=None):
                     }
                 elif "decoded" in entry:
                     playback[prop] = {"value": entry["decoded"]}
+        mask_property_instances = {}
+        for name, instances in control.get("mask_property_instances", {}).items():
+            exported_instances = []
+            for instance in instances:
+                item = {
+                    "raw_hex": instance.get("payload_hex", ""),
+                    "wrapper_word": int(str(instance.get("wrapper_tag", "0")), 16),
+                }
+                if "decoded_vectors" in instance:
+                    item["decoded_vectors"] = instance["decoded_vectors"]
+                exported_instances.append(item)
+            mask_property_instances[name] = exported_instances
         offset = control.get("offset")
         links = hierarchy.get(offset, {})
         controls.append({
@@ -148,6 +160,7 @@ def export_scene(scene, tree_scene=None):
             "playback": playback,
             "markers": markers,
             "scene": props,
+            "mask_property_instances": mask_property_instances,
         })
     return {
         "format": "htc-fusion-m10-runtime",
