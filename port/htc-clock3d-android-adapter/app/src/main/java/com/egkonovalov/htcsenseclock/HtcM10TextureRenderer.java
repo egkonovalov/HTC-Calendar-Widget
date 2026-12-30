@@ -166,7 +166,8 @@ public final class HtcM10TextureRenderer {
                         point.y*style.pixelsPerM10Unit+style.originY,
                         point.z*style.pixelsPerM10Unit);
                 if (!Float.isFinite(projected.x) || !Float.isFinite(projected.y)
-                        || projected.clipW <= 0.0f) {
+                        || projected.clipW <= 0.0f
+                        || projected.depth < 0.0f || projected.depth > 1.0f) {
                     projectable=false;
                     break;
                 }
