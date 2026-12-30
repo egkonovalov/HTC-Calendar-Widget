@@ -33,15 +33,25 @@ class M10TransformDecodeTests(unittest.TestCase):
         payload = struct.pack("<6f", *(value for vector in vectors for value in vector))
         record_word = (len(payload) << 4) | 2
         raw = bytes.fromhex("22474a0e") + struct.pack("<II", record_word, 0x7c989e34) + payload
-        decoded = decode_value("MaskVertices", raw)
-        self.assertEqual(decoded["record_tag"], "0x7c989e34")
-        self.assertEqual(decoded["vector_count"], 2)
-        self.assertEqual(decoded["decoded_vectors"], [list(v) for v in vectors])
-        self.assertEqual(decoded["raw_hex"], raw.hex())
+        # MaskVertices is a nested List<List<Vector3>> indexed by keyframe,
+        # so it must not be decoded as a flat Vector3 list.
+        self.assertIsNone(decode_mask_vector_list("MaskVertices", raw))
+        self.assertIsNone(decode_value("MaskVertices", raw))
 
-        # The same packed value codec is used for normals and planes.
+        # Normals and planes use the simple List<Vector3> property type.
         self.assertEqual(decode_value("MaskNormals", raw)["vector_count"], 2)
         self.assertEqual(decode_value("MaskPlanes", raw)["vector_count"], 2)
+
+        # The actual clock scene's geometry records advertise four more bytes
+        # than are present in the exported wrapper payload. Keep them raw.
+        for name, payload_size, actual_size in (
+                ("MaskVertices", 252, 248),
+                ("MaskNormals", 24, 20),
+                ("MaskPlanes", 24, 20)):
+            truncated_raw = (bytes.fromhex("22474a0e")
+                             + struct.pack("<II", (payload_size << 4) | 2, 0x7c989e34)
+                             + bytes(actual_size))
+            self.assertIsNone(decode_mask_vector_list(name, truncated_raw))
 
         # Wrong wrapper/tag, truncated payload, or non-finite components stay raw.
         bad_tag = bytes.fromhex("22474a0e") + struct.pack("<II", record_word, 0x12345678) + payload
