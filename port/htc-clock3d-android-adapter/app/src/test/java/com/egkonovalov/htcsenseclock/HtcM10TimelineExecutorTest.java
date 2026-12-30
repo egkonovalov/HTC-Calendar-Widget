@@ -108,6 +108,34 @@ public class HtcM10TimelineExecutorTest {
         assertEquals(10f,frames.get(frames.size()-1),0.001f);
     }
 
+    @Test public void restMarkerLoopsUntilExplicitlyStopped() {
+        List<HtcM10SceneAssetLoader.Marker> markers=java.util.Arrays.asList(
+                new HtcM10SceneAssetLoader.Marker(0,31,"In",false),
+                new HtcM10SceneAssetLoader.Marker(10,1,"Rest",false),
+                new HtcM10SceneAssetLoader.Marker(20,21,"Out",false));
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"s_01","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),markers,Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "s_01.m10",Collections.singletonList(root),Collections.singletonMap(root.name,root));
+        FakeScheduler scheduler=new FakeScheduler();
+        List<Float> frames=new ArrayList<>();
+        List<Boolean> completions=new ArrayList<>();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,controls,done,event)->{frames.add(frame);completions.add(done);},
+                null,10);
+        player.playMarker("s_01","Rest",FusionFxPlaybackMode.LOOPING,1f,true,0,
+                FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(250);
+        assertTrue(player.isPlaying("s_01"));
+        assertTrue(frames.contains(10f));
+        assertTrue(frames.contains(20f));
+        assertTrue(frames.stream().anyMatch(frame->frame>10f&&frame<20f));
+        assertFalse(completions.contains(true));
+        player.stop("s_01");
+        assertFalse(player.isPlaying("s_01"));
+    }
+
     @Test public void stopCancelsPendingPlayback(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
