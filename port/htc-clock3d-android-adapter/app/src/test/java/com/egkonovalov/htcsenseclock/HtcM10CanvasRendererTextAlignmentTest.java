@@ -28,13 +28,30 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertEquals(0,HtcM10CanvasRenderer.verticalAlignmentFromControl(label(99L)));
     }
 
-    @Test public void offsetsBaselineForTopCenterAndBottomAlignment() {
+    @Test public void readsNativeEllipsisModeAsNumericLayoutSelector() throws Exception {
+        HtcM10SceneAssetLoader.Control control=label(0L);
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Ellipsis",HtcM10SceneAssetLoader.Property.raw(
+                "marker",null,Float.floatToIntBits(1f)&0xffffffffL,"0x00000000"));
+        control=new HtcM10SceneAssetLoader.Control("0x1",null,Collections.emptyList(),
+                "label","FxTextLabel",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),properties);
+        assertEquals(1,HtcM10CanvasRenderer.ellipsisModeFromControl(control));
+    }
+
+    @Test public void mirrorsNativeVerticalPositionAdjustmentFactors() {
         Paint.FontMetrics metrics=new Paint.FontMetrics();
         metrics.ascent=-10f;
         metrics.descent=3f;
-        assertEquals(10f,HtcM10CanvasRenderer.verticalBaselineOffset(metrics,0),0f);
-        assertEquals(3.5f,HtcM10CanvasRenderer.verticalBaselineOffset(metrics,1),0f);
-        assertEquals(-3f,HtcM10CanvasRenderer.verticalBaselineOffset(metrics,2),0f);
-        assertEquals(10f,HtcM10CanvasRenderer.verticalBaselineOffset(metrics,99),0f);
+        assertEquals(-6f,HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,0,1,20f,0f,0,false,13f),0f);
+        assertEquals(-13f,HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,0,2,20f,0f,0,false,13f),0f);
+        assertEquals(0f,HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,2,20,50f,0f,0,false,13f),0f);
+        assertEquals(-5f,HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,0,20,20f,0.5f,2,false,13f),0f);
+        assertEquals(4f,HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,1,1,20f,0f,0,true,13f),0f);
     }
 }
