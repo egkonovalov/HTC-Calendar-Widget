@@ -37,7 +37,15 @@ def export_scene(scene):
                 valid = True
                 for sample in samples:
                     value = sample.get(value_key)
-                    if not isinstance(sample.get("frame"), int) or not finite_values(value):
+                    if kind == "scalar":
+                        if not isinstance(value, (int, float)) or not math.isfinite(value):
+                            valid = False
+                            break
+                        value = [float(value)]
+                    elif not finite_values(value):
+                        valid = False
+                        break
+                    if not isinstance(sample.get("frame"), int):
                         valid = False
                         break
                     if keys and sample["frame"] <= keys[-1]["frame"]:
