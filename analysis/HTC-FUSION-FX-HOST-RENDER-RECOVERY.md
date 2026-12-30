@@ -11,6 +11,8 @@ The original APK's WeatherClockWidgetView.onCreate() does not construct a camera
 
 The weather subscene is also obtained through Widget$Host.createScene(path, true), then assigned to the parent FxSceneContainer. The clock provider delegates rendering ownership to the Rosie widget host; it does not own a FxView instance and contains no Java-side camera setup.
 
+The decompiled Rosie Widget.Host interface is decisive: it exposes createScene(String, boolean), destroyScene(FxScene), getContext(), worker/sensor/activity and interaction methods. It exposes no FxView, FxViewObject, camera, projection, or surface-size method. WidgetProvider stores this interface implementation as mHost and injects it into each Widget.Base instance. The implementation is outside the app-level interface and is supplied by the Rosie host runtime.
+
 The original com.htc.fusion.fx.FxView implementation confirms the render-surface lifecycle:
 
 1. FxView.initialize() creates FxViewObject through native FxViewObject.create(this).
@@ -29,14 +31,14 @@ The native M10 camera exposes Ortho, HorizontalFOV, VerticalFOV, NearClip, FarCl
 
 ## Confirmed implementation boundary
 
-- Recovered: scene creation entry point, orientation-specific scene path selection, weather subscene attachment, SurfaceView lifecycle, native surface dimensions/format forwarding, native backbuffer capture API.
-- Not yet recovered: Rosie host's internal FxView ownership/attachment code, native default-camera creation, actual camera parameter values, and exact camera-to-surface viewport mapping.
+- Recovered: scene creation entry point, orientation-specific scene path selection, weather subscene attachment, Rosie Widget.Host interface contract, SurfaceView lifecycle, native surface dimensions/format forwarding, native backbuffer capture API.
+- Not yet recovered: Rosie host's concrete Widget.Host implementation and FxView ownership/attachment code, native default-camera creation, actual camera parameter values, and exact camera-to-surface viewport mapping.
 - Not implemented: no guessed FOV, camera distance, or perspective constants have been introduced into the Android renderer.
 
 ## Next trace
 
-Continue from the Rosie Widget$Host implementation and the native FxViewObject::setSurface / render-host callback path. The required trace is:
+Continue from the concrete Rosie Widget.Host implementation and the native FxViewObject::setSurface / render-host callback path. The required trace is:
 
-Widget$Host.createScene -> host-owned FxView/FxViewObject -> native setSurface(width,height) -> default camera setup -> Timeline::GetRenderCamera -> GraphicsDevice render/depth passes.
+Widget$Host.createScene -> concrete Rosie host -> host-owned FxView/FxViewObject -> native setSurface(width,height) -> default camera setup -> Timeline::GetRenderCamera -> GraphicsDevice render/depth passes.
 
-The original source artifact contains the application and decompiled Fusion Java wrapper, but not the complete Rosie framework/native host implementation. The missing host layer must be obtained from the matching Rosie framework or recovered from the native host callbacks before the projection can be called faithful.
+The original source artifact contains the application, decompiled Rosie interface, and decompiled Fusion Java wrapper, but not the concrete Rosie framework host implementation or the complete native host callback implementation. The missing host layer must be obtained from the matching Rosie framework/native host before the projection can be called faithful.
