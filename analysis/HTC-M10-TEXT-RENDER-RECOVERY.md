@@ -70,9 +70,10 @@ default texture/blend path remains in use pending contrary scene evidence.
    replaced by an affine per-triangle approximation.
 
 This removes the earlier XY-only label placement. The labels are still drawn
-after the texture pass, and their native font/style/alignment/shadow settings
-are not yet fully ported. The current Typeface and text-size values remain
-fallbacks until FontID and FxTextLabel wrapper values are decoded.
+after the texture pass, and their native style flags, alignment, line layout,
+and shadow settings are not yet fully ported. FontID family and numeric size
+are now decoded and applied; style wrapper bits and exact native font metrics
+remain compatibility gaps.
 
 ## Next steps
 
