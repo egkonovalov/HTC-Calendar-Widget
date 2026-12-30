@@ -12,8 +12,6 @@ import org.json.JSONException;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,18 +133,26 @@ public final class HtcM10TextureRenderer {
                     || hasHiddenAncestor(scene, control, visibilityOverrides)) continue;
             float[][] vertices=vertices(control);
             if (vertices == null) continue;
-            float[] pivot=pivot(control);
+            DepthContext depthContext=depthContext(scene,control);
+            float[] pivot=pivot3(control);
+            HtcM10HierarchyTransform.Point depthPoint=transform.map(
+                    -pivot[0],-pivot[1],-pivot[2]);
+            float cameraDepth=camera.cameraSpaceZ(
+                    depthPoint.z*style.pixelsPerM10Unit);
             Bitmap bitmap=textures.bitmapFor(control.name);
             if (bitmap == null) continue;
             sprites.add(new Sprite(control,bitmap,transform,vertices,
-                    sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i));
+                    sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i,
+                    depthContext.enabled,depthContext.group,depthContext.level,cameraDepth));
         }
-        Collections.sort(sprites, Comparator
-                .comparingInt((Sprite item)->item.transform.layer)
-                .thenComparingInt(item->item.sourceOrder));
+        List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
+        for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
+                sprite,sprite.transform.layer,sprite.sourceOrder,sprite.depthSorted,
+                sprite.depthGroup,sprite.depthSortLevel,sprite.cameraDepth));
+        List<Sprite> drawOrder=HtcM10DepthSort.order(depthEntries);
 
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-        for (Sprite sprite:sprites) {
+        for (Sprite sprite:drawOrder) {
             int save=canvas.save();
             // Apply the caller's global scene-to-surface transform before the
             // native device camera, then draw the projected quad in surface pixels.
@@ -240,14 +246,62 @@ public final class HtcM10TextureRenderer {
         return property == null ? null : property.staticFloatMatrix(4,3);
     }
 
-    private static float[] pivot(HtcM10SceneAssetLoader.Control control) {
+    private static float[] pivot3(HtcM10SceneAssetLoader.Control control) {
         HtcM10SceneAssetLoader.Property property=control.properties.get("PivotPosition");
-        if (property == null || !(property.value instanceof JSONArray)) return new float[]{0f,0f};
+        if (property == null || !(property.value instanceof JSONArray))
+            return new float[]{0f,0f,0f};
         JSONArray value=(JSONArray)property.value;
-        if (value.length()!=2) return new float[]{0f,0f};
-        float x=(float)value.optDouble(0,Double.NaN), y=(float)value.optDouble(1,Double.NaN);
-        if (!Float.isFinite(x) || !Float.isFinite(y)) return new float[]{0f,0f};
-        return new float[]{x,y};
+        if (value.length()<3) return new float[]{0f,0f,0f};
+        float x=(float)value.optDouble(0,Double.NaN);
+        float y=(float)value.optDouble(1,Double.NaN);
+        float z=(float)value.optDouble(2,Double.NaN);
+        if (!Float.isFinite(x) || !Float.isFinite(y) || !Float.isFinite(z))
+            return new float[]{0f,0f,0f};
+        return new float[]{x,y,z};
+    }
+
+    private static DepthContext depthContext(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Control current=control;
+        int guard=0;
+        while(current!=null && guard++<=scene.controls.size()) {
+            if ("FxTimelineControl".equals(current.nativeClass)
+                    && booleanProperty(current,"DepthSort")) {
+                return new DepthContext(true,current.offset,
+                        intProperty(current,"DepthSortLevel",0));
+            }
+            current=current.parentOffset==null ? null
+                    : scene.controlAtOffset(current.parentOffset);
+        }
+        return DepthContext.NONE;
+    }
+
+    private static boolean booleanProperty(HtcM10SceneAssetLoader.Control control,
+            String name) {
+        HtcM10SceneAssetLoader.Property property=control.properties.get(name);
+        if (property==null || property.isAnimated()) return false;
+        if (property.value instanceof Boolean) return (Boolean)property.value;
+        if (property.value instanceof Number)
+            return ((Number)property.value).doubleValue()!=0.0;
+        return false;
+    }
+
+    private static int intProperty(HtcM10SceneAssetLoader.Control control,
+            String name,int fallback) {
+        HtcM10SceneAssetLoader.Property property=control.properties.get(name);
+        if (property==null || property.isAnimated() || !(property.value instanceof Number))
+            return fallback;
+        return ((Number)property.value).intValue();
+    }
+
+    private static final class DepthContext {
+        static final DepthContext NONE=new DepthContext(false,null,0);
+        final boolean enabled;
+        final String group;
+        final int level;
+        DepthContext(boolean enabled,String group,int level) {
+            this.enabled=enabled; this.group=group; this.level=level;
+        }
     }
 
     private static final class Sprite {
@@ -257,11 +311,18 @@ public final class HtcM10TextureRenderer {
         final float[][] vertices;
         final float[] source;
         final int sourceOrder;
+        final boolean depthSorted;
+        final String depthGroup;
+        final int depthSortLevel;
+        final float cameraDepth;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
                HtcM10HierarchyTransform.World transform,float[][] vertices,
-               float[] source,int sourceOrder) {
+               float[] source,int sourceOrder,boolean depthSorted,String depthGroup,
+               int depthSortLevel,float cameraDepth) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
             this.vertices=vertices; this.source=source; this.sourceOrder=sourceOrder;
+            this.depthSorted=depthSorted; this.depthGroup=depthGroup;
+            this.depthSortLevel=depthSortLevel; this.cameraDepth=cameraDepth;
         }
     }
 }
