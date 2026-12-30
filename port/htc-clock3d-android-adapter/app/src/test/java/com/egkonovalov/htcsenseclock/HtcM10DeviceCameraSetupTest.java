@@ -29,14 +29,14 @@ public class HtcM10DeviceCameraSetupTest {
         float[] position = setup.cameraPosition();
         assertEquals(400.0f, position[0], 0.0f);
         assertEquals(240.0f, position[1], 0.0f);
-        assertEquals(-0.0018f, position[2], 0.000001f);
+        assertEquals(1111.1111f, position[2], 0.001f);
 
         HtcM10DeviceCameraSetup widget =
                 HtcM10DeviceCameraSetup.create(530, 344);
         float[] widgetPosition = widget.cameraPosition();
         assertEquals(265.0f, widgetPosition[0], 0.0f);
         assertEquals(172.0f, widgetPosition[1], 0.0f);
-        assertEquals(-0.002716986f, widgetPosition[2], 0.000001f);
+        assertEquals(736.1111f, widgetPosition[2], 0.001f);
     }
 
     @Test public void cameraPositionIsReturnedAsFreshVector() {
