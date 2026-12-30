@@ -396,6 +396,8 @@ def inspect(item: dict) -> list[str]:
                 function_match = re.match(r"^\s*[0-9a-f]+ <(.+)>:$", line)
                 if function_match:
                     current_function = function_match.group(1)
+                if "fusion::mode10::" not in current_function:
+                    continue
                 for offset, property_name in text_field_offsets.items():
                     hex_offset = f"0x{offset:x}"
                     decimal_offset = str(offset)
