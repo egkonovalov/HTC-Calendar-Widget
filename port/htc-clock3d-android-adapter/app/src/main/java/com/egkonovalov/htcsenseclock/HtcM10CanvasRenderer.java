@@ -61,7 +61,8 @@ public final class HtcM10CanvasRenderer {
             if (!"FxTextLabel".equals(control.nativeClass)) continue;
             String text=textByControl.get(control.name);
             if (text == null || text.isEmpty()) continue;
-            HtcM10ControlFrame frame=frameByControl == null ? null : frameByControl.get(control.name);
+            HtcM10ControlFrame frame=frameByControl == null ? null : frameByControl.get(control.offset);
+            if (frame == null && frameByControl != null) frame=frameByControl.get(control.name);
             HtcM10RenderTransform transform;
             try { transform=HtcM10RenderTransform.resolve(control,frame); }
             catch (IllegalArgumentException missingFrame) { continue; }
