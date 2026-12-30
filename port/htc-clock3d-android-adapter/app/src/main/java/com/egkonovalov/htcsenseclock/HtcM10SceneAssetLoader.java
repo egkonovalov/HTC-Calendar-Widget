@@ -92,6 +92,25 @@ public final class HtcM10SceneAssetLoader {
             String key = names.next();
             properties.put(key, parseProperty(sourceProperties.getJSONObject(key)));
         }
+        Map<String, List<Property>> maskPropertyInstances = new LinkedHashMap<>();
+        JSONObject sourceMaskInstances = item.optJSONObject("mask_property_instances");
+        if (sourceMaskInstances != null) {
+            java.util.Iterator<String> maskNames = sourceMaskInstances.keys();
+            while (maskNames.hasNext()) {
+                String maskName = maskNames.next();
+                JSONArray instances = sourceMaskInstances.getJSONArray(maskName);
+                List<Property> parsed = new ArrayList<>();
+                for (int i = 0; i < instances.length(); i++)
+                    parsed.add(parseProperty(instances.getJSONObject(i)));
+                maskPropertyInstances.put(maskName, parsed);
+            }
+        }
+        List<Property> maskPropertyHeaders = new ArrayList<>();
+        JSONArray sourceMaskHeaders = item.optJSONArray("mask_property_headers");
+        if (sourceMaskHeaders != null) {
+            for (int i = 0; i < sourceMaskHeaders.length(); i++)
+                maskPropertyHeaders.add(parseProperty(sourceMaskHeaders.getJSONObject(i)));
+        }
         List<String> childOffsets = new ArrayList<>();
         JSONArray childArray = item.optJSONArray("child_offsets");
         if (childArray != null) {
@@ -100,7 +119,8 @@ public final class HtcM10SceneAssetLoader {
         return new Control(item.optString("offset", ""), item.optString("parent_offset", null),
                 childOffsets, name, nativeClass, guid, bagUuid, truncated,
                 bag == null ? new JSONObject() : bag,
-                playback == null ? new JSONObject() : playback, markers, properties);
+                playback == null ? new JSONObject() : playback, markers, properties,
+                maskPropertyInstances, maskPropertyHeaders);
     }
 
     private static Property parseProperty(JSONObject item) throws JSONException {
@@ -231,10 +251,22 @@ public final class HtcM10SceneAssetLoader {
         public final JSONObject bagProperties, playback;
         public final List<Marker> markers;
         public final Map<String, Property> properties;
+        public final Map<String, List<Property>> maskPropertyInstances;
+        public final List<Property> maskPropertyHeaders;
         Control(String offset, String parentOffset, List<String> childOffsets,
                 String name, String nativeClass, String classGuid, String bagUuid,
                 boolean bagTruncated, JSONObject bagProperties, JSONObject playback,
                 List<Marker> markers, Map<String, Property> properties) {
+            this(offset, parentOffset, childOffsets, name, nativeClass, classGuid, bagUuid,
+                    bagTruncated, bagProperties, playback, markers, properties,
+                    Collections.emptyMap(), Collections.emptyList());
+        }
+        Control(String offset, String parentOffset, List<String> childOffsets,
+                String name, String nativeClass, String classGuid, String bagUuid,
+                boolean bagTruncated, JSONObject bagProperties, JSONObject playback,
+                List<Marker> markers, Map<String, Property> properties,
+                Map<String, List<Property>> maskPropertyInstances,
+                List<Property> maskPropertyHeaders) {
             this.offset = offset; this.parentOffset = parentOffset;
             this.childOffsets = Collections.unmodifiableList(new ArrayList<>(childOffsets));
             this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
@@ -242,6 +274,11 @@ public final class HtcM10SceneAssetLoader {
             this.bagProperties = bagProperties; this.playback = playback;
             this.markers = Collections.unmodifiableList(new ArrayList<>(markers));
             this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
+            Map<String, List<Property>> instances = new LinkedHashMap<>();
+            for (Map.Entry<String, List<Property>> entry : maskPropertyInstances.entrySet())
+                instances.put(entry.getKey(), Collections.unmodifiableList(new ArrayList<>(entry.getValue())));
+            this.maskPropertyInstances = Collections.unmodifiableMap(instances);
+            this.maskPropertyHeaders = Collections.unmodifiableList(new ArrayList<>(maskPropertyHeaders));
         }
         public Property property(String name) { return properties.get(name); }
         /**
@@ -263,11 +300,45 @@ public final class HtcM10SceneAssetLoader {
             Property planes=properties.get("MaskPlanes");
             return vertices.rawHex!=null && normals.rawHex!=null && planes.rawHex!=null;
         }
-        /** True only when all three native mask vector lists were decoded and validated. */
-        public boolean hasDecodedMaskGeometry() {
+        /** One decoded inner Vector3 list per native keyframe, in source order. */
+        public List<float[][]> maskVertexFrames() {
+            List<Property> frames = maskPropertyInstances.get("MaskVertices");
+            List<float[][]> result = new ArrayList<>();
+            if (frames != null) {
+                for (Property frame : frames) {
+                    float[][] vectors = frame.decodedVector3List();
+                    if (vectors != null) result.add(vectors);
+                }
+            } else {
+                Property legacy = properties.get("MaskVertices");
+                if (legacy != null && legacy.decodedVectors != null)
+                    result.add(legacy.decodedVector3List());
+            }
+            return Collections.unmodifiableList(result);
+        }
+        /** Native keyframe times (30, 31 in the original half-size clock scene). */
+        public float[] maskKeyframes() {
+            Property property = properties.get("Keyframes");
+            if (property == null || !(property.value instanceof JSONArray)) return new float[0];
+            JSONArray values = (JSONArray) property.value;
+            float[] result = new float[values.length()];
+            for (int i = 0; i < values.length(); i++) {
+                try { result[i] = finite((float) values.getDouble(i)); }
+                catch (JSONException exception) { return new float[0]; }
+            }
+            return result;
+        }
+        public boolean hasDecodedMaskVertices() {
             if (!isMask()) return false;
-            return properties.get("MaskVertices").decodedVectors != null
-                    && properties.get("MaskNormals").decodedVectors != null
+            List<float[][]> frames = maskVertexFrames();
+            if (frames.isEmpty()) return false;
+            for (float[][] frame : frames) if (frame.length == 0) return false;
+            return true;
+        }
+        /** True only when per-keyframe vertices and the simple normal/plane lists are decoded. */
+        public boolean hasDecodedMaskGeometry() {
+            if (!hasDecodedMaskVertices()) return false;
+            return properties.get("MaskNormals").decodedVectors != null
                     && properties.get("MaskPlanes").decodedVectors != null;
         }
         /** Scene containers inherit timeline behavior in Fusion FX. */
