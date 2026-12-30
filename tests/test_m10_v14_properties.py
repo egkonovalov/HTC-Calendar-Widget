@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, decode_quad_vertices, inspect_scene, STRING_MARKER, VERTEX_QUAD_MARKER,
+    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, decode_quad_vertices, decode_layer_wrapper_value, inspect_scene, STRING_MARKER, VERTEX_QUAD_MARKER,
     property_id,
 )
 
@@ -96,6 +96,12 @@ class V14PropertyBagTests(unittest.TestCase):
         )
         self.assertIsNone(decode_quad_vertices(raw[:-4]))
         self.assertIsNone(decode_quad_vertices(struct.pack("<I", 0) + raw[4:]))
+
+    def test_layer_values_are_stored_in_property_wrapper_tag(self):
+        self.assertEqual(decode_layer_wrapper_value("Layer", 0x41200000), 10.0)
+        self.assertEqual(decode_layer_wrapper_value("Layer", 0xBF800000), -1.0)
+        self.assertEqual(decode_layer_wrapper_value("LayerParent", 7), 7)
+        self.assertEqual(decode_layer_wrapper_value("LayerParent", 0xFFFFFFFF), -1)
 
     def test_known_property_hashes(self):
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Position")], "Position")
