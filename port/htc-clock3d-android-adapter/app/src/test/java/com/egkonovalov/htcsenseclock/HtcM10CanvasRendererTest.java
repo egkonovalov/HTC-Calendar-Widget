@@ -25,6 +25,46 @@ public class HtcM10CanvasRendererTest {
         assertEquals(5f, renderFrames.get("0x474c").frame, 0f);
     }
 
+    @Test public void mergedParentQuaternionMovesTexturedChildVertex() {
+        float half=(float)Math.sqrt(.5);
+        Map<String,HtcM10SceneAssetLoader.Property> flipProperties=new LinkedHashMap<>();
+        flipProperties.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0},new float[][]{{half,0,0,half}}),
+                null,null));
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.singletonList("0x20"),"root","unmapped",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control flip=new HtcM10SceneAssetLoader.Control(
+                "0x20","0x10",Collections.singletonList("0x30"),"til","unmapped",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),flipProperties);
+        HtcM10SceneAssetLoader.Control layer=new HtcM10SceneAssetLoader.Control(
+                "0x30","0x20",Collections.singletonList("0x40"),"timeline.first","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control sprite=new HtcM10SceneAssetLoader.Control(
+                "0x40","0x30",Collections.emptyList(),"9_top","unmapped",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,flip,layer,sprite);
+        Map<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byOffset=new LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control control:controls) {
+            byName.put(control.name,control);
+            byOffset.put(control.offset,control);
+        }
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,byName,byOffset);
+        HtcM10ControlFrame sampled=HtcM10ControlFrame.evaluate(
+                flip,0f,Collections.singletonMap("Rotation",FusionFxTimeMapFunction.LINEAR));
+        Map<String,HtcM10ControlFrame> incoming=new LinkedHashMap<>();
+        incoming.put(flip.offset,sampled);
+        Map<String,HtcM10ControlFrame> renderFrames=new LinkedHashMap<>();
+        HtcM10CanvasRenderer.mergeFrameOverrides(renderFrames,incoming);
+
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,sprite,renderFrames);
+        HtcM10HierarchyTransform.Point point=world.map(0f,1f,0f);
+        assertEquals(0f,point.y,1e-5f);
+        assertEquals(1f,point.z,1e-5f);
+    }
+
     @Test public void mergesOnlyWhenIncomingFrameMapExists() {
         Map<String,HtcM10ControlFrame> renderFrames = new LinkedHashMap<>();
         HtcM10CanvasRenderer.mergeFrameOverrides(renderFrames, null);
