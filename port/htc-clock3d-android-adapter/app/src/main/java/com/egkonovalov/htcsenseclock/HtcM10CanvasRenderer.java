@@ -399,7 +399,8 @@ public final class HtcM10CanvasRenderer {
                         HtcM10HierarchyTransform.resolve(scene,control,frames);
                 if(!world.visible||world.opacity<=0f
                         ||world.layer<minLayer||world.layer>=maxLayer) continue;
-                labels.add(new PerspectiveLabel(text,world,i,fontId(control)));
+                labels.add(new PerspectiveLabel(text,world,i,fontId(control),
+                        verticalAlignmentFromControl(control)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
             }
@@ -419,7 +420,8 @@ public final class HtcM10CanvasRenderer {
             Paint.FontMetrics metrics=paint.getFontMetrics();
             float textWidth=paint.measureText(label.text);
             if(!Float.isFinite(textWidth)||textWidth<=0f) continue;
-            float top=metrics.ascent,bottom=metrics.descent;
+            float baseline=verticalBaselineOffset(metrics,label.verticalAlignment);
+            float top=metrics.ascent+baseline,bottom=metrics.descent+baseline;
             float[] local={0f,top,textWidth,top,textWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
             float[] projected=new float[8];
@@ -457,7 +459,7 @@ public final class HtcM10CanvasRenderer {
             int save=canvas.save();
             canvas.clipPath(clipPath);
             canvas.concat(localToSurface);
-            canvas.drawText(label.text,0f,0f,paint);
+            canvas.drawText(label.text,0f,baseline,paint);
             canvas.restoreToCount(save);
         }
     }
@@ -510,6 +512,20 @@ public final class HtcM10CanvasRenderer {
         return Typeface.NORMAL;
     }
 
+    static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.property("VertAlignment");
+        if(property==null) return 0;
+        int value=property.value instanceof Number
+                ?((Number)property.value).intValue():property.wrapperInt();
+        return value>=0&&value<=2?value:0;
+    }
+
+    static float verticalBaselineOffset(Paint.FontMetrics metrics,int alignment) {
+        if(alignment==1) return -(metrics.ascent+metrics.descent)*0.5f;
+        if(alignment==2) return -metrics.descent;
+        return -metrics.ascent;
+    }
+
     private static String fontId(HtcM10SceneAssetLoader.Control control) {
         HtcM10SceneAssetLoader.Property property=control.property("FontID");
         return property!=null && property.value instanceof String
@@ -521,10 +537,11 @@ public final class HtcM10CanvasRenderer {
         final HtcM10HierarchyTransform.World world;
         final int sourceOrder;
         final String fontId;
+        final int verticalAlignment;
         PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,
-                int sourceOrder,String fontId) {
+                int sourceOrder,String fontId,int verticalAlignment) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
-            this.fontId=fontId;
+            this.fontId=fontId; this.verticalAlignment=verticalAlignment;
         }
     }
 
