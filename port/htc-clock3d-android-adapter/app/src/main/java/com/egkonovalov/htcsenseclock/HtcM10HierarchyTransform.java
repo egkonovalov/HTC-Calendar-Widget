@@ -42,6 +42,7 @@ public final class HtcM10HierarchyTransform {
                 ? flattenedChain(scene,control) : explicitChain(scene,control);
         float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
         float[] rotation={0,0,0,1};
+        float[] matrix=identity();
         int layer=0;
         boolean visible=true,rotationResolved=true;
         for(HtcM10SceneAssetLoader.Control node:chain) {
@@ -64,15 +65,17 @@ public final class HtcM10HierarchyTransform {
             float tx=local.x+rotatedPivot[0];
             float ty=local.y+rotatedPivot[1];
             float tz=localZ+rotatedPivot[2];
-            float[] translated=rotate(rotation,tx*sx,ty*sy,tz*sz);
-            x+=translated[0];y+=translated[1];z+=translated[2];
+            float[] localMatrix=localMatrix(localQ,local.scaleX,local.scaleY,
+                    localScaleZ,tx,ty,tz);
+            matrix=multiply4(matrix,localMatrix);
+            x=matrix[3];y=matrix[7];z=matrix[11];
             sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;
             opacity*=local.opacity;
             visible &= local.visible;
             layer=Math.max(layer,local.layer);
             rotation=multiply(rotation,localQ);
         }
-        return new World(x,y,z,sx,sy,sz,opacity,rotation,layer,visible,rotationResolved);
+        return new World(x,y,z,sx,sy,sz,opacity,rotation,matrix,layer,visible,rotationResolved);
     }
 
     private static List<HtcM10SceneAssetLoader.Control> explicitChain(
@@ -240,6 +243,30 @@ public final class HtcM10HierarchyTransform {
         // Non-zero static Euler order remains unknown; preserve the node but do not invent it.
         return null;
     }
+    private static float[] identity() {
+        return new float[]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    }
+
+    /** Row-major affine matrix for each local T * R * S transform. */
+    private static float[] localMatrix(float[] q,float sx,float sy,float sz,
+            float tx,float ty,float tz) {
+        float x=q[0],y=q[1],z=q[2],w=q[3];
+        float xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+        return new float[]{
+            (1-2*(yy+zz))*sx, 2*(xy-wz)*sy, 2*(xz+wy)*sz, tx,
+            2*(xy+wz)*sx, (1-2*(xx+zz))*sy, 2*(yz-wx)*sz, ty,
+            2*(xz-wy)*sx, 2*(yz+wx)*sy, (1-2*(xx+yy))*sz, tz,
+            0,0,0,1
+        };
+    }
+
+    private static float[] multiply4(float[] a,float[] b) {
+        float[] out=new float[16];
+        for(int row=0;row<4;row++) for(int col=0;col<4;col++)
+            for(int k=0;k<4;k++) out[row*4+col]+=a[row*4+k]*b[k*4+col];
+        return out;
+    }
+
     private static float[] normalize(float[] q) {
         double n=Math.sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3]);
         if(!(n>1e-8)||!Double.isFinite(n)) throw new IllegalArgumentException("invalid M10 quaternion");
