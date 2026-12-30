@@ -194,8 +194,14 @@ jobs:
           if not any(len(c.get("scene",{}).get("Vertices",{}).get("value",[]))==4 for c in sprites):
               raise SystemExit("M10 v2 condition scene export has no decoded XYZ quad geometry")
           resolution=json.loads((base/"htc_textures/m10-v2-texture-resolution.json").read_text())
+          condition_ids={1,33,2,34,3,35,7,38,11,37,12,39,26,18,40,22,44,19,43,20,15,41,16,42}
+          missing=[f"s_{value:02d}.m10.json" for value in sorted(condition_ids)
+                   if not (base/"htc_m10_v2"/f"s_{value:02d}.m10.json").is_file()]
+          if missing:
+              raise SystemExit("Missing New Desire mapped HTC condition scenes: "+", ".join(missing))
           print(f"v2_condition_sprites={len(sprites)} exact_texture_matches={len(resolution['resolved'])} "
-                f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])}")
+                f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])} "
+                f"mapped_condition_scenes={len(condition_ids)}")
           PY
       - uses: actions/upload-artifact@v4
         with:
