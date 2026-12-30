@@ -123,9 +123,19 @@ jobs:
             --tree-json /tmp/htc-m10-v14-tree.json \
             --output-dir app/src/main/assets/htc_m10
           test "$(find app/src/main/assets/htc_m10 -name '*.json' | wc -l)" -eq 4
+          mkdir -p app/src/main/assets/htc-v14-weather
+          cp /tmp/htc-weather-m-scenes/*.m10 app/src/main/assets/htc-v14-weather/
+          python3 ../../tools/m10_v14_reader.py app/src/main/assets/htc-v14-weather \
+            --json /tmp/htc-m10-v14-weather-tree.json
+          python3 ../../tools/decode_m10_v14_properties.py app/src/main/assets/htc-v14-weather \
+            --json /tmp/htc-m10-v14-weather-properties.json
+          python3 ../../tools/export_m10_android_runtime.py /tmp/htc-m10-v14-weather-properties.json \
+            --tree-json /tmp/htc-m10-v14-weather-tree.json \
+            --output-dir app/src/main/assets/htc_m10_weather
+          test "$(find app/src/main/assets/htc_m10_weather -name '*.json' | wc -l)" -eq 44
           python3 ../../tools/extract_htc_m10_textures.py \
             --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk /tmp/framework-res.apk /tmp/HtcWeatherWallpaper.apk /tmp/IdleScreen_Weather.apk /tmp/HtcWidget3DWeather.apk /tmp/Weather.apk /tmp/WeatherLiveWallpaper.apk /tmp/WeatherProvider.apk \
-            --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 \
+            --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 app/src/main/assets/htc-v14-weather \
             --output app/src/main/assets/htc_textures
           python3 ../../tools/extract_m10_v2_named_textures.py \
             --scenes /tmp/htc-m10-v2-weather-scenes.json \
