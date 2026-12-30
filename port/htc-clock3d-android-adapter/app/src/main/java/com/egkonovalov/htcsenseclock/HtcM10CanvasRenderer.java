@@ -294,7 +294,7 @@ public final class HtcM10CanvasRenderer {
         return output;
     }
 
-    private static TreeSet<Integer> textLabelLayers(
+    static TreeSet<Integer> textLabelLayers(
             HtcM10SceneAssetLoader.Scene scene,Map<String,String> textByControl,
             Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides) {
         TreeSet<Integer> layers=new TreeSet<>();
