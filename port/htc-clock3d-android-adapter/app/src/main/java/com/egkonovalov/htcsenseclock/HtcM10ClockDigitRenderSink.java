@@ -24,6 +24,10 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     private final int widthPx, heightPx;
     private final float density;
     private final boolean landscape;
+    private final HtcM10CanvasRenderer.Style fittedSceneStyle;
+    private final HtcM10CameraMatrices sceneCamera;
+    private final HtcM10SceneAssetLoader.Control weatherHitbox;
+    private final HtcM10SceneAssetLoader.Control weatherMask;
     private final Map<String,String> textByControl;
     private HtcM10SceneAssetLoader.Scene conditionScene;
     private final Map<String,HtcM10ControlFrame> frames = new LinkedHashMap<>();
@@ -48,7 +52,14 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         this.textureLoader=loadedTextures;
         this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
         this.density=density; this.landscape=landscape;
-        this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
+        this.fittedSceneStyle=HtcM10CanvasRenderer.fittedStyleForScene(
+                scene,widthPx,heightPx,density,landscape);
+        this.sceneCamera=new HtcM10CameraMatrices(HtcM10DeviceCameraSetup.create(widthPx,heightPx));
+        this.weatherHitbox=scene.control("button.weather.hitbox");
+        HtcM10SceneAssetLoader.Control foundMask=null;
+        if(this.weatherHitbox!=null) for(HtcM10SceneAssetLoader.Control control:scene.controls)
+            if(control.isMask()&&this.weatherHitbox.offset.equals(control.parentOffset)){foundMask=control;break;}
+        this.weatherMask=foundMask;        this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
                 textByControl == null ? Collections.emptyMap() : textByControl));
         if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
             throw new IllegalArgumentException("initial time must be 24-hour time");
@@ -112,19 +123,17 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
 
     /** Pixel bounds of the original weather hitbox mask, using the same fitted scene and camera as render(). */
     public synchronized HtcM10SceneHitTester.Bounds weatherHitboxBounds() {
-        HtcM10SceneAssetLoader.Control hitbox=scene.control("button.weather.hitbox");
-        if(hitbox==null)return null;
-        HtcM10SceneAssetLoader.Control mask=null;
-        for(HtcM10SceneAssetLoader.Control control:scene.controls)
-            if(control.isMask()&&hitbox.offset.equals(control.parentOffset)){mask=control;break;}
-        if(mask==null)return null;
-        HtcM10CanvasRenderer.Style style=HtcM10CanvasRenderer.fittedStyleForScene(
-                scene,widthPx,heightPx,density,landscape);
-        if(style==null)return null;
-        HtcM10CameraMatrices camera=new HtcM10CameraMatrices(
-                HtcM10DeviceCameraSetup.create(widthPx,heightPx));
-        return HtcM10SceneHitTester.screenBoundsForMask(scene,mask,frames,31f,camera,
-                style.pixelsPerM10Unit,style.originX,style.originY);
+        if(weatherHitbox==null||weatherMask==null||fittedSceneStyle==null)return null;
+        Map<String,HtcM10ControlFrame> hitboxFrames=frames;
+        if(!frames.containsKey(weatherHitbox.offset)) {
+            Map<String,FusionFxTimeMapFunction> easing=new LinkedHashMap<>();
+            for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:weatherHitbox.properties.entrySet())
+                if(entry.getValue().isAnimated())easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+            hitboxFrames=new LinkedHashMap<>(frames);
+            hitboxFrames.put(weatherHitbox.offset,HtcM10ControlFrame.evaluate(weatherHitbox,31f,easing));
+        }
+        return HtcM10SceneHitTester.screenBoundsForMask(scene,weatherMask,hitboxFrames,31f,sceneCamera,
+                fittedSceneStyle.pixelsPerM10Unit,fittedSceneStyle.originX,fittedSceneStyle.originY);
     }
     public synchronized int completedHour() { return completedHour; }
     public synchronized int completedMinute() { return completedMinute; }
