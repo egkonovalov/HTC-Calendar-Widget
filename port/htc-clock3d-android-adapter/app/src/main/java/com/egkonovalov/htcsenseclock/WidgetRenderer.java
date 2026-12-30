@@ -118,8 +118,8 @@ final class WidgetRenderer {
     }
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
-        views.setOnClickPendingIntent(R.id.clock_group,clockPendingIntent(context,id));
-        views.setOnClickPendingIntent(R.id.weather_group,weatherPendingIntent(context,id));
+        views.setOnClickPendingIntent(R.id.clock_hitbox,clockPendingIntent(context,id));
+        views.setOnClickPendingIntent(R.id.weather_hitbox,weatherPendingIntent(context,id));
         return views;
     }
     private static PendingIntent clockPendingIntent(Context context,int id) {
@@ -186,8 +186,23 @@ final class WidgetRenderer {
         }
         void publish() {
             Bitmap bitmap=sink.render();
+            HtcM10SceneHitTester.Bounds weatherBounds=sink.weatherHitboxBounds();
             RemoteViews views=baseViews(context,widgetId);
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
+            if(android.os.Build.VERSION.SDK_INT>=31&&weatherBounds!=null) {
+                float padding=6f*context.getResources().getDisplayMetrics().density;
+                int left=Math.max(0,(int)Math.floor(weatherBounds.left-padding));
+                int top=Math.max(0,(int)Math.floor(weatherBounds.top-padding));
+                int right=Math.min(bitmap.getWidth(),(int)Math.ceil(weatherBounds.right+padding));
+                int bottom=Math.min(bitmap.getHeight(),(int)Math.ceil(weatherBounds.bottom+padding));
+                if(right>left&&bottom>top) {
+                    views.setViewLayoutWidth(R.id.weather_hitbox,right-left,android.util.TypedValue.COMPLEX_UNIT_PX);
+                    views.setViewLayoutHeight(R.id.weather_hitbox,bottom-top,android.util.TypedValue.COMPLEX_UNIT_PX);
+                    views.setViewLayoutMargin(R.id.weather_hitbox,RemoteViews.MARGIN_LEFT,left,android.util.TypedValue.COMPLEX_UNIT_PX);
+                    views.setViewLayoutMargin(R.id.weather_hitbox,RemoteViews.MARGIN_TOP,top,android.util.TypedValue.COMPLEX_UNIT_PX);
+                    views.setViewVisibility(R.id.weather_hitbox,android.view.View.VISIBLE);
+                } else views.setViewVisibility(R.id.weather_hitbox,android.view.View.GONE);
+            } else views.setViewVisibility(R.id.weather_hitbox,android.view.View.GONE);
             views.setViewVisibility(R.id.date,android.view.View.GONE);
             views.setViewVisibility(R.id.temperature,android.view.View.GONE);
             views.setViewVisibility(R.id.condition,android.view.View.GONE);
