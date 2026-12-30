@@ -23,6 +23,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Stage original HTC Fusion scene assets
+        run: |
+          BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcClock3DWidget.apk"
+          curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
+          mkdir -p app/src/main/assets/htc-original
+          unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/htc-original
       - name: Assemble debug APK
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
