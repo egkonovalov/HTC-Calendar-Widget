@@ -40,7 +40,10 @@ public final class HtcM10TextureAssetLoader {
             JSONObject entry = map.optJSONObject(key);
             if (entry == null) continue;
             String asset = entry.optString("asset", "");
-            if (asset.startsWith("htc_textures/") && (asset.endsWith(".png") || asset.endsWith(".pn")))
+            String lower=asset.toLowerCase(java.util.Locale.ROOT);
+            if (asset.startsWith("htc_textures/") && (lower.endsWith(".png") || lower.endsWith(".pn")
+                    || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                    || lower.endsWith(".webp") || lower.endsWith(".bmp")))
                 paths.put(key, asset);
         }
         return new HtcM10TextureAssetLoader(assets, paths);
