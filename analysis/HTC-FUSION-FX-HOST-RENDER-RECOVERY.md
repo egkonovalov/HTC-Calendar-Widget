@@ -316,3 +316,12 @@ state, clipping and nested device-state behavior remain to be matched.
 
 The adapter has not yet been validated on the RugOne Xever 7. A successful
 JVM/Gradle build is not equivalent to a device rendering test.
+
+The queue key is a 32-bit camera-space float, not a double. In
+`GraphicsDevice::Render()` the native code accepts only negative camera-space
+Z values, bitwise-inverts the IEEE-754 float bits, and stores that key with the
+node pointer. `SortAndRender()` passes the arrays to `RadixSortF_8`, an
+8-bit-digit radix sort over the 32-bit keys. This orders farther (more
+negative Z) nodes before nearer nodes. The adapter's ascending
+camera-space-Z comparator reproduces that ordering; source order is retained
+for equal depths.
