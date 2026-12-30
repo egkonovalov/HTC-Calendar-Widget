@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.decode_m10_v14_properties import (
     PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, decode_quad_vertices, decode_layer_wrapper_value, inspect_scene, STRING_MARKER, VERTEX_QUAD_MARKER,
-    property_id,
+    property_id, decode_diffuse_color, decode_anti_aliased,
 )
 
 class V14PropertyBagTests(unittest.TestCase):
@@ -102,6 +102,24 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(decode_layer_wrapper_value("Layer", 0xBF800000), -1.0)
         self.assertEqual(decode_layer_wrapper_value("LayerParent", 7), 7)
         self.assertEqual(decode_layer_wrapper_value("LayerParent", 0xFFFFFFFF), -1)
+
+    def test_native_sprite_property_hashes(self):
+        self.assertEqual(PROPERTY_ID_NAMES[property_id("DiffuseColor")], "DiffuseColor")
+        self.assertEqual(PROPERTY_ID_NAMES[property_id("AntiAliased")], "AntiAliased")
+        self.assertEqual(PROPERTY_ID_NAMES[property_id("BlendMode")], "BlendMode")
+
+    def test_diffuse_color_uses_rgb_payload_and_alpha_wrapper(self):
+        raw = struct.pack("<I3f", STRING_MARKER, 1.0, 0.5, 0.25)
+        self.assertEqual(
+            decode_diffuse_color(raw, 0x80),
+            [1.0, 0.5, 0.25, 128 / 255.0],
+        )
+        self.assertIsNone(decode_diffuse_color(raw[:-4], 0x80))
+        self.assertIsNone(decode_diffuse_color(raw, 0x100))
+
+    def test_anti_aliased_boolean_comes_from_wrapper_word(self):
+        self.assertTrue(decode_anti_aliased(0x3F800000))
+        self.assertFalse(decode_anti_aliased(0))
 
     def test_known_property_hashes(self):
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Position")], "Position")
