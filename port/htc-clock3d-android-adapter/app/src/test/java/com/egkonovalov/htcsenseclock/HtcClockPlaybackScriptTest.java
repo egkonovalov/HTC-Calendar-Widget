@@ -42,9 +42,9 @@ public class HtcClockPlaybackScriptTest {
     }
 
     @Test public void temperatureLayoutUsesLongestHighLowString() {
-        assertEquals("position_1", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("8°", "-2°"));
-        assertEquals("position_2", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("12°", "-5°"));
-        assertEquals("position_3", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("100°", "-12°"));
+        assertEquals("position_1", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("8", "-2"));
+        assertEquals("position_2", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("12", "-15"));
+        assertEquals("position_3", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("100", "-120"));
     }
 
     @Test public void weatherConditionStartsInAndSunnyOverlayOnlyWhenNeeded() {
