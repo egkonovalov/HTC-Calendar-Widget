@@ -83,6 +83,16 @@ if assets.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)
 
+# The original provider localizes condition names from assets/lang/<locale>.txt.
+lang_root = assets / "lang"
+if lang_root.exists():
+    for language in ("en", "ru", "de", "es", "fr"):
+        language_file = lang_root / (language + ".txt")
+        if language_file.is_file():
+            dest = out / "resources" / "assets" / "lang" / language_file.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(language_file, dest)
+
 # Inventory the actual New Desire AClock JSON scenes and their PNG dependencies.
 import hashlib
 import json
