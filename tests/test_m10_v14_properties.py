@@ -81,7 +81,7 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertIsNone(decode_vector_track(bytes(header) + sample + terminal))
 
     def test_vector_frame_delta_matches_next_keyframe(self):
-        header = bytes.fromhex(
+        header = bytearray.fromhex(
             "e9a3153e42000000e7308d7ce7299450"
             "420000001e23a82d0000000042000000"
             "c0618c7c02000080820100003a671963"
@@ -115,7 +115,7 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(result["terminal"]["value_xyz"], [-1.0, 0.0, 0.0])
 
     def test_scalar_opacity_track(self):
-        header = bytes.fromhex(
+        header = bytearray.fromhex(
             "e9a3153e42000000e7308d7ce7299450"
             "420000001e23a82d0000000042000000"
             "c0618c7c02000080820100003a671963"
