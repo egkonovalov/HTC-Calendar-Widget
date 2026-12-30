@@ -189,3 +189,28 @@ only; the effective camera projection remains unresolved.
 
 The corrected lookup address is `0x000bdf97`; its raw bytes begin
 `54 69 6d 65 6c 69 6e 65 00`, confirming the exact key `Timeline`.
+
+### Camera class-factory registration recovered
+
+The latest pinned `libmode10.so` trace now ties the allocation thunk to the
+native class-registration table rather than treating it as an isolated
+constructor wrapper.
+
+- The ELF symbol table exposes
+  `_ZTVN6fusion15ClassContainerTINS_6mode106CameraEEE` at `0x000ddfe0`.
+- Its vtable address point begins at `0x000ddfe8`; the creator entry at
+  `+0x08` is `0x00058085` (Thumb function address `0x58084`).
+- That creator thunk allocates `0x384` bytes and calls
+  `fusion::mode10::Camera::Camera()`.
+- `ClassFactory::Create(unsigned int)` at `0x45060` obtains the
+  `ClassContainer` and invokes its creator function at offset `+0x08`.
+
+This confirms that Camera is a registered native mode10 class and that the
+generic Fusion class factory can instantiate it. It does not yet show which
+host object requests that class ID or attaches the resulting Camera to the
+root Timeline. No direct caller of the factory thunk was found; creation is
+dispatched through the class-container virtual creator entry.
+
+The Android port now reproduces the recovered Timeline camera-reference
+selection algorithm, but must still wait for the host's actual camera
+construction/attachment and projection values before enabling perspective.
