@@ -36,7 +36,7 @@ for smali_root in smali_roots:
 
 # These short obfuscated model classes are directly referenced by the
 # recovered aclock scene parser, but do not contain searchable clock strings.
-required_smali = {"d.smali", "e.smali", "mn2.smali", "af0.smali"}
+required_smali = {"b.smali", "c.smali", "d.smali", "e.smali", "mn2.smali", "af0.smali"}
 for smali_root in smali_roots:
     for name in required_smali:
         source = smali_root / name
