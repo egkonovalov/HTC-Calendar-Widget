@@ -40,6 +40,9 @@ KEYWORDS = re.compile(r"m10|mode10|scene|node|tag|texture|control|resource|bitma
 TARGETS = [
     "_ZN6fusion12ClassFactory6CreateEj",
     "_ZN6fusion12ClassFactory7AddTypeEPNS_14ClassContainerE",
+    "_ZN6fusion6mode1010InitializeEPKNS0_14IHostInterfaceE",
+    "_ZN6fusion6mode1014GraphicsDevice6RenderEPNS0_4NodeE",
+    "_ZN6fusion6mode1014GraphicsDevice15GetActiveCameraEv",
     "_ZN6fusion6mode104Node18RegisterPropertiesEv",
     "_ZN6fusion6mode1013TransformNode18RegisterPropertiesEv",
     "_ZN6fusion6mode106Camera18RegisterPropertiesEv",
@@ -369,7 +372,11 @@ def inspect(item: dict) -> list[str]:
             # Find direct call sites to the native Camera factory thunk and
             # render-camera resolver. Preserve the containing function labels.
             targets = {"0x58084": "Camera factory thunk",
-                       "0x758a8": "Timeline::GetRenderCamera"}
+                       "0x758a8": "Timeline::GetRenderCamera",
+                       "0x45060": "ClassFactory::Create",
+                       "0x4510c": "ClassFactory::AddType",
+                       "0x57bac": "mode10::Initialize",
+                       "0x5073c": "GraphicsDevice::Render(Node)"}
             current_function = "[unknown function]"
             # The factory is registered through ClassFactory/ClassContainer
             # function pointers, so its references may be data relocations
