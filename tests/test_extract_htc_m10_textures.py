@@ -33,6 +33,17 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
             self.assertEqual((output / "common_digit_0.png").read_bytes(), b"digit")
             self.assertEqual(manifest["unresolved"], [])
 
+    def test_png_reference_can_resolve_exact_htc_pn_texture_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk, scene, output = root / "widget.apk", root / "scene.m10", root / "out"
+            scene.write_bytes("clock_weather_panel.png\\0".encode("utf-16le"))
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("assets/clock_weather_panel.pn", b"pn-texture")
+            manifest = extract([apk], [scene], output)
+            self.assertEqual((output / "clock_weather_panel.pn").read_bytes(), b"pn-texture")
+            self.assertEqual(manifest["unresolved"], [])
+
     def test_first_apk_wins_for_same_exact_resource_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
