@@ -244,6 +244,25 @@ public final class HtcM10SceneAssetLoader {
             this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
         }
         public Property property(String name) { return properties.get(name); }
+        /**
+         * Masks are owned by TransformNode and are serialized as child records,
+         * not registered in the ordinary mode10 class factory. Identify them
+         * only from their complete native property signature.
+         */
+        public boolean isMask() {
+            return properties.containsKey("MaskVertices")
+                    && properties.containsKey("MaskNormals")
+                    && properties.containsKey("MaskPlanes")
+                    && properties.containsKey("Keyframes");
+        }
+        /** Raw mask geometry is retained losslessly until its list encoding is decoded. */
+        public boolean hasRawMaskGeometry() {
+            if (!isMask()) return false;
+            Property vertices=properties.get("MaskVertices");
+            Property normals=properties.get("MaskNormals");
+            Property planes=properties.get("MaskPlanes");
+            return vertices.rawHex!=null && normals.rawHex!=null && planes.rawHex!=null;
+        }
         /** Scene containers inherit timeline behavior in Fusion FX. */
         public boolean isTimeline() {
             return "FxTimelineControl".equals(nativeClass)
