@@ -66,13 +66,43 @@ def export_scene(scene):
             elif "payload_hex" in entry:
                 props[name] = {"raw_hex": entry["payload_hex"]}
         bag = control.get("bag_properties", {})
+        markers = []
+        marker_entry = control.get("scene_properties", {}).get("Markers", {})
+        decoded_markers = marker_entry.get("decoded", [])
+        if isinstance(decoded_markers, list):
+            for marker in decoded_markers:
+                markers.append({
+                    "frame": marker.get("frame"),
+                    "type": marker.get("type"),
+                    "name": marker.get("name", ""),
+                    "truncated": bool(marker.get("truncated", False)),
+                    "declared_chars": marker.get("declared_chars"),
+                })
+        playback = {}
+        for prop in ("Enabled", "TimelineInFrame", "TimelineDuration", "Duration",
+                     "PlaybackSpeed", "PlaybackMode", "FramesPerSecond", "PlaybackState", "Frozen"):
+            entry = control.get("scene_properties", {}).get(prop)
+            if entry is not None:
+                word_text = entry.get("wrapper_tag")
+                if word_text:
+                    import struct
+                    word = int(word_text, 16)
+                    playback[prop] = {
+                        "wrapper_word": word,
+                        "float32_view": struct.unpack("<f", struct.pack("<I", word))[0],
+                    }
+                elif "decoded" in entry:
+                    playback[prop] = {"value": entry["decoded"]}
         controls.append({
+            "offset": control.get("offset"),
             "name": control.get("control_name") or "",
             "native_class": control.get("native_class") or "unmapped",
             "class_guid": control.get("class_guid"),
             "bag_uuid": control.get("bag_uuid"),
             "bag_truncated": bool(control.get("bag_truncated")),
             "properties": bag,
+            "playback": playback,
+            "markers": markers,
             "scene": props,
         })
     return {
