@@ -384,7 +384,7 @@ def inspect(item: dict) -> list[str]:
                 ("TimelineController::PlayWithName", 0xc8f54, 0xd8),
             ]
             disassembly.extend(
-                f"### {name} (0x{address:x})\\n"
+                f"### {name} (0x{address:x})\n"
                 + disassemble(lib, address, size).strip()
                 for name, address, size in fx_timeline_disassembly
             )
