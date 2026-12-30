@@ -74,26 +74,25 @@ public final class HtcM10ConditionSceneRenderer {
         HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
                 parentScene,container,parentFrames);
         if(!world.visible||world.opacity<=0f)return;
-        Bitmap child=render(textures,conditionScene,conditionFrames);
+        float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
+        float[] target=new float[8];
+        float[][] corners={{0,0,0},{SCENE_SIZE,0,0},
+                {SCENE_SIZE,SCENE_SIZE,0},{0,SCENE_SIZE,0}};
+        for(int i=0;i<4;i++) {
+            HtcM10HierarchyTransform.Point point=world.map(
+                    corners[i][0],corners[i][1],corners[i][2]);
+            target[i*2]=parentStyle.originX+point.x*parentStyle.pixelsPerM10Unit;
+            target[i*2+1]=parentStyle.originY+point.y*parentStyle.pixelsPerM10Unit;
+        }
+        Matrix matrix=new Matrix();
+        if(!matrix.setPolyToPoly(source,0,target,0,4))return;
+        int save=canvas.save();
         try {
-            float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
-            float[] target=new float[8];
-            float[][] corners={{0,0,0},{SCENE_SIZE,0,0},
-                    {SCENE_SIZE,SCENE_SIZE,0},{0,SCENE_SIZE,0}};
-            for(int i=0;i<4;i++) {
-                HtcM10HierarchyTransform.Point point=world.map(
-                        corners[i][0],corners[i][1],corners[i][2]);
-                target[i*2]=parentStyle.originX+point.x*parentStyle.pixelsPerM10Unit;
-                target[i*2+1]=parentStyle.originY+point.y*parentStyle.pixelsPerM10Unit;
-            }
-            Matrix matrix=new Matrix();
-            if(!matrix.setPolyToPoly(source,0,target,0,4))return;
-            int save=canvas.save();
             canvas.concat(matrix);
-            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
-            paint.setAlpha(Math.round(world.opacity*255f));
-            canvas.drawBitmap(child,0f,0f,paint);
-            canvas.restoreToCount(save);
-        } finally { child.recycle(); }
+            HtcM10CanvasRenderer.Style childStyle=new HtcM10CanvasRenderer.Style(
+                    1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
+            HtcM10TextureRenderer.draw(canvas,textures,conditionScene,childStyle,
+                    conditionFrames==null?Collections.emptyMap():conditionFrames,null);
+        } finally { canvas.restoreToCount(save); }
     }
 }
