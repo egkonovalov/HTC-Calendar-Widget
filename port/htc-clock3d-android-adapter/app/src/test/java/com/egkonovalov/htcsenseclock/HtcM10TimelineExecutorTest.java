@@ -94,4 +94,39 @@ public class HtcM10TimelineExecutorTest {
         assertTrue(frames.isEmpty());
         assertFalse(player.isPlaying("timeline.flip_minu"));
     }
+    @Test public void duplicateM10NamesRemainDistinctBySourceOffset() {
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"timeline.flip_minu","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
+                Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control first=new HtcM10SceneAssetLoader.Control(
+                "0x20","0x10",Collections.emptyList(),"tile_all_","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
+                Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control second=new HtcM10SceneAssetLoader.Control(
+                "0x30","0x10",Collections.emptyList(),"tile_all_","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
+                Collections.emptyMap());
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,first,second);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        names.put(root.name,root);
+        names.put(first.name,first);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,names);
+        assertSame(first,scene.controlAtOffset("0x20"));
+        assertSame(second,scene.controlAtOffset("0x30"));
+        FakeScheduler scheduler=new FakeScheduler();
+        final java.util.Map<String,HtcM10ControlFrame>[] captured=new java.util.Map[1];
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,frames,done,event)->captured[0]=frames,null,10);
+        player.playFrames(root.name,0,1,FusionFxPlaybackMode.STOP_AT_END,
+                1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(0);
+        assertNotNull(captured[0]);
+        assertTrue(captured[0].containsKey("0x20"));
+        assertTrue(captured[0].containsKey("0x30"));
+        assertEquals("0x20",captured[0].get("0x20").controlOffset);
+        assertEquals("0x30",captured[0].get("0x30").controlOffset);
+    }
+
 }
