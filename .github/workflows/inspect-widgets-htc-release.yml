@@ -117,7 +117,7 @@ jobs:
             grep -RniE 'HtcClock3DWidget|HtcWeather3DWidget|Sense3LatitudeWidget|WeatherNow|FusionStockWidget|com\\.htc\\.Weather|com\\.htc\\.android\\.rosie|com\\.htc\\.fusion\\.fx|mode10fx|\.m10' /tmp/htc-extract/jadx/sources 2>/dev/null | head -n 1200 || true
           } > /tmp/htc-extract/NEW-DESIRE-HTC-CLASS-MAP.md
           mkdir -p /tmp/htc-extract/new-desire-relevant-sources/defpackage
-          for src in bv2.java ye2.java aj2.java ar3.java q23.java eo2.java p21.java ir3.java; do
+          for src in bv2.java ye2.java aj2.java ar3.java q23.java eo2.java p21.java ir3.java zq3.java qh1.java vi3.java xj0.java nm1.java sw0.java o50.java uz1.java oa0.java; do
             if [ -f "/tmp/htc-extract/jadx/sources/defpackage/$src" ]; then
               cp "/tmp/htc-extract/jadx/sources/defpackage/$src" "/tmp/htc-extract/new-desire-relevant-sources/defpackage/$src"
             fi
