@@ -37,7 +37,7 @@ def export_scene(scene: dict) -> dict:
                 raw_property={"raw_hex":value["raw_hex"]}
                 # Keep verified mask vectors beside the original bytes. The
                 # Android loader can consume them without discarding provenance.
-                for field in ("record_tag", "vector_count", "decoded_vectors"):
+                for field in ("record_tag", "vector_count", "decoded_vectors", "value_node_size", "value_flags", "value_child_count", "value_children"):
                     if field in value:
                         raw_property[field]=value[field]
                 properties[name]=raw_property
