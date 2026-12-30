@@ -271,6 +271,16 @@ def read_property_entries(data: bytes, parent: dict):
         raw = data[value_node["payload_start"]:value_node["payload_end"]]
         name = PROPERTY_ID_NAMES.get(pid)
         decoded = decode_value(name, raw)
+        if name in {"MaskVertices", "MaskNormals", "MaskPlanes"} and isinstance(decoded, dict):
+            decoded["value_node_size"] = value_node["size"]
+            decoded["value_flags"] = value_node["flags"]
+            decoded["value_child_count"] = len(value_node["children"])
+            decoded["value_children"] = [
+                {"tag": "0x%08x" % child["tag"], "flags": child["flags"],
+                 "size": child["size"], "offset": "0x%x" % child["offset"],
+                 "child_count": len(child["children"])}
+                for child in value_node["children"]
+            ]
         entry = {"property_id": "0x%08x" % pid,
                  "name": name or "unknown",
                  "value": decoded,
