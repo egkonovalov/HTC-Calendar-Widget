@@ -64,6 +64,24 @@ jobs:
             --report report/clock-weather-4x1-transform.md
           cat report/clock-weather-transform.md
           cat report/clock-weather-4x1-transform.md
+      - name: Decode native M10 v2 scene nodes including Camera
+        run: |
+          set -euo pipefail
+          python3 tools/decode_m10_v2_scene_nodes.py decoded/assets/Port/clock_weather.m10 \\
+            --json report/clock-weather-v2-nodes.json \\
+            --report report/clock-weather-v2-nodes.md
+          python3 - <<'PY'
+          import json, pathlib
+          path=pathlib.Path('report/clock-weather-v2-nodes.json')
+          data=json.loads(path.read_text())
+          scene=data['scenes'][0]
+          cameras=[node for node in scene['controls'] if node['native_class']=='Camera']
+          print(f"Native Camera nodes in {scene['file']}: {len(cameras)}")
+          for camera in cameras:
+              print(json.dumps(camera, indent=2, ensure_ascii=False))
+          if not cameras:
+              print('No serialized Camera node found in clock_weather.m10')
+          PY
       - name: Decode legacy s_XX condition scenes used by WeatherView
         run: |
           set -euo pipefail
