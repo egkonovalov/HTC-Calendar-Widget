@@ -31,20 +31,24 @@ transform-local space, invokes mask selection, and recurses through parent
 TransformNodes.
 
 This establishes a confirmed hit-selection path. The Sprite class also
-exports `ClipToMask(Mask const*)` and `ClipToMasks()`, so masks can participate
-in sprite-geometry clipping as well. The native clipper branches on the mask's Type field: Type 1 enters the
-polygon/plane clipping path, while `Mask::PointInMask()` enters its polygon
-hit-test path only for Type 2. The one mask in `clock_weather_half.m10` has
-serialized Type 0. The complete Type-0 branch is now recovered. It does not call
-`GetMaskVertices()` or enter the polygon loop. Instead, it constructs and
-emits a level-3 native diagnostic through `Debug::Trace()`, then follows the
-common `InternalSelect()` path using the Sprite's original selection geometry
-and returns the pass-through status. `Sprite::ClipToMasks()` treats status 1
-as continue/pass, status 0 as reject, and status 2 as stop processing further
-masks. Therefore the target scene's Type-0 mask is a pass-through for
-selection geometry; it does not require the 21-point polygon to reproduce the
-visible clock artwork. Keep the native diagnostic/pass-through behavior, but
-do not implement Type-0 as polygon clipping. `GraphicsDevice::Render(Node*)` separately checks
+exports `ClipToMask(Mask const*)` and `ClipToMasks()`. The complete native
+body shows that this path updates Sprite's internal selection geometry: it
+obtains the current selection vertices, clips them against mask planes for
+Type 1, and passes the resulting geometry back through `InternalSelect()`.
+This is not a draw-time GL polygon clip. The native clipper branches on the
+mask Type: Type 1 enters polygon/plane selection clipping, while
+`Mask::PointInMask()` enters its polygon hit-test path only for Type 2.
+
+The only mask in `clock_weather_half.m10` has Type 0. Its complete native
+branch does not call `GetMaskVertices()` or enter the polygon loop. It emits
+a level-3 diagnostic through `Debug::Trace()`, then follows the common
+`InternalSelect()` path with the Sprite's original selection geometry and
+returns pass-through status. `Sprite::ClipToMasks()` treats status 1 as
+continue/pass, status 0 as reject, and status 2 as stop processing further
+masks. Thus the target scene's Type-0 mask does not require polygon clipping
+to reproduce the visible clock artwork. Preserve the diagnostic/pass-through
+behavior; do not implement Type 0 as a polygon mask.
+`GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
 
@@ -61,21 +65,25 @@ artifact:
 | `weather_full.m10` | 0 | 0 |
 
 The half-size clock scene's mask child is at source offset `0x2098`, parent
-`0x1c80`. It retains all seven native mask properties. The nested vector-list framing is now decoded and validated. Each
-property begins with the `0x0e4a4722` marker, followed by a flags=2 record
-tagged `0x7c989e34`; the wrapper word carries the final float32 component.
-The runtime exporter retains the original bytes and exports validated
-`decoded_vectors`. The Android loader exposes these as defensive-copy
-Vector3 lists.
+`0x1c80`. It retains all seven native mask properties. The three geometry
+values are preserved as raw source bytes; their actual nested-list
+serialization is not yet decoded by the Android exporter. Each wrapper
+contains a `0x7c989e34` nested record, but the nested record advertises four
+more payload bytes than are present in the wrapper bytes exported from the
+scene. The strict decoder therefore rejects these real payloads and leaves
+them raw. Synthetic fixtures only validate the decoder's handling of
+well-formed simple Vector3 lists; they do not establish the source scene's
+serialization.
 
-For this scene, `MaskVertices` contains 21 vectors, while `MaskNormals` and
-`MaskPlanes` each contain 2. The keyframe-to-vertex-set segmentation is
-still unresolved, so the 21 vertices are not yet treated as one polygon or
-partitioned by guesswork. The mask's Type is 0; native sprite clipping only
-enters its polygon path for Type 1, and hit testing enters its polygon path
-for Type 2. The target mask therefore does not currently establish a visible
-mask-clipping requirement, though Type-0 fallback semantics remain to be
-confirmed.
+Native type recovery establishes that `MaskVertices` is
+`List<List<Vector3>>`, indexed by active keyframe, while `MaskNormals` and
+`MaskPlanes` are `List<Vector3>`. The selected inner vertex list uses
+12-byte XYZ elements; the outer runtime entries have a 16-byte stride.
+The exact nested-list wire format and the four-byte size discrepancy remain
+unresolved. Since the target mask is Type 0 and passes selection geometry
+through unchanged, this gap does not block the target scene's draw-time
+composition; it remains relevant to faithful mask data loading and any
+future Type-1/Type-2 scene support.
 
 ## Effect classes
 
