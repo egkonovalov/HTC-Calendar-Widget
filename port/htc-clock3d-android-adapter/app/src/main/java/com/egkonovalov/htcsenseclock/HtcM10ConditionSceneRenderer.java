@@ -11,7 +11,7 @@ import java.util.Map;
 
 import org.json.JSONException;
 
-/** M10 v2 condition-scene renderer fitted to the recovered 480x480 scene container. */
+/** Same-release M10 v14 weather-scene renderer fitted to the recovered 480x480 container. */
 public final class HtcM10ConditionSceneRenderer {
     private static final int SCENE_SIZE=480;
     private HtcM10ConditionSceneRenderer() {}
@@ -42,7 +42,7 @@ public final class HtcM10ConditionSceneRenderer {
     }
 
     /**
-     * Draws the legacy condition scene into the exact v14 FxSceneContainer quad.
+     * Draws the matching M10 v14 condition scene into the original FxSceneContainer quad.
      * The container's recovered Dimensions value is 480 scene units; its full
      * parent transform (position, pivot, scale and ancestors) is applied.
      */
