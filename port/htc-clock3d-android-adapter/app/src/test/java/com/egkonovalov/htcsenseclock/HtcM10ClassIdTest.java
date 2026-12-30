@@ -19,6 +19,26 @@ public class HtcM10ClassIdTest {
         assertTrue(HtcM10ClassId.hash("TransformNode") >= 0);
     }
 
+    @Test public void recoveredClassRegistryMapsIdsBackToNativeNames() {
+        assertEquals("Camera", HtcM10ClassId.nameForId(0x2b4171ce));
+        assertEquals("Sprite", HtcM10ClassId.nameForId(HtcM10ClassId.SPRITE));
+        assertEquals("GaussianBlurEffect",
+                HtcM10ClassId.nameForId(HtcM10ClassId.GAUSSIAN_BLUR_EFFECT));
+        assertNull(HtcM10ClassId.nameForId(0x12345678));
+    }
+
+    @Test public void everyRegisteredClassIdMatchesItsNativeNameHash() {
+        String[] names = {
+                "Timeline", "TransformNode", "Null", "Camera", "Light", "Model",
+                "Sprite", "Text", "Font", "PolygonalFont", "Texture", "Material",
+                "Sound", "SoundClip", "GaussianBlurEffect", "BlendModeEffect",
+                "DirectionalBlurEffect", "Mesh"
+        };
+        for (String name : names) {
+            assertEquals(name, HtcM10ClassId.nameForId(HtcM10ClassId.hash(name)));
+        }
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void nullNameIsRejected() {
         HtcM10ClassId.hash(null);
