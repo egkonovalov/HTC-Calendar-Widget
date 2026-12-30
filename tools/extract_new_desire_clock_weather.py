@@ -34,6 +34,17 @@ for smali_root in smali_roots:
                 constants.append(f"{line_no}: {line.strip()[:240]}")
         candidates.append((str(rel), ",".join(hits), constants))
 
+# These short obfuscated model classes are directly referenced by the
+# recovered aclock scene parser, but do not contain searchable clock strings.
+required_smali = {"d.smali", "e.smali", "mn2.smali", "af0.smali"}
+for smali_root in smali_roots:
+    for name in required_smali:
+        source = smali_root / name
+        if source.is_file():
+            dest = out / "classes" / source.relative_to(root)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, dest)
+
 with (out / "CLASS_INVENTORY.md").open("w", encoding="utf-8") as w:
     w.write("# New Desire Launcher — clock/weather candidate classes" + NL * 2)
     w.write(f"Candidate smali classes extracted: {len(candidates)}" + NL * 2)
