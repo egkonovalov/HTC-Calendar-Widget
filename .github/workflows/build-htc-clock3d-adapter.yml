@@ -62,6 +62,20 @@ jobs:
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
+      - name: Verify HTC M10 assets are packaged in the APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          unzip -Z1 "$APK" > /tmp/apk-files.txt
+          for entry in \
+            assets/Port/s_01.m10 \
+            assets/Port/s_44.m10 \
+            assets/htc-v14/clock_weather_half.m10 \
+            assets/htc-v14/clock_weather_small.m10 \
+            assets/htc-v14/weather_scene.m10 \
+            assets/htc-v14/weather_full.m10; do
+            grep -Fx "$entry" /tmp/apk-files.txt
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: htc-sense-clock-stage1-host-debug
