@@ -19,6 +19,29 @@ jobs:
           grep -Eoi '.{0,160}(loadMirror|download_id|download_file|mirror|ajax|token).{0,220}' acquisition/afh-scripts.js > acquisition/script-hints.txt || true
           grep -Eoi '.{0,120}(download|fid|mirror|ajax|token).{0,180}' acquisition/afh-page.html | head -80 > acquisition/page-hints.txt || true
           echo "Page: $(wc -c < acquisition/afh-page.html) bytes; scripts: $(wc -c < acquisition/afh-scripts.js) bytes"
+          curl -sS -c acquisition/cookies.txt -b acquisition/cookies.txt -A 'Mozilla/5.0' -X POST 'https://androidfilehost.com/libs/otf/checks.otf.php' --data 'w=waitingtime' -o acquisition/waiting.json
+          curl -sS -c acquisition/cookies.txt -b acquisition/cookies.txt -A 'Mozilla/5.0' -X POST 'https://androidfilehost.com/libs/otf/mirrors.otf.php' --data 'submit=submit&action=getdownloadmirrors&fid=24499762636001023' -o acquisition/mirrors.json
+          python3 - <<'PY'
+          import json
+          p='acquisition/mirrors.json'
+          try:
+              d=json.load(open(p))
+              print('Mirror response status:',d.get('STATUS'),'count:',len(d.get('MIRRORS',[])))
+              open('acquisition/mirror-summary.txt','w').write(json.dumps(d,indent=2))
+              m=next((x for x in d.get('MIRRORS',[]) if x.get('mirror_status')!='0'),None)
+              if m:
+                  print('Selected mirror:',m.get('name'),'type:',m.get('type'),'url:',m.get('url'))
+                  open('acquisition/mirror-url.txt','w').write(m.get('url',''))
+          except Exception as e:
+              print('Could not parse mirror response:',e)
+              print(open(p).read()[:2000])
+          PY
+          if [ -s acquisition/mirror-url.txt ]; then
+            MIRROR_URL="$(cat acquisition/mirror-url.txt)"
+            curl -L --fail --max-time 180 -A 'Mozilla/5.0' -c acquisition/cookies.txt -b acquisition/cookies.txt "$MIRROR_URL" -o acquisition/VTS_3.6.30.14100.rar || true
+            file acquisition/VTS_3.6.30.14100.rar || true
+            sha256sum acquisition/VTS_3.6.30.14100.rar || true
+          fi
           cat acquisition/script-hints.txt
       - name: Upload acquisition diagnostics
         uses: actions/upload-artifact@v4
