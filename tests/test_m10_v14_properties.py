@@ -69,6 +69,17 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(result["terminal"]["frame"], 10)
         self.assertEqual(result["terminal"]["terminal_word"], 50)
 
+    def test_rejects_inconsistent_header_record_count(self):
+        header = bytearray.fromhex(
+            "e9a3153e42000000e7308d7ce7299450"
+            "420000001e23a82d0000000042000000"
+            "c0618c7c02000080820100003a671963"
+        )
+        struct.pack_into("<I", header, 36, 0x80000003)
+        sample = struct.pack("<IIfff", 0, 10, 1.0, 1.0, 1.0)
+        terminal = struct.pack("<IIff", 10, 0, 1.0, 1.0)
+        self.assertIsNone(decode_vector_track(bytes(header) + sample + terminal))
+
     def test_vector_frame_delta_matches_next_keyframe(self):
         header = bytes.fromhex(
             "e9a3153e42000000e7308d7ce7299450"
