@@ -252,19 +252,21 @@ of the 16 widget-container scenes or in `Rosie_screen.m10`. Thus the clock
 scene and its Rosie wrapper do not author the render camera. This is now a
 source-backed negative finding, not just a failed text search.
 
-### Consequence for camera inheritance
+### Consequence of the missing serialized Camera
 
-Because the clock root Timeline has no Camera child to bind at
-`Timeline + 0x338`, its render camera must come from an ancestor Timeline
-or the local fallback reference `+0x33c`. The native ancestor search is
-Timeline-gated, as already recovered. The remaining target is therefore the
-runtime host's root Timeline/camera creation and attachment, not the clock
-scene's serialized node list.
+The absence of a Camera child means the clock scene does not override the
+normal graphics-device camera. Normal on-screen rendering uses the default
+`GraphicsDeviceGL2` camera created during device initialization, unless an
+explicit camera is pushed onto the graphics-device camera stack.
 
-The camera class factory is still relevant: it proves the native runtime can
-instantiate Camera objects. It does not prove that this particular host
-creation path uses that factory. Do not yet wire constructor defaults or a
-perspective matrix into the Android renderer.
+The Timeline ancestor lookup is still used by the separate
+`TimelineGL2::RenderToFramebuffer()` snapshot/offscreen path. In that path,
+the root Timeline or an ancestor may supply the Camera reference at
+`+0x338`, with the local fallback at `+0x33c`.
+
+The Camera class factory is therefore useful for decoding serialized or
+runtime-created Camera nodes, but the normal clock render camera is created
+by `GraphicsDeviceGL2::Initialize()`, not by a Camera child in the M10 scene.
 
 ### Exact native Camera constructor defaults
 
