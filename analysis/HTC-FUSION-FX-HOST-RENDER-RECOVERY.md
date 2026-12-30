@@ -344,3 +344,18 @@ inside active DepthTest subtrees, while keeping the recovered native
 DepthSort queue behavior separate. This is not pixel-identical to GL
 per-fragment depth testing; exact parity requires a GLES renderer or a
 software per-pixel depth buffer.
+
+### Sprite material defaults
+
+The native `Sprite::RegisterSpriteProperties()` table identifies the
+serialized sprite fields `Size`, `DiffuseColor`, `DiffuseMap`,
+`BlendMode`, `AntiAliased` and `Vertices`. The constructor initializes
+`DiffuseColor` to white, `BlendMode` to enum value 2 and
+`AntiAliased` to false. The decoded New Desire sprite records carry the
+same white diffuse color and mode-2 default. The Canvas texture renderer now
+keeps edge antialiasing disabled unless the control explicitly requests it,
+while retaining filtered bitmap sampling and inherited opacity.
+
+The exact GLES blend-factor mapping for non-default BlendMode values is not
+yet ported. The current scene uses the constructor's default mode; the Canvas
+path retains standard source-over compositing for that case.
