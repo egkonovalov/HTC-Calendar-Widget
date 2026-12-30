@@ -52,22 +52,6 @@ jobs:
                   data=apk.read(matches[0])
                   (out/name).write_bytes(data)
                   print(f'{name}: {len(data)} bytes from {matches[0]}')
-          def is_condition_scene(member):
-              return re.fullmatch(r's_[0-9]{2}\.m10', pathlib.PurePosixPath(member).name) is not None
-          root_conditions=sorted(x for x in archive.namelist() if is_condition_scene(x))
-          clock_conditions=sorted(x for x in clock.namelist() if is_condition_scene(x))
-          weather_conditions=sorted(x for x in weather.namelist() if is_condition_scene(x))
-          print(f'Condition scene candidates: archive={len(root_conditions)}, clock APK={len(clock_conditions)}, weather APK={len(weather_conditions)}')
-          print('Archive condition members:', root_conditions[:100])
-          condition_source = archive if root_conditions else (clock if clock_conditions else weather)
-          condition_files = root_conditions or clock_conditions or weather_conditions
-          if not condition_files: raise SystemExit('no s_XX.m10 weather condition scenes found in archive or embedded APKs')
-          for member in condition_files:
-              name=pathlib.PurePosixPath(member).name
-              data=condition_source.read(member)
-              (out/name).write_bytes(data)
-              print(f'{name}: {len(data)} bytes from {member}')
-          print(f'Extracted {len(condition_files)} individual weather condition scenes')
           PY
       - name: Test and decode original M10 v14 record trees
         shell: bash
