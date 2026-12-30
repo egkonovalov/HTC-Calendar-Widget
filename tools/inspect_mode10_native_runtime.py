@@ -387,7 +387,9 @@ def inspect(item: dict) -> list[str]:
             # mask-vertex accessor explicitly for exact list/keyframe recovery.
             native_trace_disassembly.extend([
                 "### Sprite::ClipToMask full body (0x61fa0)\n"
-                + disassemble(lib, 0x61fa0, 0x430).strip(),
+                + disassemble(lib, 0x61fa0, 0x4d0).strip(),
+                "### Mask::InternalUpdate (0x54f60)\n"
+                + disassemble(lib, 0x54f60, 0x1a8).strip(),
                 "### Mask::GetMaskVertices (0x54f54)\n"
                 + disassemble(lib, 0x54f54, 0x30).strip(),
                 "### Sprite::ClipToMasks (0x62470)\n"
