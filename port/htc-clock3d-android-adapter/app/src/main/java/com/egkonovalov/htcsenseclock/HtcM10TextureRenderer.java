@@ -139,6 +139,10 @@ public final class HtcM10TextureRenderer {
                     -pivot[0],-pivot[1],-pivot[2]);
             float cameraDepth=camera.cameraSpaceZ(
                     depthPoint.z*style.pixelsPerM10Unit);
+            // Native GraphicsDevice::Render(Node*) only queues depth-sort
+            // references with camera-space Z < 0; points behind the camera
+            // are rejected before they enter the native radix queue.
+            if (depthContext.enabled && !(cameraDepth < 0f)) continue;
             Bitmap bitmap=textures.bitmapFor(control.name);
             if (bitmap == null) continue;
             sprites.add(new Sprite(control,bitmap,transform,vertices,
@@ -285,30 +289,17 @@ public final class HtcM10TextureRenderer {
         Collections.reverse(ancestry);
 
         DepthContext depthSort=DepthContext.NONE;
-        boolean depthTestEnabled=true;
-        String depthTestGroup=null;
         for(HtcM10SceneAssetLoader.Control ancestor:ancestry) {
             if (!"FxTimelineControl".equals(ancestor.nativeClass)) continue;
-
-            int depthTest=triStateProperty(ancestor,"DepthTest");
-            if (depthTest==0) {
-                depthTestEnabled=false;
-                depthTestGroup=null;
-            } else if (depthTest==1) {
-                if (!depthTestEnabled || depthTestGroup==null)
-                    depthTestGroup=ancestor.offset;
-                depthTestEnabled=true;
-            }
-
             if (booleanProperty(ancestor,"DepthSort")) {
                 depthSort=new DepthContext(true,"sort:"+ancestor.offset,
                         intProperty(ancestor,"DepthSortLevel",0));
             }
         }
-        if (depthSort.enabled) return depthSort;
-        if (depthTestEnabled && depthTestGroup!=null)
-            return new DepthContext(true,"test:"+depthTestGroup,0);
-        return DepthContext.NONE;
+        // DepthTest is a GL depth-buffer state, not a sorting request. Canvas
+        // has no Z buffer, so those subtrees retain source/painter order rather
+        // than being incorrectly sent through the DepthSort queue.
+        return depthSort;
     }
 
     private static boolean booleanProperty(HtcM10SceneAssetLoader.Control control,
