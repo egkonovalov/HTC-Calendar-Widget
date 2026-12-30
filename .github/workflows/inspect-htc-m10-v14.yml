@@ -13,6 +13,7 @@ on:
       - 'tests/test_m10_v14_reader.py'
       - 'tools/decode_m10_v14_properties.py'
       - 'tests/test_m10_v14_properties.py'
+      - 'tests/test_build_m10_timeline_graph.py'
       - 'tools/build_m10_timeline_graph.py'
       - 'analysis/HTC-M10-TIMELINE-SEMANTICS.md'
 
@@ -57,6 +58,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tests -p 'test_m10_v14_reader.py' -v
           python3 -m unittest discover -s tests -p 'test_m10_v14_properties.py' -v
+          python3 -m unittest discover -s tests -p 'test_build_m10_timeline_graph.py' -v
           python3 tools/m10_v14_reader.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/decoded-v14.json --report /tmp/m10-v14/decoded-v14.md
           python3 tools/decode_m10_v14_properties.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/properties-v14.json --report /tmp/m10-v14/properties-v14.md
           python3 tools/build_m10_timeline_graph.py /tmp/m10-v14/properties-v14.json --tree-json /tmp/m10-v14/decoded-v14.json --json /tmp/m10-v14/timeline-graph.json --report /tmp/m10-v14/timeline-graph.md
