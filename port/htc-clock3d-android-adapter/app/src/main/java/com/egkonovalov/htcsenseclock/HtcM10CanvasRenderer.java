@@ -136,6 +136,11 @@ public final class HtcM10CanvasRenderer {
             throw new IllegalArgumentException("invalid target viewport");
 
         Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
+        // TimelineExecutor supplies evaluated frames for every descendant,
+        // including non-textured parent controls (til / tile_all_). Preserve
+        // those samples so hierarchy transforms do not silently fall back
+        // to frame zero when the textured child is drawn.
+        mergeFrameOverrides(frames,frameOverrides);
         Map<String,HtcM10ControlFrame> projectionFrames=new java.util.LinkedHashMap<>();
         for(HtcM10SceneAssetLoader.Control source:scene.controls) {
             Map<String,FusionFxTimeMapFunction> baseEasing=new java.util.LinkedHashMap<>();
@@ -225,6 +230,12 @@ public final class HtcM10CanvasRenderer {
         canvas.drawBitmap(labels,0f,0f,null);
         labels.recycle();
         return output;
+    }
+
+    static void mergeFrameOverrides(Map<String,HtcM10ControlFrame> target,
+            Map<String,HtcM10ControlFrame> overrides) {
+        if(target==null) throw new IllegalArgumentException("target frame map is required");
+        if(overrides!=null) target.putAll(overrides);
     }
 
     private static Float digitFrameForControl(HtcM10SceneAssetLoader.Scene scene,
