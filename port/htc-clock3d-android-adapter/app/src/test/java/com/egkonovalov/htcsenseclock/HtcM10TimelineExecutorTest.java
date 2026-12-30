@@ -136,6 +136,32 @@ public class HtcM10TimelineExecutorTest {
         assertFalse(player.isPlaying("s_01"));
     }
 
+    @Test public void sceneContainerSupportsItsOwnInAndRestMarkers() {
+        List<HtcM10SceneAssetLoader.Marker> markers=java.util.Arrays.asList(
+                new HtcM10SceneAssetLoader.Marker(0,31,"In",false),
+                new HtcM10SceneAssetLoader.Marker(10,1,"Rest",false),
+                new HtcM10SceneAssetLoader.Marker(20,21,"Out",false));
+        HtcM10SceneAssetLoader.Control container=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"scenecontainer.forecast_weather_sta",
+                "FxSceneContainer",null,null,false,new JSONObject(),new JSONObject(),
+                markers,Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",Collections.singletonList(container),
+                Collections.singletonMap(container.name,container));
+        assertTrue(scene.timeline(container.name)==container);
+        FakeScheduler scheduler=new FakeScheduler();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,controls,done,event)->{},null,10);
+        player.playMarker(container.name,"In",FusionFxPlaybackMode.STOP_AT_END,
+                1f,true,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(100);
+        assertFalse(player.isPlaying(container.name));
+        player.playMarker(container.name,"Rest",FusionFxPlaybackMode.LOOPING,
+                1f,true,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(300);
+        assertTrue(player.isPlaying(container.name));
+    }
+
     @Test public void stopCancelsPendingPlayback(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
