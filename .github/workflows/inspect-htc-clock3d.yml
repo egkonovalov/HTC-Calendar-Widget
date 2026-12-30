@@ -1,0 +1,40 @@
+name: Inspect original HTC 3D clock widget
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-htc-clock3d.yml"
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original HTC APK from patchrom Sensation
+        run: |
+          curl -fL --retry 3 "https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcClock3DWidget.apk" -o HtcClock3DWidget.apk
+          sha256sum HtcClock3DWidget.apk | tee apk-sha256.txt
+          unzip -t HtcClock3DWidget.apk
+      - name: Decode and inventory dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f HtcClock3DWidget.apk -o decoded
+          mkdir -p report
+          cp decoded/AndroidManifest.xml report/
+          cp apk-sha256.txt report/
+          find decoded/res -type f | sort > report/resources.txt
+          grep -RhoE 'L[a-zA-Z0-9_/$]+;|com/htc/[A-Za-z0-9_/$]+' decoded/smali* 2>/dev/null | sort -u > report/class-references.txt || true
+          grep -RinE 'com\.htc\.|android\.appwidget|AppWidgetProvider|RemoteViews|PendingIntent|Weather|weather|flip|animation|forecast|location|content://|Intent\(' decoded/AndroidManifest.xml decoded/res decoded/smali* 2>/dev/null > report/key-references.txt || true
+          find decoded -maxdepth 2 -type f | sort > report/top-level-files.txt
+          cat > report/README.txt <<'EOF'
+          Source: MiCode/patchrom_sensation stockrom/system/app/HtcClock3DWidget.apk
+          Purpose: inspect original HTC Sense 3D clock/weather widget, manifest, code references and resources.
+          This is an original extracted APK, not a port/build for Android 16.
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock3d-original-inspection
+          path: |
+            HtcClock3DWidget.apk
+            report/
+          retention-days: 30
