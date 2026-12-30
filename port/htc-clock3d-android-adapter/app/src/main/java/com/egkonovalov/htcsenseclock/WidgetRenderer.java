@@ -63,20 +63,23 @@ final class WidgetRenderer {
             HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                     context.getAssets(),scene,widthPx,heightPx,density,landscape,labels,
                     java.time.LocalTime.now().getHour(),java.time.LocalTime.now().getMinute());
+            HtcM10SceneAssetLoader.Scene conditionScene=null;
             if(weather.wmoCode>=0) {
                 try {
                     String conditionAsset=WmoToHtcWeatherScene.assetName(weather.wmoCode,weather.night);
-                    sink.setConditionScene(HtcM10SceneAssetLoader.loadConditionScene(
-                            context.getAssets(),conditionAsset));
+                    conditionScene=HtcM10SceneAssetLoader.loadConditionScene(
+                            context.getAssets(),conditionAsset);
+                    sink.setConditionScene(conditionScene);
                 } catch(IOException|JSONException conditionSceneUnavailable) {
                     // Keep weather text even when a legacy M10 condition scene is unavailable.
                 }
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
-                    manager,widgetId,scene,sink);
+                    manager,widgetId,scene,sink,conditionScene);
             sink.setRenderListener(session::publish);
-            session.applyWeatherLayout(weather);
             SESSIONS.put(widgetId,session);
+            session.applyWeatherLayout(weather);
+            session.playConditionIntro();
             Bitmap bitmap=sink.render();
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
             views.setViewVisibility(R.id.date,android.view.View.GONE);
@@ -95,10 +98,10 @@ final class WidgetRenderer {
 
     static synchronized void remove(int widgetId) {
         AnimationSession session=SESSIONS.remove(widgetId);
-        if(session!=null)session.controller.stop();
+        if(session!=null)session.stop();
     }
     static synchronized void removeAll() {
-        for(AnimationSession session:SESSIONS.values())session.controller.stop();
+        for(AnimationSession session:SESSIONS.values())session.stop();
         SESSIONS.clear();
     }
     static synchronized void onTimeTick(Context context) {
@@ -128,8 +131,11 @@ final class WidgetRenderer {
         final HtcM10ClockDigitRenderSink sink;
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
+        final HtcM10TimelineExecutor conditionTimeline;
+        final String conditionRoot;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
-                HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink) {
+                HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
+                HtcM10SceneAssetLoader.Scene conditionScene) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
@@ -137,6 +143,11 @@ final class WidgetRenderer {
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
+            conditionRoot=conditionScene==null?null:conditionScene.fileName.replace(".m10","");
+            conditionTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
+                    conditionScene,scheduler,
+                    (name,frame,controls,completed,event)->sink.onConditionTimelineFrame(controls),
+                    null,33L);
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
@@ -144,6 +155,16 @@ final class WidgetRenderer {
             weatherLayout.playMarker(ClockWeatherControlNames.WEATHER_TYPE_TIMELINE,
                     marker,FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                     FusionFxTimeMapFunction.LINEAR);
+        }
+        void playConditionIntro() {
+            if(conditionTimeline!=null&&conditionRoot!=null)
+                conditionTimeline.playMarker(conditionRoot,"In",FusionFxPlaybackMode.STOP_AT_END,
+                        1.0f,true,0,FusionFxTimeMapFunction.LINEAR);
+        }
+        void stop() {
+            controller.stop();
+            weatherLayout.stop(ClockWeatherControlNames.WEATHER_TYPE_TIMELINE);
+            if(conditionTimeline!=null&&conditionRoot!=null)conditionTimeline.stop(conditionRoot);
         }
         void publish() {
             Bitmap bitmap=sink.render();
