@@ -130,6 +130,10 @@ def decode_vector_track(raw: bytes):
     terminal_xy = struct.unpack_from("<ff", raw, terminal_offset + 8)
     if not all(math.isfinite(value) for value in terminal_xy):
         return None
+    next_frames = [sample["frame"] for sample in samples[1:]] + [terminal_frame]
+    if any(sample["frame_delta_to_next"] != next_frame - sample["frame"]
+           for sample, next_frame in zip(samples, next_frames)):
+        return None
     return {
         "header_hex": raw[:48].hex(),
         "samples": samples,
@@ -166,6 +170,10 @@ def decode_scalar_track(raw: bytes):
         samples.append({"frame": frame, "frame_delta_to_next": mode, "value": value})
     terminal_offset = 48 + sample_count * 12
     terminal = struct.unpack_from("<II", raw, terminal_offset)
+    next_frames = [sample["frame"] for sample in samples[1:]] + [terminal[0]]
+    if any(sample["frame_delta_to_next"] != next_frame - sample["frame"]
+           for sample, next_frame in zip(samples, next_frames)):
+        return None
     return {
         "header_hex": raw[:48].hex(),
         "samples": samples,
@@ -206,6 +214,10 @@ def decode_rotation_track(raw: bytes):
     terminal_frame, terminal_mode = struct.unpack_from("<II", raw, terminal_offset)
     terminal_values = struct.unpack_from("<fff", raw, terminal_offset + 8)
     if not all(math.isfinite(value) for value in terminal_values):
+        return None
+    next_frames = [sample["frame"] for sample in samples[1:]] + [terminal_frame]
+    if any(sample["frame_delta_to_next"] != next_frame - sample["frame"]
+           for sample, next_frame in zip(samples, next_frames)):
         return None
     return {
         "header_hex": raw[:48].hex(),
