@@ -34,18 +34,25 @@ jobs:
           grep -RhoE 'L[a-zA-Z0-9_/$]+;|com/htc/[A-Za-z0-9_/$]+' decoded/smali* 2>/dev/null | sort -u > report/class-references.txt || true
           grep -RinE 'com\.htc\.|android\.appwidget|AppWidgetProvider|RemoteViews|PendingIntent|Weather|weather|flip|animation|forecast|location|content://|Intent\(' decoded/AndroidManifest.xml decoded/res decoded/smali* 2>/dev/null > report/key-references.txt || true
           find decoded -maxdepth 2 -type f | sort > report/top-level-files.txt
+          find decoded/assets -type f 2>/dev/null | sort > report/assets.txt || true
           cat > report/README.txt <<'EOF'
           Source: MiCode/patchrom_sensation stockrom/system/app/HtcClock3DWidget.apk
           Framework: matching Android framework-res.apk from the same ROM snapshot.
           Purpose: inspect HTC Sense 3D clock/weather widget, manifest, code references and resources.
-          This is an original extracted APK, not a port/build for Android 16.
+          Includes decoded HTC clock/weather smali, resources and assets for port analysis.
+          This is original ROM code, not a port/build for Android 16.
           EOF
       - uses: actions/upload-artifact@v4
         with:
-          name: htc-clock3d-original-inspection
+          name: htc-clock3d-original-source
           path: |
             HtcClock3DWidget.apk
             framework-res.apk
             com.htc.resources.apk
+            decoded/smali/com/htc/clock3dwidget/
+            decoded/assets/
+            decoded/res/xml/
+            decoded/res/values/strings.xml
+            decoded/res/values/arrays.xml
             report/
           retention-days: 30
