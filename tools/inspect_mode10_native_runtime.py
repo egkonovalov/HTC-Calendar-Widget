@@ -339,10 +339,10 @@ def inspect(item: dict) -> list[str]:
                 # unlike an LDR literal, this base is not word-aligned.
                 table_base = (table_literal + (0x75c4e + 4)) & 0xffffffff
                 table_bytes = read_vaddr(data, sections, table_base, 192)
-                names = [part.decode("ascii", "replace") for part in table_bytes.split(b"\\0") if part]
+                names = [part.decode("ascii", "replace") for part in table_bytes.split(b"\0") if part]
                 timeline_camera_lookup_table = (
-                    f"literal=0x{table_literal:08x}; base=0x{table_base:08x}\\n"
-                    + "\\n".join(f"[{i}] {value}" for i, value in enumerate(names))
+                    f"literal=0x{table_literal:08x}; base=0x{table_base:08x}\n"
+                    + "\n".join(f"[{i}] {value}" for i, value in enumerate(names))
                 )
             except (RuntimeError, struct.error):
                 timeline_camera_lookup_table = "[table address could not be resolved]"
