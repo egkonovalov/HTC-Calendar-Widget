@@ -28,6 +28,35 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(decoded_vertices[0], [0.0, 1.0, 2.0, 3.0, 4.0])
         self.assertEqual(decoded_vertices[3], [15.0, 16.0, 17.0, 18.0, 19.0])
 
+    def test_dense_and_sparse_m10_v2_animation_tracks(self):
+        def header(count):
+            data=bytearray(44)
+            data[0:4]=bytes.fromhex("42000000")
+            data[4:8]=bytes.fromhex("e7308d7c")
+            data[8:12]=bytes.fromhex("e7299450")
+            data[12:16]=bytes.fromhex("42000000")
+            data[16:20]=bytes.fromhex("1e23a82d")
+            data[24:28]=bytes.fromhex("42000000")
+            data[28:32]=bytes.fromhex("c0618c7c")
+            struct.pack_into("<I",data,32,0x80000000|count)
+            data[40:44]=bytes.fromhex("3a671963")
+            return data
+
+        dense=header(2)+struct.pack("<6f",1,2,3,4,5,6)
+        decoded=decode_value("Position",bytes(dense))["decoded_track"]
+        self.assertEqual(decoded["kind"],"vector3")
+        self.assertEqual(decoded["sampling_mode"],"dense")
+        self.assertEqual(decoded["samples"][0]["frame"],0)
+        self.assertEqual(decoded["samples"][1]["value"],[4.0,5.0,6.0])
+
+        sparse=header(2)+struct.pack("<IIfIIf",0,10,0.25,10,30,0.75)
+        decoded=decode_value("Opacity",bytes(sparse))["decoded_track"]
+        self.assertEqual(decoded["kind"],"scalar")
+        self.assertEqual(decoded["sampling_mode"],"sparse")
+        self.assertEqual(decoded["samples"][0]["value"],0.25)
+        self.assertEqual(decoded["samples"][1]["frame"],10)
+        self.assertEqual(decoded["terminal"]["frame"],40)
+
     def test_timeline_marker_records(self):
         raw = bytearray(struct.pack("<I", 2))
         raw.extend(struct.pack("<III", 0, 6, 3))
