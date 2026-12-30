@@ -105,3 +105,33 @@ scenes. They remain unsupported general Fusion capabilities.
 
 The renderer's homogeneous six-plane frustum clipping is a separate camera
 primitive and does not substitute for native mask hit testing.
+
+## Exact raw geometry record decode (2026-12-30)
+
+The mask child in the packaged `clock_weather_half.m10.json` was inspected
+from the successful debug APK artifact (run `52840647969`). The outer
+property value uses a `0x0e4a4722` wrapper; the nested list record begins
+immediately after that four-byte wrapper.
+
+| Property | Nested record word | Nested tag | Payload bytes | Decoded payload |
+|---|---:|---:|---:|---|
+| `MaskVertices` | `0x00000fc2` | `0x7c989e34` | 252 | 21 finite float32 XYZ triples |
+| `MaskNormals` | `0x00000182` | `0x7c989e34` | 24 | 2 finite float32 XYZ triples |
+| `MaskPlanes` | `0x00000182` | `0x7c989e34` | 24 | 2 finite float32 XYZ triples |
+
+The nested record's size field is the payload byte count (record flags are
+2). The vertex payload is therefore exactly 21 × 12 bytes, and the normals
+and planes are each exactly 2 × 12 bytes. This resolves the inner vector-list
+record framing and element width; the values are not arbitrary float runs.
+
+The `Keyframes` value is exactly two float32 values: `30.0` and `31.0`.
+Native `Mask::InternalUpdate` binary-searches the keyframe array and stores
+the selected index at object offset `+0x8c`. The raw payload and native
+active-index behavior are now both known. What is not yet established is
+how the 21 vertices are partitioned/selected for those two keyframe values,
+or whether the two normals/planes represent a static clip region or a
+per-keyframe pair. Do not assume 7 vertices per frame or bind the arrays by
+simple proportional slicing until `GetMaskVertices` and `ClipToMask`
+have been traced through their list indexing.
+
+This raw decode is source-artifact analysis, not a completed mask renderer.
