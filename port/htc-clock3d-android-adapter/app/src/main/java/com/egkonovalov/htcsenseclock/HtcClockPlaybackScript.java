@@ -31,6 +31,16 @@ public final class HtcClockPlaybackScript {
         return true;
     }
 
+    /** Play the original minute flip root timeline recovered from clock_weather_half.m10. */
+    public static boolean playMinuteFlip(FusionFxControlPort port, int flipCount) {
+        return playDigitFlip(port, ClockWeatherControlNames.MINUTE_FLIP_TIMELINE, flipCount);
+    }
+
+    /** Play the original hour flip root timeline recovered from clock_weather_half.m10. */
+    public static boolean playHourFlip(FusionFxControlPort port, int flipCount) {
+        return playDigitFlip(port, ClockWeatherControlNames.HOUR_FLIP_TIMELINE, flipCount);
+    }
+
     /** Original WeatherView selects layout from max(H-temp length, L-temp length). */
     public static String weatherTemperatureLayoutMarker(String high, String low) {
         int length = Math.max(high == null ? 0 : high.length(),
