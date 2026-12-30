@@ -23,6 +23,7 @@ jobs:
             "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
             -o new-desire-launcher.apk
           echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  new-desire-launcher.apk" | sha256sum -c -
+          echo "Verified New Desire Launcher APK; extracting original clock/weather classes and resources."
       - name: Install Apktool
         run: |
           sudo apt-get update
