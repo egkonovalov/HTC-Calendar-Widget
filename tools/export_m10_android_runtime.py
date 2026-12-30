@@ -94,6 +94,11 @@ def export_scene(scene, tree_scene=None):
                 props[name] = {"value": entry["decoded"]}
             elif "payload_hex" in entry:
                 props[name] = {"raw_hex": entry["payload_hex"]}
+            if name in props and entry.get("wrapper_tag") is not None:
+                # The wrapper word may carry the scalar/enum while the child
+                # payload is only a type marker (for example one-byte 0x22).
+                # Preserve it verbatim; do not infer a field type here.
+                props[name]["wrapper_word"] = int(str(entry["wrapper_tag"]), 16)
         bag = control.get("bag_properties", {})
         markers = []
         marker_entry = control.get("scene_properties", {}).get("Markers", {})
