@@ -451,6 +451,48 @@ def inspect(item: dict) -> list[str]:
                     + disassemble(lib, address, 0x100).strip()
                 )
             native_trace_disassembly.extend(mask_list_symbols[:80])
+            # Vtable symbols are retained even when template virtual methods
+            # have no standalone ELF symbol. Resolve the concrete callbacks
+            # from the list-property vtables and disassemble each target.
+            native_symbol_addresses = []
+            for symbol_line in local_symbols.splitlines():
+                fields = symbol_line.split(None, 2)
+                if len(fields) != 3:
+                    continue
+                try:
+                    native_symbol_addresses.append((int(fields[0], 16), fields[2]))
+                except ValueError:
+                    continue
+            native_symbol_addresses.sort()
+            for symbol_line in local_symbols.splitlines():
+                fields = symbol_line.split(None, 2)
+                if len(fields) != 3 or fields[1].upper() != "V":
+                    continue
+                demangled = fields[2]
+                if "ListProperty<" not in demangled or "Vector3T" not in demangled:
+                    continue
+                try:
+                    table_address = int(fields[0], 16)
+                    table = read_vaddr(data, sections, table_address, 24)
+                except (ValueError, RuntimeError):
+                    continue
+                words = struct.unpack("<6I", table)
+                callbacks = []
+                for slot, pointer in enumerate(words[2:], start=2):
+                    target = pointer & ~1
+                    if target == 0:
+                        continue
+                    nearest = next((name for address, name in reversed(native_symbol_addresses)
+                                    if address <= target and target - address < 0x400), "unlabeled")
+                    callbacks.append(
+                        f"slot {slot}: 0x{target:x} ({nearest})\\n"
+                        + disassemble(lib, target, 0x90).strip()
+                    )
+                native_trace_disassembly.append(
+                    f"### vtable {demangled} (0x{table_address:x})\\n"
+                    + "\\n".join(callbacks)
+                )
+
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
