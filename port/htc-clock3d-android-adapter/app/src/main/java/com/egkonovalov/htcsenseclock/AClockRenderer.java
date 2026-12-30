@@ -1,12 +1,14 @@
 package com.egkonovalov.htcsenseclock;
 
 import android.content.Context;
+import android.text.format.DateFormat;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.Rect;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -43,7 +45,7 @@ public final class AClockRenderer {
             Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(output);
             canvas.drawColor(Color.TRANSPARENT);
-            drawScene(context, canvas, scene, width, height, timeMillis);
+            drawScene(context, canvas, sceneName, scene, width, height, timeMillis);
             return output;
         } catch (Exception ignored) {
             return null;
@@ -109,7 +111,7 @@ public final class AClockRenderer {
         return bitmap;
     }
 
-    private static void drawScene(Context context, Canvas canvas, Scene scene,
+    private static void drawScene(Context context, Canvas canvas, String sceneName, Scene scene,
                                   int width, int height, long timeMillis) throws Exception {
         float scale = ((float) width / REFERENCE_WIDTH) * scene.tilt;
         float centerX = width / 2.0f;
@@ -178,6 +180,27 @@ public final class AClockRenderer {
             canvas.restoreToCount(save);
         }
         BITMAP_PAINT.setAlpha(255);
+        drawSceneText(context, canvas, sceneName, scale, centerX, centerY, timeMillis);
+    }
+
+    private static void drawSceneText(Context context, Canvas canvas, String sceneName,
+                                      float scale, float centerX, float centerY, long timeMillis) {
+        // Recovered nn2 text-overlay entry for the default clock_08 face:
+        // type=AM/PM, centered at (91.5, 52.4), 20px, grayscale 0.
+        if (!"clock_08".equals(sceneName) || DateFormat.is24HourFormat(context)) return;
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(timeMillis);
+        String amPm = calendar.get(Calendar.HOUR_OF_DAY) < 12 ? "AM" : "PM";
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setTypeface(Typeface.DEFAULT);
+        textPaint.setTextSize(20.0f * scale);
+        textPaint.setColor(Color.BLACK);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        Rect bounds = new Rect();
+        textPaint.getTextBounds("H", 0, 1, bounds);
+        float x = centerX + 91.5f * scale;
+        float y = centerY + 52.4f * scale + bounds.height() / 2.0f;
+        canvas.drawText(amPm, x, y, textPaint);
     }
 
     private static float daylightFactor(float localHour) {
