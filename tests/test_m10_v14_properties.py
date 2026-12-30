@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.decode_m10_v14_properties import (
     PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, decode_quad_vertices, decode_layer_wrapper_value, inspect_scene, STRING_MARKER, VERTEX_QUAD_MARKER,
-    property_id, decode_diffuse_color, decode_anti_aliased,
+    property_id, decode_diffuse_color, decode_anti_aliased, decode_marked_string,
 )
 
 class V14PropertyBagTests(unittest.TestCase):
@@ -125,6 +125,12 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Position")], "Position")
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Scale")], "Scale")
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Rotation")], "Rotation")
+
+    def test_marked_font_id_string(self):
+        raw = struct.pack("<I", STRING_MARKER) + "Roboto20".encode("utf-16le")
+        self.assertEqual(decode_marked_string(raw), "Roboto20")
+        self.assertIsNone(decode_marked_string(raw[:-1]))
+        self.assertIsNone(decode_marked_string(b"\\x00\\x00\\x00\\x00"))
 
     def test_marked_vector(self):
         raw = struct.pack("<I2f", STRING_MARKER, -50.0, -50.0)
