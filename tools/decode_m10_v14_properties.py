@@ -358,17 +358,19 @@ def inspect_scene(path: Path) -> dict[str, Any]:
 
 def render_report(results: list[dict[str, Any]]) -> str:
     lines = [
-        "# HTC M10 v14 — расшифровка пакетов свойств",
+        "# HTC M10 v14 — расшифровка узлов сцены и пакетов свойств",
         "",
         "Пакеты распознаются по листовому тегу 0x7481dd6c. Формат: UUID (16 байт, little-endian), вспомогательное 32-битное поле, число пар (big-endian), затем UTF-16BE ключи и значения с длиной в символах (big-endian). Семантика вспомогательного поля пока не назначается.",
         "",
         "GUID классов сопоставляются только с уже известной картой. Неизвестные GUID остаются unmapped.",
         "",
-        "| Сцена | Пакеты | Классы |", "|---|---:|---|",
+        "| Сцена | Пакеты свойств | Узлы | Классы |", "|---|---:|---:|---|",
     ]
     for item in results:
         counts = ", ".join("%s: %s" % (k, v) for k, v in item["native_class_counts"].items())
-        lines.append("| %s | %s | %s |" % (item["file"], item["property_bag_count"], counts or "none"))
+        lines.append("| %s | %s | %s | %s |" % (
+            item["file"], item["property_bag_count"], item.get("control_count", item["property_bag_count"]),
+            counts or "none"))
     for item in results:
         lines += ["", "## " + item["file"], "",
                   "| Смещение | Имя контрола | Класс | ControlTypeId | Пар свойств |",
