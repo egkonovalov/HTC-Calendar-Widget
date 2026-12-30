@@ -29,8 +29,8 @@ public final class HtcM10RenderTransform {
     public static HtcM10RenderTransform resolve(
             HtcM10SceneAssetLoader.Control control, HtcM10ControlFrame frameState) {
         if (control == null) throw new IllegalArgumentException("control is required");
-        if (frameState != null && !control.name.equals(frameState.controlName))
-            throw new IllegalArgumentException("frame state belongs to another M10 control");
+        if (frameState != null && !control.offset.equals(frameState.controlOffset))
+            throw new IllegalArgumentException("frame state belongs to another M10 control offset");
         Map<String, HtcM10SceneAssetLoader.Property> props = control.properties;
         float[] position = vector(props.get("Position"), frameState, "Position", 2, 3);
         float[] scale = vector(props.get("Scale"), frameState, "Scale", 2, 3);
