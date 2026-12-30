@@ -67,6 +67,10 @@ jobs:
             curl -fL --retry 3 "$BASE/$item" -o "deps/$name"
             sha256sum "deps/$name" >> report/dependency-sha256.txt
           done
+          for lib in libmode10fx.so libmode10.so libmode10GLES20.so libmode10Graphics_alpha.so libmode10_alpha.so libmode10_wallpapers.so; do
+            curl -fL --retry 3 "$BASE/../lib/$lib" -o "deps/$lib"
+            sha256sum "deps/$lib" >> report/dependency-sha256.txt
+          done
           curl -fL --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip -o jadx.zip
           unzip -q jadx.zip -d jadx
           chmod +x jadx/bin/jadx
@@ -79,6 +83,8 @@ jobs:
           find decoded-deps -type f | sort > report/dependency-search/files.txt
           grep -RhoE 'package com\.htc\.[A-Za-z0-9_.]+' decoded-deps | sort -u > report/dependency-search/packages.txt || true
           file deps/* > report/dependency-search/file-types.txt
+          readelf -h deps/*.so > report/dependency-search/native-elf-headers.txt
+          readelf -d deps/libmode10fx.so > report/dependency-search/mode10fx-needed-libs.txt || true
           strings decoded/assets/Port/*.m10 2>/dev/null | head -100 > report/dependency-search/m10-strings.txt || true
           cp -r decoded-deps report/
       - uses: actions/upload-artifact@v4
