@@ -7,11 +7,12 @@ import android.graphics.Matrix;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.json.JSONException;
 
-/** M10 v2 animated condition-scene renderer fitted to the recovered 480x480 v14 container. */
+/** Same-release M10 v14 static weather icon renderer fitted to the clock's 480-unit container. */
 public final class HtcM10ConditionSceneRenderer {
     private static final int SCENE_SIZE=480;
     private HtcM10ConditionSceneRenderer() {}
@@ -32,19 +33,68 @@ public final class HtcM10ConditionSceneRenderer {
             Map<String,HtcM10ControlFrame> conditionFrames) throws IOException,JSONException {
         if(textures==null||conditionScene==null)
             throw new IllegalArgumentException("texture loader and condition scene are required");
-        Bitmap bitmap=Bitmap.createBitmap(SCENE_SIZE,SCENE_SIZE,Bitmap.Config.ARGB_8888);
+        int size=sceneSize(conditionScene);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(bitmap);
         HtcM10CanvasRenderer.Style sceneStyle=new HtcM10CanvasRenderer.Style(
                 1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
         HtcM10TextureRenderer.draw(canvas,textures,conditionScene,sceneStyle,
-                conditionFrames==null?Collections.emptyMap():conditionFrames,null);
+                conditionFrames==null?staticFrameOverrides(conditionScene,30f):conditionFrames,null);
         return bitmap;
     }
 
+    /** Evaluate all animated controls at a stable loaded-icon frame. */
+    public static Map<String,HtcM10ControlFrame> staticFrameOverrides(
+            HtcM10SceneAssetLoader.Scene scene,float frame) {
+        Map<String,HtcM10ControlFrame> result=new LinkedHashMap<>();
+        if(scene==null)return result;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            HtcM10ControlFrame sampled=frameForControl(control,frame);
+            if(sampled!=null)result.put(control.offset,sampled);
+        }
+        return Collections.unmodifiableMap(result);
+    }
+
+    /** Evaluate one control without starting its timeline scheduler. */
+    public static HtcM10ControlFrame frameForControl(
+            HtcM10SceneAssetLoader.Scene scene,String controlName,float frame) {
+        if(scene==null||controlName==null)return null;
+        return frameForControl(scene.control(controlName),frame);
+    }
+
+    private static HtcM10ControlFrame frameForControl(
+            HtcM10SceneAssetLoader.Control control,float frame) {
+        if(control==null)return null;
+        Map<String,FusionFxTimeMapFunction> easing=new LinkedHashMap<>();
+        for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+            if(entry.getValue().isAnimated())
+                easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+        if(easing.isEmpty())return null;
+        try { return HtcM10ControlFrame.evaluate(control,frame,easing); }
+        catch(IllegalArgumentException incompleteTrack) { return null; }
+    }
+
+    /** Read the scene's little-endian Dimensions word; old 480-unit scenes use the fallback. */
+    static int sceneSize(HtcM10SceneAssetLoader.Scene scene) {
+        if(scene==null)return SCENE_SIZE;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            org.json.JSONObject dimension=control.scene.optJSONObject("Dimensions");
+            if(dimension==null)continue;
+            String raw=dimension.optString("raw_hex","");
+            if(raw.length()<16)continue;
+            try {
+                int encoded=(int)Long.parseLong(raw.substring(raw.length()-8),16);
+                int value=Integer.reverseBytes(encoded);
+                if(value>0&&value<=SCENE_SIZE)return value;
+            } catch(NumberFormatException ignored) { }
+        }
+        return SCENE_SIZE;
+    }
+
     /**
-     * Draws the original M10 v2 animated condition scene into the v14 FxSceneContainer quad.
-     * The container's recovered Dimensions value is 480 scene units; its full
-     * parent transform (position, pivot, scale and ancestors) is applied.
+     * Draws a same-release weather icon scene into the original 480-unit FxSceneContainer.
+     * Its source dimensions are read from the child M10 scene; the complete parent
+     * transform (position, pivot, scale and ancestors) is applied to the 480-unit target.
      */
     public static void drawInto(Canvas canvas,AssetManager assets,
             HtcM10SceneAssetLoader.Scene parentScene,
@@ -73,7 +123,8 @@ public final class HtcM10ConditionSceneRenderer {
         HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
                 parentScene,container,parentFrames);
         if(!world.visible||world.opacity<=0f)return;
-        float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
+        int childSize=sceneSize(conditionScene);
+        float[] source={0,0,childSize,0,childSize,childSize,0,childSize};
         float[] target=new float[8];
         float[][] corners={{0,0,0},{SCENE_SIZE,0,0},
                 {SCENE_SIZE,SCENE_SIZE,0},{0,SCENE_SIZE,0}};
@@ -88,16 +139,16 @@ public final class HtcM10ConditionSceneRenderer {
         int save=canvas.save();
         try {
             canvas.concat(matrix);
-            canvas.clipRect(0,0,SCENE_SIZE,SCENE_SIZE);
+            canvas.clipRect(0,0,childSize,childSize);
             int layer=world.opacity<0.999f
-                    ?canvas.saveLayerAlpha(0,0,SCENE_SIZE,SCENE_SIZE,
+                    ?canvas.saveLayerAlpha(0,0,childSize,childSize,
                             Math.round(world.opacity*255f))
                     :canvas.save();
             try {
                 HtcM10CanvasRenderer.Style childStyle=new HtcM10CanvasRenderer.Style(
                         1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
                 HtcM10TextureRenderer.draw(canvas,textures,conditionScene,childStyle,
-                        conditionFrames==null?Collections.emptyMap():conditionFrames,null);
+                        conditionFrames==null?staticFrameOverrides(conditionScene,30f):conditionFrames,null);
             } finally { canvas.restoreToCount(layer); }
         } finally { canvas.restoreToCount(save); }
     }
