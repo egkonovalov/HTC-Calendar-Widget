@@ -187,6 +187,27 @@ public final class HtcM10TextureRenderer {
         return HtcM10ControlFrame.evaluate(control,0f,easing);
     }
 
+    static float[] sourcePoints(HtcM10SceneAssetLoader.Control control,int width,int height)
+            throws JSONException {
+        float[] standard={0f,0f,width,0f,width,height,0f,height};
+        HtcM10SceneAssetLoader.Property property=control.properties.get("TextureUV");
+        if(property==null||!(property.value instanceof JSONArray))return standard;
+        JSONArray uv=(JSONArray)property.value;
+        if(uv.length()!=4)return standard;
+        float[] source=new float[8];
+        for(int i=0;i<4;i++) {
+            Object rowValue=uv.opt(i);
+            if(!(rowValue instanceof JSONArray))return standard;
+            JSONArray row=(JSONArray)rowValue;
+            if(row.length()!=2)return standard;
+            double u=row.optDouble(0,Double.NaN),v=row.optDouble(1,Double.NaN);
+            if(!Double.isFinite(u)||!Double.isFinite(v))return standard;
+            source[i*2]=(float)(u*width);
+            source[i*2+1]=(float)(v*height);
+        }
+        return source;
+    }
+
     private static float[][] vertices(HtcM10SceneAssetLoader.Control control)
             throws JSONException {
         HtcM10SceneAssetLoader.Property property=control.properties.get("Vertices");
@@ -208,11 +229,13 @@ public final class HtcM10TextureRenderer {
         final Bitmap bitmap;
         final HtcM10HierarchyTransform.World transform;
         final float[][] vertices;
+        final float[] source;
         final int sourceOrder;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
-               HtcM10HierarchyTransform.World transform,float[][] vertices,int sourceOrder) {
+               HtcM10HierarchyTransform.World transform,float[][] vertices,
+               float[] source,int sourceOrder) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
-            this.vertices=vertices; this.sourceOrder=sourceOrder;
+            this.vertices=vertices; this.source=source; this.sourceOrder=sourceOrder;
         }
     }
 }
