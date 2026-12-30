@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, inspect_scene, STRING_MARKER,
+    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, decode_quad_vertices, inspect_scene, STRING_MARKER, VERTEX_QUAD_MARKER,
     property_id,
 )
 
@@ -78,6 +78,22 @@ class V14PropertyBagTests(unittest.TestCase):
             result["controls"][0]["scene_properties"]["Name"]["decoded"],
             "unbagged.image",
         )
+
+    def test_v14_quad_vertices_layout(self):
+        raw = struct.pack(
+            "<I11f", VERTEX_QUAD_MARKER,
+            0.0, 0.0, 0.0,
+            102.0, 0.0, 0.0,
+            102.0, 68.0, 0.0,
+            0.0, 68.0,
+        )
+        self.assertEqual(
+            decode_quad_vertices(raw),
+            [[0.0, 0.0, 0.0], [102.0, 0.0, 0.0],
+             [102.0, 68.0, 0.0], [0.0, 68.0, 0.0]],
+        )
+        self.assertIsNone(decode_quad_vertices(raw[:-4]))
+        self.assertIsNone(decode_quad_vertices(struct.pack("<I", 0) + raw[4:]))
 
     def test_known_property_hashes(self):
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Position")], "Position")
