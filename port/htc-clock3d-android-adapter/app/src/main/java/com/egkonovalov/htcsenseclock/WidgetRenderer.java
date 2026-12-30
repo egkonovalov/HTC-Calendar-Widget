@@ -20,8 +20,6 @@ final class WidgetRenderer {
     static void update(Context context, AppWidgetManager manager, int widgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_clock_weather);
         WeatherSnapshot weather = WeatherSnapshot.unavailable();
-        android.graphics.Bitmap clockFace = AClockRenderer.render(context, "clock_08", 420, 420, System.currentTimeMillis());
-        if (clockFace != null) views.setImageViewBitmap(R.id.clock_face, clockFace);
         views.setTextViewText(R.id.temperature, weather.temperature);
         views.setTextViewText(R.id.condition, weather.condition);
         views.setTextViewText(R.id.city, weather.city);
