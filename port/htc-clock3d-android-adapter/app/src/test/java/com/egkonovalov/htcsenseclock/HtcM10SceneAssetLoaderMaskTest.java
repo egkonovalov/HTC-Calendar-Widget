@@ -53,6 +53,14 @@ public class HtcM10SceneAssetLoaderMaskTest {
         assertEquals(1f,mask.property("MaskVertices").decodedVector3List()[0][0],0f);
     }
 
+    @Test public void preservesRawWrapperWordForScalarAndEnumProperties() throws Exception {
+        HtcM10SceneAssetLoader.Property property=HtcM10SceneAssetLoader.Property.raw(
+                "marker",null,0x41a00000L,"0x13d62c47");
+        assertEquals(0x41a00000L,property.wrapperWord);
+        assertEquals(20f,property.wrapperFloat(),0f);
+        assertEquals("0x13d62c47",property.valueTag);
+    }
+
     @Test public void preservesTwoKeyframeVertexListsAndTheirTimes() throws Exception {
         LinkedHashMap<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
         properties.put("Keyframes",HtcM10SceneAssetLoader.Property.value(
