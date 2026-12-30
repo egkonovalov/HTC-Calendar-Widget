@@ -205,6 +205,7 @@ def inspect(item: dict) -> list[str]:
         helper = ""
         texture_format_table = []
         native_trace_disassembly = []
+        camera_callsite_disassembly = []
         if item["name"] == "libmode10.so":
             sections = elf_sections(data)
             texture_format_table = extract_texture_format_tables(data, sections)
@@ -229,7 +230,7 @@ def inspect(item: dict) -> list[str]:
                     "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
                     "DepthTest", "DepthSort", "FlushDepth", "GetRenderCamera",
                     "PolicyRender", "InternalRender", "GetParent", "RegisterProperties",
-                    "SetupDistance", "SetupMillimeter"
+                    "SetupDistance", "SetupMillimeter", "Camera::Camera"
                 ))
                 if relevant_class and relevant_method:
                     try:
@@ -261,6 +262,18 @@ def inspect(item: dict) -> list[str]:
                 if "RegisterProperties" in symbol:
                     registered_names.extend((symbol, name)
                                              for name in extract_registered_names(result, data, sections))
+            # Resolve direct ARM/Thumb call sites for camera construction and setup.
+            # This avoids guessing host defaults from property registration alone.
+            full_disassembly = run(
+                ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb"], str(lib)
+            )
+            lines = full_disassembly.splitlines()
+            needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
+            for index, line in enumerate(lines):
+                if any(needle in line for needle in needles):
+                    start = max(0, index - 4)
+                    end = min(len(lines), index + 5)
+                    camera_callsite_disassembly.append("\\n".join(lines[start:end]))
             helper = disassemble(lib, 0x416e0, 0x80)
         if item["name"] == "liblz.so":
             for symbol in [
@@ -327,6 +340,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Camera, timeline and depth render-path symbol discovery",
         "\n\n".join(native_trace_disassembly),
+        "",
+        "### Direct camera constructor and projection-setup call sites",
+        "\\n\\n".join(camera_callsite_disassembly),
         "",
         "### Compression-related symbols",
         "\n".join(compression_symbols[:1000]),
