@@ -148,7 +148,8 @@ public final class HtcM10TextureRenderer {
             if (bitmap == null) continue;
             sprites.add(new Sprite(control,bitmap,transform,vertices,
                     sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i,
-                    depthContext.enabled,depthContext.group,depthContext.level,cameraDepth));
+                    depthContext.enabled,depthContext.group,depthContext.level,cameraDepth,
+                    booleanProperty(control,"AntiAliased")));
         }
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
@@ -156,7 +157,7 @@ public final class HtcM10TextureRenderer {
                 sprite.depthGroup,sprite.depthSortLevel,sprite.cameraDepth));
         List<Sprite> drawOrder=HtcM10DepthSort.order(depthEntries);
 
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
         for (Sprite sprite:drawOrder) {
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
@@ -378,14 +379,16 @@ public final class HtcM10TextureRenderer {
         final String depthGroup;
         final int depthSortLevel;
         final float cameraDepth;
+        final boolean antiAliased;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
                HtcM10HierarchyTransform.World transform,float[][] vertices,
                float[] source,int sourceOrder,boolean depthSorted,String depthGroup,
-               int depthSortLevel,float cameraDepth) {
+               int depthSortLevel,float cameraDepth,boolean antiAliased) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
             this.vertices=vertices; this.source=source; this.sourceOrder=sourceOrder;
             this.depthSorted=depthSorted; this.depthGroup=depthGroup;
             this.depthSortLevel=depthSortLevel; this.cameraDepth=cameraDepth;
+            this.antiAliased=antiAliased;
         }
     }
 }
