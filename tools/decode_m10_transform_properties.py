@@ -89,7 +89,89 @@ def decode_markers(raw: bytes):
         return {"raw_hex": raw.hex(), "size": len(raw)}
     return markers
 
+def decode_m10_v2_animation_track(name: str | None, raw: bytes):
+    """Decode the verified M10 v2 dense and sparse transform-track layouts.
+
+    The 44-byte typed header is followed either by dense value-only samples
+    (frame index is the sample index), or sparse records containing frame,
+    frame-delta and the typed value. All 831 weather-scene tracks audited so far
+    match one of these layouts and their sparse frame deltas are internally
+    consistent.
+    """
+    components={"Position":3,"Scale":3,"Rotation":4,"Opacity":1}.get(name)
+    if components is None or len(raw)<44:
+        return None
+    signature={
+        0:bytes.fromhex("42000000"),
+        4:bytes.fromhex("e7308d7c"),
+        8:bytes.fromhex("e7299450"),
+        12:bytes.fromhex("42000000"),
+        16:bytes.fromhex("1e23a82d"),
+        20:bytes.fromhex("00000000"),
+        24:bytes.fromhex("42000000"),
+        28:bytes.fromhex("c0618c7c"),
+        40:bytes.fromhex("3a671963"),
+    }
+    if any(raw[offset:offset+4]!=value for offset,value in signature.items()):
+        return None
+    count_word=struct.unpack_from("<I",raw,32)[0]
+    if not count_word&0x80000000:
+        return None
+    count=count_word&0x7fffffff
+    if count<1 or count>10000:
+        return None
+    component_bytes=components*4
+    body=raw[44:]
+    dense_size=count*component_bytes
+    sparse_size=count*(8+component_bytes)
+    if len(body)==dense_size:
+        mode="dense"
+    elif len(body)==sparse_size:
+        mode="sparse"
+    else:
+        return None
+    samples=[]
+    previous=-1
+    for index in range(count):
+        if mode=="dense":
+            frame=index
+            offset=index*component_bytes
+            values=struct.unpack_from("<"+"f"*components,body,offset)
+            delta=1
+        else:
+            offset=index*(8+component_bytes)
+            frame,delta=struct.unpack_from("<II",body,offset)
+            values=struct.unpack_from("<"+"f"*components,body,offset+8)
+        if frame<=previous or not all(math.isfinite(value) for value in values):
+            return None
+        previous=frame
+        if mode=="sparse" and index>0:
+            expected=frame-samples[-1]["frame"]
+            if samples[-1]["frame_delta_to_next"]!=expected:
+                return None
+        samples.append({
+            "frame":frame,
+            "frame_delta_to_next":delta,
+            "value":float(values[0]) if components==1 else list(values),
+        })
+    last=samples[-1]
+    terminal={"frame":last["frame"]+(last["frame_delta_to_next"] if mode=="sparse" else 1),
+              "sampling_mode":mode}
+    if mode=="sparse":
+        terminal["terminal_word"]=last["frame_delta_to_next"]
+    return {
+        "kind":"scalar" if components==1 else "vector3" if components==3 else "quaternion",
+        "samples":samples,
+        "sampling_mode":mode,
+        "header_hex":raw[:44].hex(),
+        "wrapper_word":struct.unpack_from("<I",raw,36)[0],
+        "terminal":terminal,
+    }
+
 def decode_value(name: str | None, raw: bytes):
+    animated=decode_m10_v2_animation_track(name,raw)
+    if animated is not None:
+        return {"decoded_track":animated}
     if name == "Vertices" and len(raw) == 80:
         # M10 v2 dynamic-image quads store four vertices as XYZUV (five float32 values each).
         values = struct.unpack("<20f", raw)
