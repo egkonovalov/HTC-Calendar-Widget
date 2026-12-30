@@ -32,7 +32,7 @@ The ARM native `libmode10.so` contains `Camera::Camera()` at 0x44ef8
 (size 284 bytes) and `Camera::RegisterProperties()` at 0x42bc8.
 The constructor initializes the six registered camera properties:
 `Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`,
-and `Viewport`. It then registers those properties.
+and `Timeline`. It then registers those properties.
 
 The constructor's default values are object defaults, not proof of the
 effective widget camera. They must not be treated as the final clock scene
@@ -84,7 +84,7 @@ could distort the clock digits and weather scenes.
    `Camera::SetupMillimeter` and identify the one used for the widget view.
 5. Only then implement the corresponding view/projection and depth ordering
    in the Android renderer, with tests against the original 530x344 M10 scene
-   viewport.
+   Timeline.
 
 This report deliberately distinguishes proven facts from unresolved runtime
 ownership. No Sense4 Weather integration is involved in this stage.
@@ -172,17 +172,20 @@ ancestor, with `+0x33c` as the local fallback.
 The camera-selection algorithm is therefore recovered at the native
 ownership level. Remaining work is to trace how the `Camera` entry is
 authored/attached in the original host scene, how its instance is configured
-for the widget viewport, and how the native renderer consumes its projection.
+for the widget Timeline, and how the native renderer consumes its projection.
 
-### Additional ancestor filter decoded: `Viewport`
+### Additional ancestor filter decoded: `Timeline`
 
 A separate PC-relative string reference in `Timeline::GetRenderCamera()`
-resolves to the eight-byte key `Viewport`. While walking parent nodes, the
+resolves to the eight-byte key `Timeline`. While walking parent nodes, the
 native routine queries this property on each ancestor; it only accepts that
-ancestor's `+0x338` camera reference when the `Viewport` lookup succeeds.
+ancestor's `+0x338` camera reference when the `Timeline` lookup succeeds.
 The local `+0x33c` fallback is checked only after the ancestor walk.
 
-This means camera inheritance is viewport-gated, not an unconditional
+This means camera inheritance is Timeline-gated, not an unconditional
 "first ancestor with a camera" search. The Android adapter now models this
 exact selection rule in `HtcM10CameraBinding`. This is ownership resolution
 only; the effective camera projection remains unresolved.
+
+The corrected lookup address is `0x000bdf97`; its raw bytes begin
+`54 69 6d 65 6c 69 6e 65 00`, confirming the exact key `Timeline`.
