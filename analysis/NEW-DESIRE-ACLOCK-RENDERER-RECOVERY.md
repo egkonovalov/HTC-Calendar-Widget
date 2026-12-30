@@ -18,7 +18,7 @@ There are 14 JSON scene definitions:
 - `clock_spincycle`
 - `clock_worldclock_1x1`
 
-They contain 224 ordered bitmap layers in total. Every referenced PNG in the extracted `assets/aclock/` directory exists. The default selected clock is `clock_08`, read from preference `ace_lock_clock` with fallback `clock_08`. The world-clock and dual-clock widgets select `clock_worldclock_1x1` and `clock_dual` respectively.
+They contain 216 ordered bitmap layers in total. Every referenced PNG in the extracted `assets/aclock/` directory exists. The default selected clock is `clock_08`, read from preference `ace_lock_clock` with fallback `clock_08`. The world-clock and dual-clock widgets select `clock_worldclock_1x1` and `clock_dual` respectively.
 
 Each scene has `cx`, `cy`, `tilt`, and an ordered `layers` array. Layer records include:
 
