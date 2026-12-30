@@ -349,10 +349,12 @@ public final class HtcM10CanvasRenderer {
 
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
         paint.setColor(style.color);
-        paint.setTextSize(style.textSizePx/style.pixelsPerM10Unit);
-        paint.setTypeface(style.typeface);
         paint.setTextAlign(Paint.Align.LEFT);
         for(PerspectiveLabel label:labels) {
+            String fontId=fontId(label.world.control);
+            paint.setTypeface(Typeface.create(fontFamilyFromFontId(fontId),Typeface.NORMAL));
+            paint.setTextSize(fontSizeFromFontId(fontId,
+                    style.textSizePx/style.pixelsPerM10Unit));
             Paint.FontMetrics metrics=paint.getFontMetrics();
             float textWidth=paint.measureText(label.text);
             if(!Float.isFinite(textWidth)||textWidth<=0f) continue;
@@ -397,6 +399,32 @@ public final class HtcM10CanvasRenderer {
             canvas.drawText(label.text,0f,0f,paint);
             canvas.restoreToCount(save);
         }
+    }
+
+    static float fontSizeFromFontId(String fontId,float fallback) {
+        if(fontId==null) return fallback;
+        int start=fontId.length();
+        while(start>0 && (Character.isDigit(fontId.charAt(start-1))
+                || fontId.charAt(start-1)=='.')) start--;
+        if(start==fontId.length()||start==0) return fallback;
+        try {
+            float size=Float.parseFloat(fontId.substring(start));
+            return Float.isFinite(size)&&size>0f?size:fallback;
+        } catch(NumberFormatException invalid) {
+            return fallback;
+        }
+    }
+
+    static String fontFamilyFromFontId(String fontId) {
+        if(fontId==null||fontId.isEmpty()) return "sans-serif";
+        int end=fontId.length();
+        while(end>0 && (Character.isDigit(fontId.charAt(end-1))
+                || fontId.charAt(end-1)=='.')) end--;
+        return end>0?fontId.substring(0,end):"sans-serif";
+    }
+
+    private static String fontId(HtcM10HierarchyTransform.World world) {
+        return world.fontId;
     }
 
     private static final class PerspectiveLabel {
