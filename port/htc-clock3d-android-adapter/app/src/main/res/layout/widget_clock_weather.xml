@@ -69,7 +69,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:contentDescription="@string/htc_scene_description"
+        android:contentDescription="HTC Sense M10 scene"
         android:clickable="false"
         android:focusable="false" />
 </FrameLayout>
