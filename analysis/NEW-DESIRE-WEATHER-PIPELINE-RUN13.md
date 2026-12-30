@@ -40,6 +40,18 @@ The original HTC `WeatherView` code confirms the scene naming contract:
 Therefore the New Desire WMO-to-AccuWeather ID mapping must resolve to **`Port/s_XX.m10`**, not `weather_m_XX.m10`. The Android adapter's `WmoToHtcWeatherScene` now returns the correct `s_XX.m10` basename, timeline name, and entry marker.
 
 
+
+### Shared condition-ID namespace confirmed
+
+The New Desire WMO mapper returns the standard AccuWeather condition IDs consumed by HTC's `StateResources` (the HTC resource switch maps IDs 1..54 to its weather condition labels/icons). The original `WeatherView` then formats that same numeric ID into `s_XX.m10`. Representative verified paths:
+
+| Open-Meteo WMO | Day ID / scene | Night ID / scene |
+|---:|---|---|
+| 0 (clear) | 1 → `s_01.m10` | 33 → `s_33.m10` |
+| 95 (thunderstorm) | 15 → `s_15.m10` | 41 → `s_41.m10` |
+
+This confirms the numeric mapping between New Desire's provider and HTC's legacy condition-scene naming. It does not by itself prove that the legacy M10 v2 scene files can be nested into the newer v14 parent scene.
+
 ### Version boundary
 
 The `s_XX.m10` condition scenes recovered from the older MiCode `HtcClock3DWidget.apk` are **M10 v2**. The four parent/layout scenes from `Widgets+HTC.zip` (`clock_weather_half/small`, `weather_scene`, `weather_full`) are **M10 v14**. The name/marker contract is confirmed in the old HTC Java code, but cross-version loading of v2 condition scenes inside the v14 `FxSceneContainer` has not yet been demonstrated. Keep the two asset sets separate in the adapter and verify compatibility before combining them.
