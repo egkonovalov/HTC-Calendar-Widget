@@ -156,7 +156,11 @@ public final class HtcM10CanvasRenderer {
             Map<String,Float> digitFrameOverrides,
             HtcM10SceneAssetLoader.Scene conditionScene,
             Map<String,HtcM10ControlFrame> conditionFrames) {
-        HtcM10TextureAssetLoader textures=assets==null?null:HtcM10TextureAssetLoader.open(assets);
+        HtcM10TextureAssetLoader textures=null;
+        if(assets!=null) {
+            try { textures=HtcM10TextureAssetLoader.open(assets); }
+            catch(java.io.IOException unavailableTextures) { /* Keep text-only rendering available. */ }
+        }
         return renderClockWeatherScene(assets,scene,widthPx,heightPx,density,landscape,
                 textByControl,frameOverrides,visibilityOverrides,digitFrameOverrides,
                 conditionScene,conditionFrames,textures);
