@@ -2,6 +2,9 @@ name: Inspect Widgets HTC release archive
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -18,73 +21,72 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \
-            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" \
-            -o /tmp/Widgets-HTC.zip
-      - name: Install APK inspection tools
-        run: sudo apt-get update && sudo apt-get install -y aapt
-      - name: Inventory archive and embedded APKs
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          echo "SHA256=$(sha256sum /tmp/Widgets-HTC.zip | cut -d' ' -f1)"
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apktool
+      - name: Extract selected original HTC packages and assets
         shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p /tmp/htc-extract/apks /tmp/htc-extract/assets /tmp/htc-extract/decoded
           python3 - <<'PY'
-          import zipfile, pathlib, hashlib, subprocess, re
-          archive = pathlib.Path('/tmp/Widgets-HTC.zip')
-          out = pathlib.Path('analysis/Widgets-HTC-ARCHIVE-INVENTORY.md')
-          out.parent.mkdir(parents=True, exist_ok=True)
-          lines = ['# Инвентаризация Widgets+HTC.zip', '',
-                   f'- Размер: {archive.stat().st_size} байт',
-                   f'- SHA-256: {hashlib.sha256(archive.read_bytes()).hexdigest()}',
-                   '', '## Состав архива', '']
-          with zipfile.ZipFile(archive) as z:
-            infos = [i for i in z.infolist() if not i.is_dir()]
-            lines += [f'Всего файлов: {len(infos)}', '']
-            for i in infos:
-              lines.append(f'- `{i.filename}` — {i.file_size} байт')
-            lines += ['', '## APK и их метаданные', '']
-            apk_infos = [i for i in infos if i.filename.lower().endswith('.apk')]
-            if not apk_infos:
-              lines.append('APK непосредственно в архиве не обнаружены.')
-            for idx, info in enumerate(apk_infos):
-              target = pathlib.Path('/tmp') / f'embedded-{idx}.apk'
-              target.write_bytes(z.read(info))
-              lines += [f'### {info.filename}', '', f'- Размер: {info.file_size} байт']
-              p = subprocess.run(['aapt', 'dump', 'badging', str(target)], capture_output=True, text=True, timeout=30)
-              if p.returncode == 0:
-                for line in p.stdout.splitlines():
-                  if line.startswith(('package:', 'sdkVersion:', 'targetSdkVersion:', 'native-code:', 'application-label:')):
-                    lines.append(f'- `{line}`')
-              else:
-                lines.append('- Ошибка чтения манифеста: ' + (p.stderr.strip()[:500] or 'неизвестно'))
-              with zipfile.ZipFile(target) as apk:
-                names = apk.namelist()
-                libs = [n for n in names if n.startswith('lib/') and n.endswith('.so')]
-                m10 = [n for n in names if n.lower().endswith('.m10')]
-                assets = [n for n in names if n.startswith('assets/')]
-                dex = [n for n in names if re.fullmatch(r'classes(\d+)?\.dex', pathlib.PurePosixPath(n).name)]
-                lines.append(f'- DEX: {len(dex)}; native .so: {len(libs)}; M10: {len(m10)}; assets/: {len(assets)}')
-                for label, vals in [('Native libraries', libs), ('M10 scenes', m10)]:
-                  if vals:
-                    lines.append('- ' + label + ': ' + ', '.join(f'`{x}`' for x in vals[:100]))
-                interesting = [n for n in names if any(k in n.lower() for k in ('weather','clock','forecast','rosie','fusion','location'))]
-                if interesting:
-                  lines.append('- Ресурсы по ключевым словам: ' + ', '.join(f'`{x}`' for x in interesting[:150]))
-              lines.append('')
-          lines += ['## Вывод для порта', '',
-                    'Проверить реализацию часов/погоды, Weather/Location, Rosie/Fusion FX, M10-сцены, погодные ресурсы и нативные библиотеки.',
-                    'Sense4 Weather не подключается на этом этапе: сначала оценивается самостоятельный оригинальный HTC Clock/Weather.']
-          out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-          print(out.read_text(encoding='utf-8'))
+          import zipfile, pathlib
+          src = zipfile.ZipFile('/tmp/Widgets-HTC.zip')
+          wanted = (
+            'com.htc.clock3dwidget-v315059916.apk',
+            'com.htc.widget3d.weather-v417057806.apk',
+            'com.htc.Weather-v417063105.apk',
+            'com.htc.launcher-v418577551.apk',
+          )
+          for info in src.infolist():
+            name = pathlib.PurePosixPath(info.filename).name
+            if name in wanted:
+              (pathlib.Path('/tmp/htc-extract/apks') / name).write_bytes(src.read(info))
           PY
-      - name: Commit inventory report
+          for apk in /tmp/htc-extract/apks/*.apk; do
+            name="$(basename "$apk" .apk)"
+            mkdir -p "/tmp/htc-extract/decoded/$name"
+            apktool d -f "$apk" -o "/tmp/htc-extract/decoded/$name" >/tmp/apktool.log 2>&1 || { cat /tmp/apktool.log; exit 1; }
+            unzip -Z1 "$apk" | grep -E '(^assets/.*\.m10$|^res/drawable[^/]*/(preview_.*\.(jpg|png)|weather_.*\.png)$)' | while read -r entry; do
+              mkdir -p "/tmp/htc-extract/assets/$name/$(dirname "$entry")"
+              unzip -p "$apk" "$entry" > "/tmp/htc-extract/assets/$name/$entry"
+            done
+          done
+          {
+            echo "# Selected HTC components"
+            echo
+            for apk in /tmp/htc-extract/apks/*.apk; do
+              echo "## $(basename "$apk")"
+              aapt dump badging "$apk" 2>&1 | head -n 25 || true
+              echo
+              echo "### Manifest declarations"
+              aapt dump xmltree "$apk" AndroidManifest.xml 2>&1 | grep -E 'E: (manifest|uses-permission|permission|application|activity|service|receiver|provider|meta-data|intent-filter)|A: android:(name|authorities|process|exported|permission|label|targetSdkVersion|versionName|versionCode)' | head -n 260 || true
+              echo
+              echo "### Relevant resource strings"
+              grep -RniE 'weather|forecast|clock|widget|location|rosie|fusion|accuweather|provider|temperature|scene' "/tmp/htc-extract/decoded/$(basename "$apk" .apk)/res/values" 2>/dev/null | head -n 160 || true
+              echo
+            done
+          } > /tmp/htc-extract/COMPONENT-ANALYSIS.md
+      - name: Upload selected APKs, decoded resources and M10 assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock-weather-source-components
+          path: /tmp/htc-extract
+          retention-days: 30
+      - name: Update inventory report
         shell: bash
         run: |
+          {
+            echo
+            echo "## Next-stage extraction"
+            echo
+            echo "A separate artifact htc-clock-weather-source-components contains the four selected APKs, decoded resources, manifests, and extracted M10 / preview assets."
+          } >> analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
-          git commit -m "Add inventory of Widgets HTC release archive" || echo "No report changes"
+          git commit -m "Document extracted HTC clock weather source components" || true
           git push origin HEAD:port/new-desire-clock-weather
-      - name: Upload report
-        uses: actions/upload-artifact@v4
-        with:
-          name: widgets-htc-archive-inventory
-          path: analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
