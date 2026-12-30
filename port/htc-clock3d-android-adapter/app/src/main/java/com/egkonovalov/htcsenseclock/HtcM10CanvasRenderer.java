@@ -3,6 +3,8 @@ package com.egkonovalov.htcsenseclock;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Matrix;
 import android.graphics.Typeface;
 
 import java.util.ArrayList;
