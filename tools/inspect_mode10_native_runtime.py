@@ -399,7 +399,12 @@ def inspect(item: dict) -> list[str]:
                        "0x45060": "ClassFactory::Create",
                        "0x4510c": "ClassFactory::AddType",
                        "0x57bac": "mode10::Initialize",
-                       "0x5073c": "GraphicsDevice::Render(Node)"}
+                       "0x50688": "GraphicsDevice::SortAndRender",
+                       "0x50700": "GraphicsDevice::FlushDepthSorting",
+                       "0x5073c": "GraphicsDevice::Render(Node)",
+                       "0x77744": "Timeline::PolicyRender",
+                       "0x41a84": "GraphicsDevice::GetActiveCamera",
+                       "0xa77f0": "FxHost::ProjectToZDepth"}
             current_function = "[unknown function]"
             # The factory is registered through ClassFactory/ClassContainer
             # function pointers, so its references may be data relocations
