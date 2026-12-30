@@ -257,3 +257,62 @@ the inverse of the camera world transform for its view matrix. The remaining
 work is to match the native transform/matrix convention in the Android
 renderer and port the native depth-queue semantics before enabling
 perspective projection.
+
+## Superseding on-screen camera and depth-sort findings (2026-12-30)
+
+The earlier sections above contain intermediate hypotheses about a host-owned
+root Timeline camera. The following native call-path findings supersede those
+hypotheses for ordinary on-screen rendering:
+
+- `GraphicsDeviceGL2::Initialize()` creates the default `CameraGL2` and
+  stores it at device offset `+0x11c`.
+- `GetActiveCamera()` returns the top of the explicit camera stack, or this
+  default device camera when the stack is empty.
+- `TimelineGL2::InternalRender()` obtains that active camera and uses its
+  viewport and vertical FOV. The clock scene does not need a serialized
+  Camera child for normal rendering.
+- `Timeline::GetRenderCamera()` is called by
+  `TimelineGL2::RenderToFramebuffer()` for the separate offscreen/snapshot
+  path. Its ancestor-Timeline lookup remains ported, but is not the normal
+  on-screen camera selection mechanism.
+
+### Default device camera values
+
+`GraphicsDeviceGL2::Initialize()` calls
+`Camera::SetupMillimeter(50, 36 × height / width, width, height, true)`.
+The resulting camera state is:
+
+- `Ortho=false`, `HorizontalFOV=0` (constructor default);
+- `VerticalFOV=-2 × atan((physicalHeight / 2) / 50) × 57.29578018`;
+- `Viewport=[0,0,width,-height]`;
+- `NearClip=0.1`, `FarClip=10000`;
+- `TransformNode.Position=[width/2,height/2,(height/2)/tan(halfVerticalFov)]`;
+- identity rotation and scale inherited from the TransformNode constructor.
+
+`CameraGL2::CalculateProjection()` builds the conventional OpenGL
+perspective matrix from those properties. `CameraGL2::InternalUpdate()`
+builds the view matrix as the inverse of the camera world transform.
+
+These values and matrix operations are ported in
+`HtcM10DeviceCameraSetup.java` and `HtcM10CameraMatrices.java`.
+`HtcM10TextureRenderer` now projects each textured quad through this camera
+instead of drawing only its XY coordinates.
+
+### Native Timeline depth sorting
+
+`GraphicsDevice::Render(Node*)` uses the active view matrix to transform the
+node's negative `PivotPosition` reference point and obtains camera-space Z.
+A Timeline with `DepthSort=true` establishes a depth-queue context at its
+`DepthSortLevel`; queued descendants are sorted back-to-front and flushed
+when the context ends or is interrupted by a non-depth-sorted node. The
+decoded clock scene contains a `Pre-comp 1` Timeline with
+`DepthSort=true`, `DepthSortLevel=2`.
+
+The Android adapter now includes `HtcM10DepthSort.java` and applies
+Timeline-scoped back-to-front ordering in `HtcM10TextureRenderer`, using the
+same camera-space Z and PivotPosition reference point. This is a source-level
+port of the recovered queue ordering; exact native GL batching, material
+state, clipping and nested device-state behavior remain to be matched.
+
+The adapter has not yet been validated on the RugOne Xever 7. A successful
+JVM/Gradle build is not equivalent to a device rendering test.
