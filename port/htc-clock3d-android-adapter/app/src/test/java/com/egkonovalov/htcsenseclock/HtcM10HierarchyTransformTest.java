@@ -16,7 +16,7 @@ public class HtcM10HierarchyTransformTest {
                 offset,"FxDynamicImage",null,null,false,new JSONObject(),new JSONObject(),
                 Collections.emptyList(),properties);
     }
-    @Test public void childInheritsParentTranslationAndScale() {
+    @Test public void childInheritsParentTranslationAndScale() throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> parentProps=new LinkedHashMap<>();
         parentProps.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[100,50]")));
         parentProps.put("Scale",HtcM10SceneAssetLoader.Property.value(new JSONArray("[2,3]")));
@@ -71,7 +71,7 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(1f,point.z,1e-5f);
         assertTrue(world.rotationResolved);
     }
-    @Test public void unresolvedStaticEulerRotationIsExplicitlyFlagged() {
+    @Test public void unresolvedStaticEulerRotationIsExplicitlyFlagged() throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Rotation",HtcM10SceneAssetLoader.Property.value(new JSONArray("[0,90,0]")));
         HtcM10SceneAssetLoader.Control item=control("e",null,props);
