@@ -54,7 +54,7 @@ This confirms the numeric mapping between New Desire's provider and HTC's legacy
 
 ### Version boundary
 
-The `s_XX.m10` condition scenes recovered from the older MiCode `HtcClock3DWidget.apk` are **M10 v2**. The four parent/layout scenes from `Widgets+HTC.zip` (`clock_weather_half/small`, `weather_scene`, `weather_full`) are **M10 v14**. The name/marker contract is confirmed in the old HTC Java code, but cross-version loading of v2 condition scenes inside the v14 `FxSceneContainer` has not yet been demonstrated. Keep the two asset sets separate in the adapter and verify compatibility before combining them.
+The `s_XX.m10` condition scenes recovered from the older MiCode `HtcWeather3DWidget.apk` are **M10 v2**. The four parent/layout scenes from `Widgets+HTC.zip` (`clock_weather_half/small`, `weather_scene`, `weather_full`) are **M10 v14**. The name/marker contract is confirmed in the old HTC Java code, but cross-version loading of v2 condition scenes inside the v14 `FxSceneContainer` has not yet been demonstrated. Keep the two asset sets separate in the adapter and verify compatibility before combining them.
 
 ## Important limitations
 
