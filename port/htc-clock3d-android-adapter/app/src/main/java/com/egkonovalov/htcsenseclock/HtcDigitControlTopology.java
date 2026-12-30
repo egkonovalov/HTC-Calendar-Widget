@@ -2,97 +2,111 @@ package com.egkonovalov.htcsenseclock;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Lossless structural index for the original DigitControl layers.
- *
- * M10 legitimately repeats names (notably tile_all_ and timeline.first), so
- * every result is keyed by source offset and parent offset. This class does
- * not infer which visual half is front/back or invent a slot mapping.
+ * Reconstructs DigitControl's flattened M10 layer ranges. HTC's original
+ * DigitControl requests four layers: bottom_0, bottom_1, top_0, top_1.
+ * Hour/minute are distinguished by their source timeline suffix.
  */
 public final class HtcDigitControlTopology {
-    private static final String[] LAYER_NAMES = {
-            "bottom_0", "bottom_1", "bottom_2", "bottom_3",
-            "top_0", "top_1", "top_2", "top_3"
-    };
-    private static final String[] TILE_TIMELINES = {
-            "timeline.first", "timeline.second", "timeline.center", "timeline.am_pm"
-    };
-
+    private static final String[] LAYERS={"bottom_0","bottom_1","top_0","top_1"};
     public static final class Layer {
-        public final String name;
-        public final String offset;
-        public final String parentOffset;
-        public final Map<String, List<String>> timelineOffsets;
-
-        private Layer(HtcM10SceneAssetLoader.Control control,
-                      Map<String, List<String>> timelines) {
-            name = control.name;
-            offset = control.offset;
-            parentOffset = control.parentOffset;
-            Map<String, List<String>> copy = new LinkedHashMap<>();
-            for (Map.Entry<String, List<String>> entry : timelines.entrySet())
-                copy.put(entry.getKey(), Collections.unmodifiableList(
-                        new ArrayList<>(entry.getValue())));
-            timelineOffsets = Collections.unmodifiableMap(copy);
+        public final String name,offset,endOffset;
+        public final Map<String,List<String>> timelineOffsets;
+        private Layer(String name,String offset,String endOffset,Map<String,List<String>> source) {
+            this.name=name; this.offset=offset; this.endOffset=endOffset;
+            Map<String,List<String>> copy=new LinkedHashMap<>();
+            for(Map.Entry<String,List<String>> e:source.entrySet())
+                copy.put(e.getKey(),Collections.unmodifiableList(new ArrayList<>(e.getValue())));
+            timelineOffsets=Collections.unmodifiableMap(copy);
         }
-
         public boolean hasTimeline(String name) {
-            List<String> offsets = timelineOffsets.get(name);
-            return offsets != null && !offsets.isEmpty();
+            List<String> v=timelineOffsets.get(name); return v!=null&&!v.isEmpty();
         }
     }
-
     private final List<Layer> layers;
+    private HtcDigitControlTopology(List<Layer> layers){this.layers=Collections.unmodifiableList(new ArrayList<>(layers));}
+    public List<Layer> layers(){return layers;}
 
-    private HtcDigitControlTopology(List<Layer> layers) {
-        this.layers = Collections.unmodifiableList(new ArrayList<>(layers));
-    }
-
-    public List<Layer> layers() { return layers; }
-
-    /** Finds all exact layer-name matches and their direct child tile timelines. */
-    public static HtcDigitControlTopology inspect(HtcM10SceneAssetLoader.Scene scene) {
-        if (scene == null) throw new IllegalArgumentException("scene is required");
-        List<Layer> result = new ArrayList<>();
-        for (String layerName : LAYER_NAMES) {
-            for (HtcM10SceneAssetLoader.Control layer : scene.controls) {
-                if (!layerName.equals(layer.name)) continue;
-                Map<String, List<String>> timelines = new LinkedHashMap<>();
-                for (String tileName : TILE_TIMELINES) timelines.put(tileName, new ArrayList<>());
-                for (HtcM10SceneAssetLoader.Control child : scene.controls) {
-                    if (!layer.offset.equals(child.parentOffset) || !child.isTimeline()) continue;
-                    List<String> matches = timelines.get(child.name);
-                    if (matches != null) matches.add(child.offset);
-                }
-                result.add(new Layer(layer, timelines));
+    /** A root is mandatory: flattened M10 names are reused between hour and minute. */
+    public static HtcDigitControlTopology inspect(HtcM10SceneAssetLoader.Scene scene,String rootName) {
+        if(scene==null||rootName==null) throw new IllegalArgumentException("scene and root are required");
+        String suffix=rootName.endsWith("_minu")?"_minu":rootName.endsWith("_ho")?"_ho":null;
+        if(suffix==null) throw new IllegalArgumentException("unsupported DigitControl root "+rootName);
+        HtcM10SceneAssetLoader.Control root=scene.timeline(rootName);
+        if(root==null) throw new IllegalStateException("missing DigitControl root "+rootName);
+        List<HtcM10SceneAssetLoader.Control> ordered=new ArrayList<>(scene.controls);
+        ordered.sort(Comparator.comparingLong(c->offset(c.offset)));
+        List<HtcM10SceneAssetLoader.Control> layerRoots=new ArrayList<>();
+        for(String name:LAYERS) {
+            String expected="timeline."+name+suffix;
+            HtcM10SceneAssetLoader.Control found=null;
+            for(HtcM10SceneAssetLoader.Control c:ordered) if(expected.equals(c.name)) {
+                if(found!=null) throw new IllegalStateException("duplicate "+expected);
+                found=c;
             }
+            if(found==null) throw new IllegalStateException("missing "+expected);
+            layerRoots.add(found);
+        }
+        layerRoots.sort(Comparator.comparingLong(c->offset(c.offset)));
+        long groupEnd=Long.MAX_VALUE;
+        if("_minu".equals(suffix)) {
+            HtcM10SceneAssetLoader.Control next=scene.timeline("timeline.flip_ho");
+            if(next!=null) groupEnd=offset(next.offset);
+        } else {
+            for(HtcM10SceneAssetLoader.Control c:ordered)
+                if(c.name.startsWith("Clock_weather_type") && offset(c.offset)>offset(root.offset)) {
+                    groupEnd=offset(c.offset); break;
+                }
+        }
+        List<Layer> result=new ArrayList<>();
+        for(int i=0;i<layerRoots.size();i++) {
+            HtcM10SceneAssetLoader.Control layer=layerRoots.get(i);
+            long start=offset(layer.offset);
+            long end=i+1<layerRoots.size()?offset(layerRoots.get(i+1).offset):groupEnd;
+            end=Math.min(end,groupEnd);
+            Map<String,List<String>> child=new LinkedHashMap<>();
+            for(String key:new String[]{"timeline.first","timeline.second","timeline.center","timeline.am_pm"})
+                child.put(key,new ArrayList<>());
+            for(HtcM10SceneAssetLoader.Control c:ordered) {
+                long at=offset(c.offset);
+                if(at<=start||at>=end||!c.isTimeline()) continue;
+                String role=role(c.name);
+                if(child.containsKey(role)) child.get(role).add(c.offset);
+            }
+            String normalized=layer.name.substring("timeline.".length(),layer.name.length()-suffix.length());
+            result.add(new Layer(normalized,layer.offset,hex(end),child));
         }
         return new HtcDigitControlTopology(result);
     }
 
-    /** True only when all eight named layers are present exactly once. */
+    private static String role(String name) {
+        if(name.startsWith("timeline.fir")) return "timeline.first";
+        if(name.startsWith("timeline.seco")) return "timeline.second";
+        if(name.startsWith("timeline.cen")) return "timeline.center";
+        if(name.startsWith("timeline.am_")) return "timeline.am_pm";
+        return "";
+    }
     public boolean hasCompleteLayerSet() {
-        if (layers.size() != LAYER_NAMES.length) return false;
-        for (String name : LAYER_NAMES) {
-            int count = 0;
-            for (Layer layer : layers) if (name.equals(layer.name)) count++;
-            if (count != 1) return false;
+        if(layers.size()!=4) return false;
+        for(Layer layer:layers) {
+            if(!one(layer,"timeline.first")||!one(layer,"timeline.second")) return false;
+            List<String> center=layer.timelineOffsets.get("timeline.center");
+            if(center!=null&&center.size()>1) return false;
+            List<String> am=layer.timelineOffsets.get("timeline.am_pm");
+            if(am!=null&&am.size()>1) return false;
         }
         return true;
     }
-
-    /** Returns false rather than silently choosing between duplicate child timelines. */
-    public boolean hasUnambiguousTileTimelines() {
-        for (Layer layer : layers) {
-            for (String name : TILE_TIMELINES) {
-                List<String> offsets = layer.timelineOffsets.get(name);
-                if (offsets != null && offsets.size() > 1) return false;
-            }
-        }
-        return true;
+    private static boolean one(Layer layer,String key) {
+        List<String> v=layer.timelineOffsets.get(key); return v!=null&&v.size()==1;
     }
+    private static long offset(String value) {
+        try{return Long.decode(value);}catch(Exception e){return Long.MAX_VALUE;}
+    }
+    private static String hex(long value){return "0x"+Long.toHexString(value);}
 }
