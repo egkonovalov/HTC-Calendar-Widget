@@ -149,8 +149,10 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
 
     private void finish(Playback p) {
         active.remove(p.name);
-        for (PlaybackListener callback : new ArrayList<>(listeners))
-            callback.onPlaybackComplete(p.name,p.trigger);
+        if (p.trigger) {
+            for (PlaybackListener callback : new ArrayList<>(listeners))
+                callback.onPlaybackComplete(p.name,true);
+        }
     }
 
     private void emit(String rootName,float frame,boolean completed,boolean event) {
