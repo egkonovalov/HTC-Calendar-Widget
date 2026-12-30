@@ -17,17 +17,20 @@ public final class HtcM10HierarchyTransform {
     public static final class World {
         public final float x,y,z,scaleX,scaleY,scaleZ,opacity;
         public final float[] rotation;
+        private final float[] matrix;
         public final int layer;
         public final boolean visible,rotationResolved;
         World(float x,float y,float z,float sx,float sy,float sz,float opacity,float[] q,
-              int layer,boolean visible,boolean rotationResolved) {
+              float[] matrix,int layer,boolean visible,boolean rotationResolved) {
             this.x=x;this.y=y;this.z=z;this.scaleX=sx;this.scaleY=sy;this.scaleZ=sz;
-            this.opacity=opacity;this.rotation=q;this.layer=layer;
+            this.opacity=opacity;this.rotation=q;this.matrix=matrix;this.layer=layer;
             this.visible=visible;this.rotationResolved=rotationResolved;
         }
+        /** Maps a local vertex through the complete parent*local transform chain. */
         public Point map(float x,float y,float z) {
-            float[] rotated=rotate(rotation,x*scaleX,y*scaleY,z*scaleZ);
-            return new Point(this.x+rotated[0],this.y+rotated[1],this.z+rotated[2]);
+            return new Point(matrix[0]*x+matrix[1]*y+matrix[2]*z+matrix[3],
+                    matrix[4]*x+matrix[5]*y+matrix[6]*z+matrix[7],
+                    matrix[8]*x+matrix[9]*y+matrix[10]*z+matrix[11]);
         }
     }
 
@@ -49,6 +52,7 @@ public final class HtcM10HierarchyTransform {
         Collections.reverse(chain);
         float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
         float[] rotation={0,0,0,1};
+        float[] matrix=identity();
         int layer=0;
         boolean visible=true,rotationResolved=true;
         for(HtcM10SceneAssetLoader.Control node:chain) {
@@ -58,19 +62,41 @@ public final class HtcM10HierarchyTransform {
             HtcM10RenderTransform local=HtcM10RenderTransform.resolve(node,frame);
             float localZ=component(node,frame,"Position",2,0f);
             float localScaleZ=component(node,frame,"Scale",2,1f);
-            float[] translated=rotate(rotation,local.x*sx,local.y*sy,localZ*sz);
-            x+=translated[0];y+=translated[1];z+=translated[2];
+            float[] localQ=quaternion(node,frame);
+            if(localQ==null && node.properties.containsKey("Rotation")) rotationResolved=false;
+            float[] localMatrix=localMatrix(localQ==null?new float[]{0,0,0,1}:localQ,
+                    local.scaleX,local.scaleY,localScaleZ,local.x,local.y,localZ);
+            matrix=multiply4(matrix,localMatrix);
+            x=matrix[3];y=matrix[7];z=matrix[11];
             sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;opacity*=local.opacity;
             visible &= local.visible;
             layer=Math.max(layer,local.layer);
-            float[] localQ=quaternion(node,frame);
-            if(localQ==null) {
-                if(node.properties.containsKey("Rotation")) rotationResolved=false;
-            } else rotation=multiply(rotation,localQ);
+            if(localQ!=null) rotation=multiply(rotation,localQ);
         }
-        return new World(x,y,z,sx,sy,sz,opacity,rotation,layer,visible,rotationResolved);
+        return new World(x,y,z,sx,sy,sz,opacity,rotation,matrix,layer,visible,rotationResolved);
     }
 
+    private static float[] identity() {
+        return new float[]{1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    }
+    /** Row-major affine matrix for T * R * S. */
+    private static float[] localMatrix(float[] q,float sx,float sy,float sz,
+            float tx,float ty,float tz) {
+        float x=q[0],y=q[1],z=q[2],w=q[3];
+        float xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+        return new float[]{
+            (1-2*(yy+zz))*sx, 2*(xy-wz)*sy, 2*(xz+wy)*sz, tx,
+            2*(xy+wz)*sx, (1-2*(xx+zz))*sy, 2*(yz-wx)*sz, ty,
+            2*(xz-wy)*sx, 2*(yz+wx)*sy, (1-2*(xx+yy))*sz, tz,
+            0,0,0,1
+        };
+    }
+    private static float[] multiply4(float[] a,float[] b) {
+        float[] out=new float[16];
+        for(int row=0;row<4;row++) for(int col=0;col<4;col++)
+            for(int k=0;k<4;k++) out[row*4+col]+=a[row*4+k]*b[k*4+col];
+        return out;
+    }
     private static HtcM10ControlFrame defaultFrame(HtcM10SceneAssetLoader.Control control) {
         java.util.Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
         for(java.util.Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
