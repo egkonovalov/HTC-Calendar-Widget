@@ -132,7 +132,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
             hitboxFrames=new LinkedHashMap<>(frames);
             hitboxFrames.put(weatherHitbox.offset,HtcM10ControlFrame.evaluate(weatherHitbox,31f,easing));
         }
-        return HtcM10SceneHitTester.screenBoundsForMask(scene,weatherMask,hitboxFrames,31f,sceneCamera,
+        return HtcM10SceneHitTester.screenBoundsForMask(scene,weatherMask,hitboxFrames,sceneCamera,
                 fittedSceneStyle.pixelsPerM10Unit,fittedSceneStyle.originX,fittedSceneStyle.originY);
     }
     public synchronized int completedHour() { return completedHour; }
