@@ -28,9 +28,21 @@ public final class HtcM10SceneAssetLoader {
 
     public static Scene load(AssetManager assets, String sceneFile)
             throws IOException, JSONException {
-        if (sceneFile == null || !sceneFile.matches("[A-Za-z0-9_.-]+\\.m10"))
-            throw new IllegalArgumentException("invalid M10 scene filename");
-        String path = "htc_m10/" + sceneFile + ".json";
+        return loadFromDirectory(assets,"htc_m10",sceneFile);
+    }
+
+    /** Load one decoded legacy M10 v2 weather-condition scene. */
+    public static Scene loadConditionScene(AssetManager assets,String sceneFile)
+            throws IOException,JSONException {
+        return loadFromDirectory(assets,"htc_m10_v2",sceneFile);
+    }
+
+    private static Scene loadFromDirectory(AssetManager assets,String directory,String sceneFile)
+            throws IOException,JSONException {
+        if (sceneFile == null || !sceneFile.matches("[A-Za-z0-9_.-]+\\.m10")
+                || directory==null || !directory.matches("[A-Za-z0-9_-]+"))
+            throw new IllegalArgumentException("invalid M10 scene asset path");
+        String path = directory + "/" + sceneFile + ".json";
         try (InputStream input = assets.open(path)) {
             JSONObject root = new JSONObject(readUtf8(input));
             if (!FORMAT.equals(root.optString("format")) || root.optInt("format_version", -1) != VERSION)
