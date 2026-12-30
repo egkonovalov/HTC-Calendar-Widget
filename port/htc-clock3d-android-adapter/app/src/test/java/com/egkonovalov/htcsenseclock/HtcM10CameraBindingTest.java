@@ -12,7 +12,7 @@ public class HtcM10CameraBindingTest {
         CameraRef(String name) { this.name = name; }
     }
 
-    private static final class Node implements HtcM10CameraBinding.Node {
+    private static class Node implements HtcM10CameraBinding.Node {
         Node parent;
         HtcM10CameraBinding.Camera camera;
         HtcM10CameraBinding.Camera fallback;
