@@ -129,8 +129,9 @@ class V14PropertyBagTests(unittest.TestCase):
         expected = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
         self.assertEqual(decode_mask_vector_list("MaskNormals", raw, wrapper_word), expected)
         self.assertEqual(decode_mask_vector_list("MaskPlanes", raw, wrapper_word), expected)
-        # Vertices are a nested per-keyframe list, not one flat Vector3 array.
-        self.assertIsNone(decode_mask_vector_list("MaskVertices", raw, wrapper_word))
+        # One MaskVertices wrapper decodes to one inner keyframe list. Repeated
+        # wrappers are aggregated separately by inspect_scene().
+        self.assertEqual(decode_mask_vector_list("MaskVertices", raw, wrapper_word), expected)
 
     def test_mask_vector_list_rejects_bad_nested_record(self):
         payload = struct.pack("<3f", 1.0, 2.0, 3.0)
