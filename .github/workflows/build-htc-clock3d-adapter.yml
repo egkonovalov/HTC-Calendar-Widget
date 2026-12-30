@@ -110,7 +110,7 @@ jobs:
             --output app/src/main/assets/htc_textures
           python3 ../../tools/extract_m10_v2_named_textures.py \
             --scenes /tmp/htc-m10-v2-weather-scenes.json \
-            --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk \
+            --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk /tmp/framework-res.apk \
             --output app/src/main/assets/htc_textures
           python3 ../../tools/export_m10_v2_android_runtime.py \
             /tmp/htc-m10-v2-weather-scenes.json \
