@@ -124,6 +124,8 @@ public final class HtcM10SceneAssetLoader {
     }
 
     private static Property parseProperty(JSONObject item) throws JSONException {
+        long wrapperWord = item.optLong("wrapper_word", 0L);
+        String valueTag = item.optString("value_tag", null);
         if (item.has("kind")) {
             String kind = item.getString("kind");
             JSONArray keyArray = item.getJSONArray("keys");
@@ -153,10 +155,9 @@ public final class HtcM10SceneAssetLoader {
             else if ("vector3".equals(kind)) track = HtcM10DecodedTrack.vector3(frames, values);
             else if ("quaternion".equals(kind)) track = HtcM10DecodedTrack.quaternion(frames, values);
             else throw new JSONException("unknown M10 track kind: " + kind);
-            return Property.track(track, item.optJSONObject("terminal"), item.optString("header_hex", null));
+            return Property.track(track, item.optJSONObject("terminal"),
+                    item.optString("header_hex", null), wrapperWord, valueTag);
         }
-        long wrapperWord = item.optLong("wrapper_word", 0L);
-        String valueTag = item.optString("value_tag", null);
         if (item.has("value")) return Property.value(item.get("value"), wrapperWord, valueTag);
         if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"),
                 item.optJSONArray("decoded_vectors"), wrapperWord, valueTag);
@@ -399,7 +400,11 @@ public final class HtcM10SceneAssetLoader {
             return new Property(null, null, null, null, hex, decoded, wrapperWord, valueTag);
         }
         static Property track(HtcM10DecodedTrack track, JSONObject terminal, String header) {
-            return new Property(null, track, terminal, header, null, null, 0L, null);
+            return track(track, terminal, header, 0L, null);
+        }
+        static Property track(HtcM10DecodedTrack track, JSONObject terminal, String header,
+                              long wrapperWord, String valueTag) {
+            return new Property(null, track, terminal, header, null, null, wrapperWord, valueTag);
         }
         public float wrapperFloat() { return Float.intBitsToFloat((int) wrapperWord); }
         public int wrapperInt() { return (int) wrapperWord; }
