@@ -42,8 +42,14 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    @Override public void onDeleted(Context context,int[] appWidgetIds) {
+        super.onDeleted(context,appWidgetIds);
+        if(appWidgetIds!=null) for(int id:appWidgetIds) WidgetRenderer.remove(id);
+    }
+
     @Override public void onDisabled(Context context) {
         super.onDisabled(context);
+        WidgetRenderer.removeAll();
         synchronized (HtcSenseClockWidgetProvider.class) {
             if (tickRegistered) {
                 try { context.getApplicationContext().unregisterReceiver(TICK_RECEIVER); }
