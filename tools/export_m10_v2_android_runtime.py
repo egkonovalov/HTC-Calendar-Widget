@@ -19,7 +19,19 @@ def export_scene(scene: dict) -> dict:
                 else:
                     properties[name]={"raw_hex":""}
                     continue
-            if isinstance(value,dict) and "raw_hex" in value:
+            if isinstance(value,dict) and "decoded_track" in value:
+                track=value["decoded_track"]
+                keys=[{"frame":sample["frame"],"value":sample["value"]}
+                      for sample in track.get("samples",[])]
+                properties[name]={
+                    "kind":track["kind"],
+                    "keys":keys,
+                    "header_hex":track.get("header_hex",""),
+                    "sampling_mode":track.get("sampling_mode",""),
+                    "wrapper_word":track.get("wrapper_word",0),
+                    "terminal":track.get("terminal",{}),
+                }
+            elif isinstance(value,dict) and "raw_hex" in value:
                 properties[name]={"raw_hex":value["raw_hex"]}
             else:
                 properties[name]={"value":value}
