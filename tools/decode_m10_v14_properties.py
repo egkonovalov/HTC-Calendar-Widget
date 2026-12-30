@@ -402,9 +402,10 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                         entry["decoded_track"] = track
                     elif len(raw) > 12:
                         entry["encoding"] = "unclassified complex payload; raw retained"
-            elif name in ("Name", "String", "MaterialName") and len(raw) >= 4:
-                if struct.unpack_from("<I", raw)[0] == STRING_MARKER:
-                    entry["decoded"] = raw[4:].decode("utf-16le", errors="replace").rstrip("\x00")
+            elif name in ("Name", "String", "MaterialName", "FontID") and len(raw) >= 4:
+                decoded = decode_marked_string(raw)
+                if decoded is not None:
+                    entry["decoded"] = decoded
             properties[name] = entry
         if bag is None and not properties:
             continue
