@@ -110,6 +110,22 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
                 new LinkedHashMap<>(conditionFrames),textureLoader);
     }
 
+    /** Pixel bounds of the original weather hitbox mask, using the same fitted scene and camera as render(). */
+    public synchronized HtcM10SceneHitTester.Bounds weatherHitboxBounds() {
+        HtcM10SceneAssetLoader.Control hitbox=scene.control("button.weather.hitbox");
+        if(hitbox==null)return null;
+        HtcM10SceneAssetLoader.Control mask=null;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls)
+            if(control.isMask()&&hitbox.offset.equals(control.parentOffset)){mask=control;break;}
+        if(mask==null)return null;
+        HtcM10CanvasRenderer.Style style=HtcM10CanvasRenderer.fittedStyleForScene(
+                scene,widthPx,heightPx,density,landscape);
+        if(style==null)return null;
+        HtcM10CameraMatrices camera=new HtcM10CameraMatrices(
+                HtcM10DeviceCameraSetup.create(widthPx,heightPx));
+        return HtcM10SceneHitTester.screenBoundsForMask(scene,mask,frames,31f,camera,
+                style.pixelsPerM10Unit,style.originX,style.originY);
+    }
     public synchronized int completedHour() { return completedHour; }
     public synchronized int completedMinute() { return completedMinute; }
     public synchronized Map<String,HtcM10ControlFrame> sampledFrames() {
