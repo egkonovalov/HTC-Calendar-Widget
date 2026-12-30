@@ -77,7 +77,13 @@ public final class HtcM10SceneAssetLoader {
             String key = names.next();
             properties.put(key, parseProperty(sourceProperties.getJSONObject(key)));
         }
-        return new Control(item.optString("offset", ""), name, nativeClass, guid, bagUuid, truncated,
+        List<String> childOffsets = new ArrayList<>();
+        JSONArray childArray = item.optJSONArray("child_offsets");
+        if (childArray != null) {
+            for (int i = 0; i < childArray.length(); i++) childOffsets.add(childArray.getString(i));
+        }
+        return new Control(item.optString("offset", ""), item.optString("parent_offset", null),
+                childOffsets, name, nativeClass, guid, bagUuid, truncated,
                 bag == null ? new JSONObject() : bag,
                 playback == null ? new JSONObject() : playback, markers, properties);
     }
@@ -188,16 +194,20 @@ public final class HtcM10SceneAssetLoader {
     }
 
     public static final class Control {
-        public final String offset, name, nativeClass, classGuid, bagUuid;
+        public final String offset, parentOffset, name, nativeClass, classGuid, bagUuid;
+        public final List<String> childOffsets;
         public final boolean bagTruncated;
         /** Original property-bag strings and playback words retained without semantic rewriting. */
         public final JSONObject bagProperties, playback;
         public final List<Marker> markers;
         public final Map<String, Property> properties;
-        Control(String offset, String name, String nativeClass, String classGuid, String bagUuid,
+        Control(String offset, String parentOffset, List<String> childOffsets,
+                String name, String nativeClass, String classGuid, String bagUuid,
                 boolean bagTruncated, JSONObject bagProperties, JSONObject playback,
                 List<Marker> markers, Map<String, Property> properties) {
-            this.offset = offset; this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
+            this.offset = offset; this.parentOffset = parentOffset;
+            this.childOffsets = Collections.unmodifiableList(new ArrayList<>(childOffsets));
+            this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
             this.bagUuid = bagUuid; this.bagTruncated = bagTruncated;
             this.bagProperties = bagProperties; this.playback = playback;
             this.markers = Collections.unmodifiableList(new ArrayList<>(markers));
