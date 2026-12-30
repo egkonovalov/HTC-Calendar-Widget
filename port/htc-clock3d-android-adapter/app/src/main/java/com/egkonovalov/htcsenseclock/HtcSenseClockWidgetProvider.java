@@ -26,6 +26,7 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         ensureTickReceiver(context);
+        HtcClockTickReceiver.schedule(context.getApplicationContext());
         WidgetRenderer.updateAll(context, manager, ids);
     }
 
@@ -50,6 +51,7 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
     @Override public void onDisabled(Context context) {
         super.onDisabled(context);
         WidgetRenderer.removeAll();
+        HtcClockTickReceiver.cancel(context.getApplicationContext());
         synchronized (HtcSenseClockWidgetProvider.class) {
             if (tickRegistered) {
                 try { context.getApplicationContext().unregisterReceiver(TICK_RECEIVER); }
