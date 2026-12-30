@@ -43,13 +43,13 @@ public class HtcDigitControlBindingTest {
         assertEquals("0x21",b.slot(0).timelines.first);
         assertEquals("0x22",b.slot(0).timelines.second);
     }
-    @Test public void exportsFramesAndVisibilityForEachDigitTimeline() {
+    @Test public void exportsFramesAndPreservesM10VisibilityWhenCenterIsAbsent() {
         HtcDigitControlBinding b=HtcDigitControlBinding.bind(scene(false),state(),"timeline.flip_minu");
         assertEquals(8,b.frameOverrides().size());
         assertEquals(Float.valueOf(0f),b.frameOverrides().get("0x21"));
         assertEquals(Float.valueOf(9f),b.frameOverrides().get("0x22"));
-        assertEquals(Boolean.FALSE,b.visibilityOverrides().get("0x21"));
-        assertEquals(Boolean.FALSE,b.visibilityOverrides().get("0x22"));
+        assertTrue("center timeline is absent in this M10 variant",
+                b.visibilityOverrides().isEmpty());
     }
     @Test public void minuteAndHourGroupsResolveIndependently() {
         HtcDigitControlBinding minute=HtcDigitControlBinding.bind(scene(false),state(),"timeline.flip_minu");
