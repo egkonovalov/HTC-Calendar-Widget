@@ -117,6 +117,14 @@ TARGETS = [
     "_ZN6fusion6mode108Timeline4PlayEv",
     "_ZN6fusion6mode108Timeline8SetFrameERKNS_9RealFloatE",
     "_ZN6fusion6mode108Timeline19ProcessPlaybackModeERKNS_9RealFloatES4_S4_",
+    "_ZN6fusion2fx17FxTimelineControl4StopEv",
+    "_ZN6fusion2fx17FxTimelineControl20PlayWithNameInternalERKNS_13StringEncodedINS_13UTF16EncodingEEERKNS_9RealFloatES9_NS_6mode1012PlaybackMode4EnumES9_bS9_NSA_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl12PlayWithNameERKNS_13StringEncodedINS_13UTF16EncodingEEERKNS_9RealFloatES9_NS_6mode1012PlaybackMode4EnumES9_bS9_NSA_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl10PlayFramesERKNS_9RealFloatES4_NS_6mode1012PlaybackMode4EnumES4_bS4_NS5_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl10PlayMarkerERKNS_6mode106MarkerENS2_12PlaybackMode4EnumERKNS_9RealFloatEbSA_NS2_11Interpolate8FunctionE",
+    "_ZN6fusion2fx17FxTimelineControl9GetMarkerERKNS_13StringEncodedINS_13UTF16EncodingEEE",
+    "_ZN6fusion2fx17FxTimelineControl10PlayMarkerERKNS_13StringEncodedINS_13UTF16EncodingEEENS_6mode1012PlaybackMode4EnumERKNS_9RealFloatEbSC_NS7_11Interpolate8FunctionE",
+    "_ZN6fusion2fx18TimelineController12PlayWithNameERKNS_13StringEncodedINS_13UTF16EncodingEEERKNS_9RealFloatES9_NS0_12PlaybackMode4EnumES9_b",
     "_ZN6fusion6mode107Texture4SaveERNS0_10SerializerE",
     "_ZN6fusion6mode107Texture13CompressPixelEv",
     "_ZNK6fusion6mode107Texture12IsCompressedEv",
@@ -327,7 +335,7 @@ def inspect(item: dict) -> list[str]:
                     "PushMasks", "PopMasks", "SetUseMasks", "PreRender",
                     "PostRender", "OverrideDraw", "InternalUpdate",
                     "BlendMode", "Material", "Texture::Initialize",
-                    "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::", "FontLibrary::", "FontFallback", "FontsFamilyRecord",
+                    "Texture::CreateTexture", "GenerateNormals", "Text::", "Font::", "FontLibrary::", "FontFallback", "FontsFamilyRecord", "FxTimelineControl::", "TimelineController::",
                     "RegisterSpriteProperties", "ClipToMask", "ClipToMasks"
                 ))
                 if relevant_class and relevant_method:
