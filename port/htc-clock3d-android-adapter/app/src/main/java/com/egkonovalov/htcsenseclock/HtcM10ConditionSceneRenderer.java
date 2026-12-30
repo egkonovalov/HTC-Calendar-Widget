@@ -19,13 +19,19 @@ public final class HtcM10ConditionSceneRenderer {
 
     public static Bitmap render(AssetManager assets,HtcM10SceneAssetLoader.Scene conditionScene)
             throws IOException,JSONException {
+        return render(assets,conditionScene,Collections.emptyMap());
+    }
+
+    public static Bitmap render(AssetManager assets,HtcM10SceneAssetLoader.Scene conditionScene,
+            Map<String,HtcM10ControlFrame> conditionFrames) throws IOException,JSONException {
         if(assets==null||conditionScene==null)
             throw new IllegalArgumentException("assets and condition scene are required");
         Bitmap bitmap=Bitmap.createBitmap(SCENE_SIZE,SCENE_SIZE,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(bitmap);
         HtcM10CanvasRenderer.Style sceneStyle=new HtcM10CanvasRenderer.Style(
                 1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
-        HtcM10TextureRenderer.draw(canvas,assets,conditionScene,sceneStyle,Collections.emptyMap());
+        HtcM10TextureRenderer.draw(canvas,assets,conditionScene,sceneStyle,
+                conditionFrames==null?Collections.emptyMap():conditionFrames);
         return bitmap;
     }
 
@@ -38,7 +44,8 @@ public final class HtcM10ConditionSceneRenderer {
             HtcM10SceneAssetLoader.Scene parentScene,
             HtcM10SceneAssetLoader.Scene conditionScene,
             HtcM10CanvasRenderer.Style parentStyle,
-            Map<String,HtcM10ControlFrame> parentFrames)
+            Map<String,HtcM10ControlFrame> parentFrames,
+            Map<String,HtcM10ControlFrame> conditionFrames)
             throws IOException,JSONException {
         if(canvas==null||assets==null||parentScene==null||conditionScene==null||parentStyle==null)
             return;
@@ -48,7 +55,7 @@ public final class HtcM10ConditionSceneRenderer {
         HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
                 parentScene,container,parentFrames);
         if(!world.visible||world.opacity<=0f)return;
-        Bitmap child=render(assets,conditionScene);
+        Bitmap child=render(assets,conditionScene,conditionFrames);
         try {
             float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
             float[] target=new float[8];
