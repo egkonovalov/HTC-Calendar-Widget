@@ -10,6 +10,9 @@ import java.util.List;
  * projection parameters or perform 3D projection.
  */
 public final class HtcM10CameraBinding {
+    public static final int CAMERA_PROPERTY_ID = HtcM10ClassId.CAMERA;
+    public static final int TIMELINE_PROPERTY_ID = HtcM10ClassId.TIMELINE;
+
     private HtcM10CameraBinding() {}
 
     /**
