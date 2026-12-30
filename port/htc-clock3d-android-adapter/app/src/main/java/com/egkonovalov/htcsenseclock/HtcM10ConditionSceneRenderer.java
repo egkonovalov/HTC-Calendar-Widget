@@ -78,9 +78,9 @@ public final class HtcM10ConditionSceneRenderer {
     static int sceneSize(HtcM10SceneAssetLoader.Scene scene) {
         if(scene==null)return SCENE_SIZE;
         for(HtcM10SceneAssetLoader.Control control:scene.controls) {
-            org.json.JSONObject dimension=control.scene.optJSONObject("Dimensions");
-            if(dimension==null)continue;
-            String raw=dimension.optString("raw_hex","");
+            HtcM10SceneAssetLoader.Property dimension=control.properties.get("Dimensions");
+            if(dimension==null||dimension.rawHex==null)continue;
+            String raw=dimension.rawHex;
             if(raw.length()<16)continue;
             try {
                 int encoded=(int)Long.parseLong(raw.substring(raw.length()-8),16);
