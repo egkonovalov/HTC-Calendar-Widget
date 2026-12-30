@@ -53,6 +53,12 @@ public class HtcM10MaskHitTesterTest {
         assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 9f, 9f));
     }
 
+    @Test public void followsNativeCounterClockwisePlaneOrientation() {
+        float[] a={0f,0f,0f}, b={10f,0f,0f}, c={0f,10f,0f};
+        assertTrue(HtcM10MaskHitTester.containsTriangle(a,b,c,1f,1f));
+        assertFalse(HtcM10MaskHitTester.containsTriangle(a,c,b,1f,1f));
+    }
+
     @Test public void doesNotApplyTypeTwoTriangleTestToTypeOneMasks() throws Exception {
         assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask(1), 30f, 1f, 1f));
     }
