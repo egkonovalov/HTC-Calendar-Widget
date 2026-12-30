@@ -55,7 +55,7 @@ class V14PropertyBagTests(unittest.TestCase):
     def test_v14_inspect_scene_keeps_unbagged_named_node(self):
         def record(tag, flags, payload):
             packed = (len(payload) << 4) | flags
-            padding = b"\\x00" * ((-len(payload)) & 3)
+            padding = b"\x00" * ((-len(payload)) & 3)
             return struct.pack("<II", tag, packed) + payload + padding
 
         marker = struct.pack("<I", STRING_MARKER) + "unbagged.image".encode("utf-16le")
@@ -63,7 +63,7 @@ class V14PropertyBagTests(unittest.TestCase):
         key_marker = record(0x22C58B2A, 2, b"")
         wrapper = record(0x3F800000, 1, key_marker + name_value)
         parent = record(0x12345678, 1, wrapper)
-        data = bytearray(b"!01m" + struct.pack("<III", 14, 1, 0) + parent + b"\\x00" * 4)
+        data = bytearray(b"!01m" + struct.pack("<III", 14, 1, 0) + parent + b"\x00" * 4)
         struct.pack_into("<I", data, 12, len(data) * 16 - 319)
 
         with tempfile.TemporaryDirectory() as tmp:
