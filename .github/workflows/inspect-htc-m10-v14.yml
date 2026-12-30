@@ -33,6 +33,9 @@ jobs:
         run: |
           set -euo pipefail
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          mkdir -p /tmp/widgets-htc-full
+          unzip -oq /tmp/Widgets-HTC.zip -d /tmp/widgets-htc-full
+          find /tmp/widgets-htc-full -type f -printf '%P %s bytes\\n' | sort > /tmp/widgets-htc-full/FILE-LIST.txt
           python3 - <<'PY'
           import pathlib, zipfile, io, re
           archive=zipfile.ZipFile('/tmp/Widgets-HTC.zip')
@@ -63,6 +66,12 @@ jobs:
           python3 tools/m10_v14_reader.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/decoded-v14.json --report /tmp/m10-v14/decoded-v14.md
           python3 tools/decode_m10_v14_properties.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/properties-v14.json --report /tmp/m10-v14/properties-v14.md
           python3 tools/build_m10_timeline_graph.py /tmp/m10-v14/properties-v14.json --tree-json /tmp/m10-v14/decoded-v14.json --json /tmp/m10-v14/timeline-graph.json --report /tmp/m10-v14/timeline-graph.md
+      - name: Upload full Widgets+HTC archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgets-htc-full-archive
+          path: /tmp/widgets-htc-full/
+          retention-days: 30
       - name: Upload decoded v14 hierarchy and strings
         uses: actions/upload-artifact@v4
         with:
