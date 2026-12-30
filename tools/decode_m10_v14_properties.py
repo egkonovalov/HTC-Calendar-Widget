@@ -117,6 +117,8 @@ def decode_vector_track(raw: bytes):
     if body_size < 16 or (body_size - 16) % 20:
         return None
     sample_count = (body_size - 16) // 20
+    if struct.unpack_from("<I", raw, 36)[0] != (0x80000000 | (sample_count + 1)):
+        return None
     samples = []
     for index in range(sample_count):
         offset = 48 + index * 20
@@ -160,6 +162,8 @@ def decode_scalar_track(raw: bytes):
     if body_size < 8 or (body_size - 8) % 12:
         return None
     sample_count = (body_size - 8) // 12
+    if struct.unpack_from("<I", raw, 36)[0] != (0x80000000 | (sample_count + 1)):
+        return None
     samples = []
     for index in range(sample_count):
         offset = 48 + index * 12
@@ -201,6 +205,8 @@ def decode_rotation_track(raw: bytes):
     if body_size < 20 or (body_size - 20) % 24:
         return None
     sample_count = (body_size - 20) // 24
+    if struct.unpack_from("<I", raw, 36)[0] != (0x80000000 | (sample_count + 1)):
+        return None
     samples = []
     for index in range(sample_count):
         offset = 48 + index * 24
