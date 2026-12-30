@@ -53,6 +53,21 @@ class RuntimeSceneExportTests(unittest.TestCase):
         self.assertEqual(props["DepthSortLevel"]["wrapper_word"], 3)
         self.assertEqual(props["DepthSort"]["raw_hex"], "22")
 
+    def test_exports_raw_and_decoded_mask_vector_lists(self):
+        scene = {"file": "clock_weather_half.m10", "controls": [{
+            "offset": "0x2098", "control_name": "mask.clock", "scene_properties": {
+                "MaskVertices": {
+                    "payload_hex": "22474a0e", "wrapper_tag": "0x42000000",
+                    "decoded_vectors": [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
+                },
+            }
+        }]}
+        props = export_scene(scene)["controls"][0]["scene"]
+        self.assertEqual(props["MaskVertices"]["raw_hex"], "22474a0e")
+        self.assertEqual(props["MaskVertices"]["decoded_vectors"],
+                         [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+        self.assertEqual(props["MaskVertices"]["wrapper_word"], 0x42000000)
+
     def test_exports_parent_child_control_links(self):
         scene = {"file": "scene.m10", "controls": [
             {"offset": "0x10", "control_name": "root", "scene_properties": {}},
