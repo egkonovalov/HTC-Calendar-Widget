@@ -43,7 +43,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         HtcM10TextureAssetLoader loadedTextures=null;
         if(assets!=null) {
             try { loadedTextures=HtcM10TextureAssetLoader.open(assets); }
-            catch(java.io.IOException missingTextureMap) { /* Keep text labels available. */ }
+            catch(java.io.IOException | org.json.JSONException missingTextureMap) { /* Keep text labels available. */ }
         }
         this.textureLoader=loadedTextures;
         this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
