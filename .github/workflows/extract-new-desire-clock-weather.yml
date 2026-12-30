@@ -1,0 +1,43 @@
+name: Extract New Desire clock and weather widget
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/extract-new-desire-clock-weather.yml"
+      - "tools/extract_new_desire_clock_weather.py"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout extraction tools
+        uses: actions/checkout@v4
+      - name: Download and verify New Desire Launcher
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher%2B0.1.23-ru_sign.apk" \
+            -o new-desire-launcher.apk
+          echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  new-desire-launcher.apk" | sha256sum -c -
+      - name: Install Apktool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+      - name: Decode launcher and extract clock/weather implementation
+        run: |
+          set -euo pipefail
+          apktool d -f new-desire-launcher.apk -o decoded
+          python3 tools/extract_new_desire_clock_weather.py decoded clock-weather-extract
+          echo "Extracted candidate classes: $(find clock-weather-extract/classes -type f -name '*.smali' | wc -l)"
+          echo "Extracted resources: $(find clock-weather-extract/resources -type f | wc -l)"
+          test -s clock-weather-extract/CLASS_INVENTORY.md
+      - name: Upload focused clock/weather source
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-clock-weather-source
+          path: clock-weather-extract/
+          retention-days: 30
