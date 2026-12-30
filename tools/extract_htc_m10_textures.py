@@ -38,12 +38,15 @@ def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
     return dict(sorted(refs.items(), key=lambda item: item[0].lower()))
 
 
-def extract(apk_path: Path, scene_paths: list[Path], output: Path) -> dict:
+def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dict:
     refs = scene_texture_names(scene_paths)
     output.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(apk_path) as archive:
-        names = archive.namelist()
-        lower_to_name = {name.lower(): name for name in names}
+    archives = [(path, zipfile.ZipFile(path)) for path in apk_paths]
+    try:
+        indexes = [
+            (path, archive, {name.lower(): name for name in archive.namelist()})
+            for path, archive in archives
+        ]
         extracted = {}
         unmatched = []
         for requested in refs:
@@ -65,77 +68,98 @@ def extract(apk_path: Path, scene_paths: list[Path], output: Path) -> dict:
                     (f"res/raw/{requested}", "exact basename in raw"),
                 ])
             chosen = None
-            for candidate, reason in candidates:
-                actual = lower_to_name.get(candidate.lower())
-                if actual:
-                    chosen = (actual, reason)
+            for apk_path, archive, lower_to_name in indexes:
+                for candidate, reason in candidates:
+                    actual = lower_to_name.get(candidate.lower())
+                    if actual:
+                        chosen = (apk_path, archive, actual, reason)
+                        break
+                if chosen:
                     break
             if not chosen:
                 unmatched.append(requested)
                 continue
-            actual, reason = chosen
+            apk_path, archive, actual, reason = chosen
             data = archive.read(actual)
             dest_name = Path(actual).name
-            dest = output / dest_name
-            dest.write_bytes(data)
+            (output / dest_name).write_bytes(data)
             extracted[requested] = {
                 "asset": f"htc_textures/{dest_name}",
+                "source_apk": apk_path.name,
                 "source_apk_entry": actual,
                 "mapping_note": reason,
                 "references": refs[requested],
             }
 
         supplemental = []
-        for entry in names:
-            if not entry.startswith(("res/drawable-hdpi/", "res/drawable/")):
-                continue
-            if not entry.lower().endswith(".png"):
-                continue
-            base = Path(entry).name
-            if any(pattern.fullmatch(base) for pattern in SUPPLEMENTAL):
+        for apk_path, archive, _lower_to_name in indexes:
+            for entry in archive.namelist():
+                if not entry.startswith(("res/drawable-hdpi/", "res/drawable/")):
+                    continue
+                if not entry.lower().endswith(".png"):
+                    continue
+                base = Path(entry).name
+                if not any(pattern.fullmatch(base) for pattern in SUPPLEMENTAL):
+                    continue
                 if base in {Path(x["source_apk_entry"]).name for x in extracted.values()}:
                     continue
                 dest = output / base
                 if not dest.exists():
                     dest.write_bytes(archive.read(entry))
-                supplemental.append({"asset": f"htc_textures/{base}", "source_apk_entry": entry})
+                    supplemental.append({
+                        "asset": f"htc_textures/{base}",
+                        "source_apk": apk_path.name,
+                        "source_apk_entry": entry,
+                    })
+                extracted.setdefault(base, {
+                    "asset": f"htc_textures/{base}",
+                    "source_apk": apk_path.name,
+                    "source_apk_entry": entry,
+                    "mapping_note": "supplemental HTC digit/weather texture",
+                    "references": [],
+                })
 
-    manifest = {
-        "source_apk": apk_path.name,
-        "scene_files": [str(path) for path in scene_paths],
-        "requested_texture_names": refs,
-        "resolved": extracted,
-        "unresolved": unmatched,
-        "supplemental_assets": supplemental,
-    }
-    (output / "texture-map.json").write_text(
-        json.dumps(extracted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    (output / "texture-manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    lines = [
-        "# HTC M10 texture extraction",
-        "",
-        f"- Requested names: {len(refs)}",
-        f"- Resolved: {len(extracted)}",
-        f"- Unresolved: {len(unmatched)}",
-        f"- Supplemental common digits/weather icons: {len(supplemental)}",
-        "",
-        "| M10 resource name | Extracted APK resource | Mapping note |",
-        "|---|---|---|",
-    ]
-    for requested, info in extracted.items():
-        lines.append(f"| {requested} | {info['source_apk_entry']} | {info['mapping_note']} |")
-    for requested in unmatched:
-        lines.append(f"| {requested} | — | not found; no alias guessed |")
-    (output / "texture-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return manifest
+        manifest = {
+            "source_apks": [path.name for path in apk_paths],
+            "source_apk": apk_paths[0].name,
+            "scene_files": [str(path) for path in scene_paths],
+            "requested_texture_names": refs,
+            "resolved": extracted,
+            "unresolved": unmatched,
+            "supplemental_assets": supplemental,
+        }
+        (output / "texture-map.json").write_text(
+            json.dumps(extracted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        (output / "texture-manifest.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        lines = [
+            "# HTC M10 texture extraction",
+            "",
+            f"- Source APKs: {', '.join(path.name for path in apk_paths)}",
+            f"- Requested names: {len(refs)}",
+            f"- Resolved (including supplemental): {len(extracted)}",
+            f"- Unresolved: {len(unmatched)}",
+            f"- Supplemental common digits/weather icons: {len(supplemental)}",
+            "",
+            "| M10 resource name | Extracted APK resource | Mapping note |",
+            "|---|---|---|",
+        ]
+        for requested, info in extracted.items():
+            lines.append(f"| {requested} | {info['source_apk_entry']} | {info['mapping_note']} |")
+        for requested in unmatched:
+            lines.append(f"| {requested} | — | not found; no alias guessed |")
+        (output / "texture-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return manifest
+    finally:
+        for _path, archive in archives:
+            archive.close()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apk", required=True, type=Path)
+    parser.add_argument("--apk", required=True, type=Path, nargs="+")
     parser.add_argument("--scenes", required=True, type=Path, nargs="+")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
