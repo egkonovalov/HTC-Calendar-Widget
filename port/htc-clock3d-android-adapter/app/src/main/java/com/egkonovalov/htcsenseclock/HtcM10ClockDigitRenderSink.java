@@ -125,7 +125,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     public synchronized HtcM10SceneHitTester.Bounds weatherHitboxBounds() {
         if(weatherHitbox==null||weatherMask==null||fittedSceneStyle==null)return null;
         Map<String,HtcM10ControlFrame> hitboxFrames=frames;
-        if(!frames.containsKey(weatherHitbox.offset)) {
+        if(!frames.containsKey(weatherHitbox.offset)&&!frames.containsKey(weatherHitbox.name)) {
             Map<String,FusionFxTimeMapFunction> easing=new LinkedHashMap<>();
             for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:weatherHitbox.properties.entrySet())
                 if(entry.getValue().isAnimated())easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
