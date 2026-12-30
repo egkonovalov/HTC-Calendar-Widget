@@ -136,6 +136,17 @@ public final class HtcM10CanvasRenderer {
             throw new IllegalArgumentException("invalid target viewport");
 
         Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
+        Map<String,HtcM10ControlFrame> projectionFrames=new java.util.LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control source:scene.controls) {
+            Map<String,FusionFxTimeMapFunction> baseEasing=new java.util.LinkedHashMap<>();
+            for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:source.properties.entrySet())
+                if(entry.getValue().isAnimated()) baseEasing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+            try {
+                projectionFrames.put(source.offset,HtcM10ControlFrame.evaluate(source,0f,baseEasing));
+            } catch(IllegalArgumentException malformedTrack) {
+                // A malformed optional track must not change the scene's fixed projection bounds.
+            }
+        }
         Map<String,Boolean> expandedVisibility=new java.util.LinkedHashMap<>();
         if(visibilityOverrides!=null) expandedVisibility.putAll(visibilityOverrides);
         float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
@@ -157,7 +168,9 @@ public final class HtcM10CanvasRenderer {
                         &&visibilityOverrides.containsKey(digitTimeline))
                     expandedVisibility.put(control.offset,visibilityOverrides.get(digitTimeline));
                 if (!frames.containsKey(control.name)) frames.put(control.name,frame);
-                HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+                HtcM10ControlFrame projectionFrame=projectionFrames.get(control.offset);
+                HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,
+                        projectionFrame==null?frame:projectionFrame);
                 if (transform.hasPosition && transform.visible) {
                     minX=Math.min(minX,transform.x); maxX=Math.max(maxX,transform.x);
                     minY=Math.min(minY,transform.y); maxY=Math.max(maxY,transform.y);
@@ -177,7 +190,8 @@ public final class HtcM10CanvasRenderer {
                         &&visibilityOverrides.containsKey(digitTimeline))
                     expandedVisibility.put(control.offset,visibilityOverrides.get(digitTimeline));
                 try {
-                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(scene,control,frames);
+                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(
+                            scene,control,projectionFrames);
                     if (bounds != null) {
                         minX=Math.min(minX,bounds.left); maxX=Math.max(maxX,bounds.right);
                         minY=Math.min(minY,bounds.top); maxY=Math.max(maxY,bounds.bottom);
