@@ -43,6 +43,33 @@ The obfuscated New Desire classes expose this flow:
 
 The original code has special render paths for `clock_spincycle`, `clock_ring`, and dual/world clocks; those should be ported as separate strategies rather than forcing every layer kind into the simple analog-hand rule.
 
+
+## Canvas renderer rules recovered from the drawing callback
+
+The original `kn2` Canvas callback provides the actual per-layer behavior:
+
+- Global scale is `canvasWidth / 426 × scene.tilt` for the default scene size. The drawing origin is the canvas center.
+- Each layer translates to `center + (px, py) × scale`, then applies `s × scale`.
+- Normal bitmap layers are drawn centered on their image, with `x/y` offsets. `fixed` layers use `x/y` as direct bitmap offsets and apply the configured `rot`.
+- Hour hand angle: `(hour % 12) × 30° + minute × 0.5°`.
+- Minute hand angle: `minute × 6° + second × 0.1°`.
+- Second hand angle: `second × 6°`.
+- `ringm` rotates by `-6° × minute`; `rings` rotates by `-6° × second`.
+- A non-zero `rate` on a non-hand layer rotates it by `rate × secondsWithinCurrentHour`, modulo 360°.
+- `day` overlays use a daylight alpha ramp; `night` layers remain underneath. The day factor is `min(clamp(hour−5.5), clamp(18.5−hour))`.
+- Dual-clock scenes select a separate time zone for each `zone` value.
+
+The original renderer also has a separate text-overlay table outside the JSON. For `clock_08`, the recovered entry is an AM/PM label at (91.5, 52.4), centered, 20 scene pixels, omitted in 24-hour mode. The Android renderer now implements that default overlay as well as the ordered bitmap layers.
+
+## Current Android implementation
+
+- `AClockRenderer.java` parses `aclock/clock_08.json`, loads and caches its PNGs, and draws the default face using the recovered transform and hand rules.
+- The AppWidget uses an `ImageView` bitmap for the analog face and keeps the date display separate.
+- The build workflow downloads the verified New Desire APK, checks its SHA-256, and stages the original `assets/aclock/` directory into the APK. The build artifact was inspected: it contains all 14 scene JSON files and the referenced PNG assets.
+- The host adapter compiled successfully in CI run #52768252118. This verifies packaging and compilation only; no visual/device runtime test has been claimed.
+
+Not yet complete: all text-overlay entries for the other clock styles, secondary time-zone selection for `clock_dual`, special `clock_ring` / `clock_spincycle` refinements, weather layout and provider integration, and on-device visual verification.
+
 ## Weather relationship
 
 The New Desire APK has a separate weather pipeline and a `weather4` widget/provider key. The recovered weather source requests Open-Meteo current, hourly, and daily data. This is the original New Desire weather path; it is not Sense4 Weather. The current project sequence remains: reproduce the New Desire clock and its own weather behavior first, then separately evaluate Sense4 Weather integration.
