@@ -208,6 +208,7 @@ def inspect(item: dict) -> list[str]:
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
+        timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
         camera_slot_accesses = []
         if item["name"] == "libmode10.so":
@@ -233,7 +234,7 @@ def inspect(item: dict) -> list[str]:
                 relevant_method = any(token in demangled for token in (
                     "PushCamera", "PopCamera", "CameraDepth", "SetCamera",
                     "DepthTest", "DepthSort", "FlushDepth", "GetRenderCamera",
-                    "PolicyRender", "InternalRender", "GetParent", "RegisterProperties",
+                    "PolicyRender", "InternalRender", "UpdateTree", "BuildUpdateTree", "GetParent", "RegisterProperties", "CreateInstance",
                     "SetupDistance", "SetupMillimeter", "Camera::Camera"
                 ))
                 if relevant_class and relevant_method:
@@ -273,11 +274,16 @@ def inspect(item: dict) -> list[str]:
             )
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
+            timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
             for index, line in enumerate(lines):
                 if any(needle in line for needle in needles):
                     start = max(0, index - 4)
                     end = min(len(lines), index + 5)
                     camera_callsite_disassembly.append("\\n".join(lines[start:end]))
+                if any(needle in line for needle in timeline_needles):
+                    start = max(0, index - 5)
+                    end = min(len(lines), index + 6)
+                    timeline_camera_callsite_disassembly.append("\\n".join(lines[start:end]))
 
             # Timeline::GetRenderCamera resolves camera references stored on a
             # Timeline and its ancestors. Trace every instruction touching the
@@ -423,6 +429,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Timeline camera methods (all symbol visibility classes)",
         "\\n\\n".join(timeline_camera_symbols),
+        "",
+        "### Call sites for Timeline camera lookup and update-tree construction",
+        "\\n\\n".join(timeline_camera_callsite_disassembly),
         "",
         "### Native memory accesses to Timeline camera reference slots (+0x338/+0x33c)",
         "\\n\\n".join(camera_slot_accesses),
