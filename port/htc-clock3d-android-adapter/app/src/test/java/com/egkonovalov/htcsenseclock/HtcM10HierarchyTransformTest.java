@@ -56,6 +56,10 @@ public class HtcM10HierarchyTransformTest {
         HtcM10HierarchyTransform.Point point=world.map(1,0,0);
         assertEquals(-1f,point.x,1e-5f);
         assertEquals(0f,point.y,1e-5f);
+        HtcM10HierarchyTransform.Point local=world.unmap(point.x,point.y,point.z);
+        assertEquals(1f,local.x,1e-5f);
+        assertEquals(0f,local.y,1e-5f);
+        assertEquals(0f,local.z,1e-5f);
         assertTrue(world.rotationResolved);
     }
     @Test public void resolvesStaticXyzwQuaternionFromLegacyM10V2Scene() throws Exception {
