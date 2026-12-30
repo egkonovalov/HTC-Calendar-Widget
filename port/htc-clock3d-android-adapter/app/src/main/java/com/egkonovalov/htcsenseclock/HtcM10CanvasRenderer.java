@@ -520,6 +520,7 @@ public final class HtcM10CanvasRenderer {
         return value>=0&&value<=2?value:0;
     }
 
+    /** Coarse anchor approximation; native positioning also uses Ellipsis and label-height layout. */
     static float verticalBaselineOffset(Paint.FontMetrics metrics,int alignment) {
         if(alignment==1) return -(metrics.ascent+metrics.descent)*0.5f;
         if(alignment==2) return -metrics.descent;
