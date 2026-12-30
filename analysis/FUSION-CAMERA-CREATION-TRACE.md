@@ -374,3 +374,25 @@ then calculates and caches its inverse as the view matrix. The exact property
 vector is therefore known, but the final Android integration must still use
 the same matrix convention and camera-space handedness as the native
 TransformNode path; do not replace this with an unverified translation sign.
+
+## Current Android renderer status (2026-12-30)
+
+The remaining-camera warnings in the earlier intermediate sections above are
+superseded by the completed native matrix recovery and Android integration:
+
+- `HtcM10CameraMatrices.viewMatrix()` now applies the inverse camera
+  translation recovered from `CameraGL2::InternalUpdate()`.
+- `projectionMatrix()` uses the native signed vertical FOV, negative
+  viewport height, near/far planes and OpenGL perspective layout.
+- `HtcM10TextureRenderer` now projects each M10 quad through that camera
+  instead of drawing the scene only in XY.
+- The renderer computes the native camera-space depth from the transformed
+  negative `PivotPosition` reference point.
+- `HtcM10DepthSort` applies Timeline-scoped back-to-front queues, including
+  `DepthSortLevel`, and the clock scene's `Pre-comp 1` queue is enabled.
+
+The Android adapter and JVM tests passed on commit
+`ea29c5fe01e573114a5f86943df9e353647a0928`. This is a successful
+source/build/test milestone, not a rendering test on the RugOne Xever 7.
+Native GL batching, masks/material state, clipping and the full effect path
+remain outside the current Canvas renderer.
