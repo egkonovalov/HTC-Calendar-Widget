@@ -14,6 +14,7 @@ on:
       - 'tools/decode_m10_v14_properties.py'
       - 'tests/test_m10_v14_properties.py'
       - 'tools/build_m10_timeline_graph.py'
+      - 'analysis/HTC-M10-TIMELINE-SEMANTICS.md'
 
 permissions:
   contents: read
