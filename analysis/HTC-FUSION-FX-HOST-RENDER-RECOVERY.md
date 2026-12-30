@@ -72,7 +72,7 @@ The offsets are confirmed by the property-registration calls in `Camera::Registe
 
 ### Render-camera lookup
 
-`Timeline::GetRenderCamera()` at `0x758a8` first checks the timeline's direct camera reference at offset `+0x338`. If absent, it walks `Node::GetParent()` and checks each ancestor's camera reference at the same offset. If no ancestor provides one, it falls back to the secondary camera reference at `+0x33c`. This confirms that the clock timeline can inherit a camera from an ancestor host node even when its own M10 scene contains no Camera control.
+`Timeline::GetRenderCamera()` at `0x758a8` first checks the timeline's direct camera reference at offset `+0x338`. If absent, it walks `Node::GetParent()`, checks each ancestor for the special `Viewport` property, and only then accepts that ancestor's `+0x338` camera reference. If no eligible ancestor provides one, it falls back to the current timeline's `+0x33c` reference. This confirms that the clock timeline can inherit a camera from a viewport-bearing ancestor host node even when its own M10 scene contains no Camera control.
 
 ### What this narrows down
 
@@ -182,3 +182,23 @@ attaches the root `Camera` child, nor the actual projection values used by
 the 530×344 clock viewport. The adapter therefore remains orthographic;
 the camera ownership algorithm is recovered, but the host camera instance
 and its configuration are not yet reproduced.
+
+## Ported camera ownership algorithm
+
+The recovered selection logic is implemented in
+`HtcM10CameraBinding.java`, with unit coverage in
+`HtcM10CameraBindingTest.java`.
+
+- `findChildCamera()` mirrors `Timeline::BuildUpdateTree()`: it inspects
+  children in order and returns the first non-null special `Camera`
+  reference.
+- `resolveRenderCamera()` mirrors `Timeline::GetRenderCamera()`: local
+  `+0x338` first; then parent traversal gated by the `Viewport` property;
+  finally the current Timeline's `+0x33c` fallback.
+- The resolver rejects cyclic parent chains instead of looping forever.
+- Camera is an opaque handle at this stage. No projection defaults or
+  guessed FOV values are introduced.
+
+This is a faithful port of the recovered reference-selection algorithm, not
+yet a complete camera renderer. The native host's actual camera instance,
+surface-to-viewport mapping, and projection values remain open.
