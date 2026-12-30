@@ -94,6 +94,16 @@ public final class HtcM10TextureRenderer {
             Map<String,HtcM10ControlFrame> frameByControl,
             Map<String,Boolean> visibilityOverrides)
             throws IOException,JSONException {
+        draw(canvas,textures,scene,style,frameByControl,visibilityOverrides,
+                Integer.MIN_VALUE,Integer.MAX_VALUE);
+    }
+
+    /** Draw only parent-scene layers in the half-open [minLayer,maxLayer) range. */
+    public static void draw(Canvas canvas,HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene scene,HtcM10CanvasRenderer.Style style,
+            Map<String,HtcM10ControlFrame> frameByControl,
+            Map<String,Boolean> visibilityOverrides,int minLayer,int maxLayer)
+            throws IOException,JSONException {
         if (canvas == null || textures == null || scene == null || style == null)
             throw new IllegalArgumentException("canvas, texture loader, scene and style are required");
         List<Sprite> sprites = new ArrayList<>();
@@ -104,6 +114,7 @@ public final class HtcM10TextureRenderer {
             HtcM10HierarchyTransform.World transform=
                     HtcM10HierarchyTransform.resolve(scene,control,frameByControl);
             if (!transform.visible || transform.opacity <= 0f
+                    || transform.layer<minLayer || transform.layer>=maxLayer
                     || hasHiddenAncestor(scene, control, visibilityOverrides)) continue;
             float[][] vertices=vertices(control);
             if (vertices == null) continue;
