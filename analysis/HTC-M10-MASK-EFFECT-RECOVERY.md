@@ -30,11 +30,14 @@ pointer into the native vertex storage using that active index. The native
 transform-local space, invokes mask selection, and recurses through parent
 TransformNodes.
 
-This establishes the mask's role in the interaction/hit-selection path. It is
-not evidence of a stencil-texture visual mask. `GraphicsDevice::Render(Node*)`
-checks `TransformNode::HasMask()` when deciding whether a queued depth-sort
-batch must be flushed; that branch is a render-order constraint, not proof
-that the mask polygon is rasterized as a visible overlay.
+This establishes a confirmed hit-selection path. The Sprite class also
+exports `ClipToMask(Mask const*)` and `ClipToMasks()`, so masks can participate
+in sprite-geometry clipping as well. The exact relationship between the
+TransformNode mask list, per-sprite clipping calls, and the active keyframe
+vertex set still needs to be traced before the Android renderer can reproduce
+that clipping correctly. `GraphicsDevice::Render(Node*)` separately checks
+`TransformNode::HasMask()` when deciding whether a queued depth-sort batch
+must be flushed; that is an additional render-order constraint.
 
 ## Original target-scene inventory
 
@@ -53,7 +56,9 @@ The half-size clock scene's mask child is at source offset `0x2098`, parent
 payloads are currently preserved byte-for-byte by the JSON exporter; their
 internal vector-list header and keyframe-to-vertex layout have not yet been
 proven. They must not be reinterpreted as a polygon by guessing from float
-patterns.
+patterns. Because `Sprite::ClipToMask` is present in the native class, this
+unknown layout is a real rendering gap for the half-size scene, not merely a
+touch-hitbox detail.
 
 ## Effect classes
 
@@ -87,11 +92,12 @@ scenes. They remain unsupported general Fusion capabilities.
 1. Recover the exact serialized list format for `MaskVertices`,
    `MaskNormals`, and `MaskPlanes`, including their header/count fields.
 2. Map the native active-keyframe index to the correct vertex-set range.
-3. Port the local-space polygon/plane hit test and connect it to the widget's
+3. Trace `Sprite::ClipToMask` / `ClipToMasks` and identify which mask geometry
+   each sprite consumes.
+4. Port the local-space polygon/plane hit test and connect it to the widget's
    touch target behavior if the original interaction requires it.
-4. Keep visual mask/stencil support out of scope unless a target scene or
-   native GL backend trace proves that it is actually used for visible
-   rendering.
+5. Implement sprite clipping using the recovered mask vertices and active
+   keyframe, then test the half-size scene against its original composition.
 
 The renderer's homogeneous six-plane frustum clipping is a separate camera
 primitive and does not substitute for native mask hit testing.
