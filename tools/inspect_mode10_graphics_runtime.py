@@ -28,9 +28,9 @@ STRING_FILTER = re.compile(
     re.I,
 )
 FOCUS_SYMBOLS = re.compile(
-    r"CameraGL2|GraphicsDeviceGL2.*(GetViewMatrix|GetProjectionMatrix|"
-    r"GetActiveCamera|PushCamera|SetViewport|GetViewportMatrix|GetModelViewMatrix)|"
-    r"TimelineGL2.*(InternalRender|Render|PreRenderChildren|PostRenderChildren)",
+    r"CameraGL2|GraphicsDeviceGL2.*(Initialize|Get2DCamera|GetViewMatrix|GetProjectionMatrix|"
+    r"GetActiveCamera|PushCamera|PopCamera|SetViewport|GetViewportMatrix|GetModelViewMatrix)|"
+    r"TimelineGL2.*(InternalRender|RenderToFramebuffer|Render|PreRenderChildren|PostRenderChildren)",
     re.I,
 )
 
