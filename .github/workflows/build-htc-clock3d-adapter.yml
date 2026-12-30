@@ -51,6 +51,9 @@ jobs:
           def embedded(name):
               member=next(x for x in archive.namelist() if pathlib.PurePosixPath(x).name==name)
               return zipfile.ZipFile(io.BytesIO(archive.read(member)))
+          clock_member=next(x for x in archive.namelist()
+                             if pathlib.PurePosixPath(x).name=='com.htc.clock3dwidget-v315059916.apk')
+          pathlib.Path('/tmp/HtcClock3DWidget.apk').write_bytes(archive.read(clock_member))
           clock=embedded('com.htc.clock3dwidget-v315059916.apk')
           weather=embedded('com.htc.widget3d.weather-v417057806.apk')
           for apk,names in ((clock,('clock_weather_half.m10','clock_weather_small.m10')),
@@ -77,7 +80,7 @@ jobs:
             --output-dir app/src/main/assets/htc_m10
           test "$(find app/src/main/assets/htc_m10 -name '*.json' | wc -l)" -eq 4
           python3 ../../tools/extract_htc_m10_textures.py \
-            --apk /tmp/com.htc.resources.apk \
+            --apk /tmp/HtcClock3DWidget.apk /tmp/com.htc.resources.apk \
             --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 \
             --output app/src/main/assets/htc_textures
       - name: Test recovered HTC playback scripts
