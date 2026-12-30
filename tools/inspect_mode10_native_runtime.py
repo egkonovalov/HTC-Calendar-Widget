@@ -171,9 +171,9 @@ def extract_texture_format_tables(data: bytes, sections):
 def extract_registered_names(disassembly: str, data: bytes, sections):
     names = []
     lines = disassembly.splitlines()
-    ldr_pattern = re.compile(r"^\\s*([0-9a-f]+):.*ldr\\s+r0,\\s*\\[pc,\\s*#\\d+\\]\\s*@\\s*\\(([0-9a-f]+)", re.I)
-    length_pattern = re.compile(r"^\\s*[0-9a-f]+:.*movs\\s+r1,\\s*#(\\d+)", re.I)
-    add_pattern = re.compile(r"^\\s*([0-9a-f]+):.*add\\s+r0,\\s*pc", re.I)
+    ldr_pattern = re.compile(r"^\s*([0-9a-f]+):.*ldr\s+r0,\s*\[pc,\s*#\d+\]\s*@\s*\(([0-9a-f]+)", re.I)
+    length_pattern = re.compile(r"^\s*[0-9a-f]+:.*movs\s+r1,\s*#(\d+)", re.I)
+    add_pattern = re.compile(r"^\s*([0-9a-f]+):.*add\s+r0,\s*pc", re.I)
     for index, line in enumerate(lines):
         match = ldr_pattern.match(line)
         if not match:
@@ -200,7 +200,7 @@ def extract_registered_names(disassembly: str, data: bytes, sections):
         add_address = int(add_candidates[0][1].group(1), 16)
         string_address = (literal + add_address + 4) & 0xffffffff
         raw = read_vaddr(data, sections, string_address, length)
-        value = raw.decode("ascii", "replace").rstrip("\\0")
+        value = raw.decode("ascii", "replace").rstrip("\0")
         if value and all(32 <= ord(ch) <= 126 for ch in value):
             names.append(value)
     return names
