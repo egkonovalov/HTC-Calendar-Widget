@@ -28,6 +28,34 @@ class M10TransformDecodeTests(unittest.TestCase):
         self.assertEqual(decoded_vertices[0], [0.0, 1.0, 2.0, 3.0, 4.0])
         self.assertEqual(decoded_vertices[3], [15.0, 16.0, 17.0, 18.0, 19.0])
 
+    def test_mask_vector_lists_decode_and_preserve_raw_payload(self):
+        vectors = [(1.0, 2.0, 3.0), (-4.0, 5.5, 6.25)]
+        payload = struct.pack("<6f", *(value for vector in vectors for value in vector))
+        record_word = (len(payload) << 4) | 2
+        raw = bytes.fromhex("22474a0e") + struct.pack("<II", record_word, 0x7c989e34) + payload
+        decoded = decode_value("MaskVertices", raw)
+        self.assertEqual(decoded["record_tag"], "0x7c989e34")
+        self.assertEqual(decoded["vector_count"], 2)
+        self.assertEqual(decoded["decoded_vectors"], [list(v) for v in vectors])
+        self.assertEqual(decoded["raw_hex"], raw.hex())
+
+        # The same packed value codec is used for normals and planes.
+        self.assertEqual(decode_value("MaskNormals", raw)["vector_count"], 2)
+        self.assertEqual(decode_value("MaskPlanes", raw)["vector_count"], 2)
+
+        # Wrong wrapper/tag, truncated payload, or non-finite components stay raw.
+        bad_tag = bytes.fromhex("22474a0e") + struct.pack("<II", record_word, 0x12345678) + payload
+        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
+                          .decode_mask_vector_list("MaskVertices", bad_tag))
+        truncated = raw[:-1]
+        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
+                          .decode_mask_vector_list("MaskVertices", truncated))
+        nan_payload = struct.pack("<3f", float("nan"), 0.0, 0.0)
+        nan_raw = bytes.fromhex("22474a0e") + struct.pack("<II", (len(nan_payload) << 4) | 2,
+                                                           0x7c989e34) + nan_payload
+        self.assertIsNone(__import__("tools.decode_m10_transform_properties", fromlist=["decode_mask_vector_list"])
+                          .decode_mask_vector_list("MaskVertices", nan_raw))
+
     def test_dense_and_sparse_m10_v2_animation_tracks(self):
         def header(count,sparse=False):
             data=bytearray(44)
