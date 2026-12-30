@@ -400,7 +400,11 @@ public final class HtcM10CanvasRenderer {
                 if(!world.visible||world.opacity<=0f
                         ||world.layer<minLayer||world.layer>=maxLayer) continue;
                 labels.add(new PerspectiveLabel(text,world,i,fontId(control),
-                        verticalAlignmentFromControl(control)));
+                        verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
+                        propertyFloat(control,"FadingEdgeStrength",0f),
+                        propertyInt(control,"LabelHeightMode",0),
+                        propertyFloat(control,"ShadowDistance",0f)!=0f,
+                        fontSizeFromFontId(fontId(control),style.fontSize)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
             }
@@ -420,7 +424,10 @@ public final class HtcM10CanvasRenderer {
             Paint.FontMetrics metrics=paint.getFontMetrics();
             float textWidth=paint.measureText(label.text);
             if(!Float.isFinite(textWidth)||textWidth<=0f) continue;
-            float baseline=verticalBaselineOffset(metrics,label.verticalAlignment);
+            float layoutHeight=metrics.descent-metrics.ascent;
+            float baseline=nativeVerticalPositionAdjustment(metrics,label.verticalAlignment,
+                    label.ellipsisMode,label.fontSize,label.fadingEdgeStrength,
+                    label.labelHeightMode,label.fontCorrection,layoutHeight);
             float top=metrics.ascent+baseline,bottom=metrics.descent+baseline;
             float[] local={0f,top,textWidth,top,textWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
@@ -513,18 +520,46 @@ public final class HtcM10CanvasRenderer {
     }
 
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
-        HtcM10SceneAssetLoader.Property property=control.property("VertAlignment");
-        if(property==null) return 0;
-        int value=property.value instanceof Number
-                ?((Number)property.value).intValue():property.wrapperInt();
-        return value>=0&&value<=2?value:0;
+        return propertyInt(control,"VertAlignment",0);
     }
 
-    /** Coarse anchor approximation; native positioning also uses Ellipsis and label-height layout. */
-    static float verticalBaselineOffset(Paint.FontMetrics metrics,int alignment) {
-        if(alignment==1) return -(metrics.ascent+metrics.descent)*0.5f;
-        if(alignment==2) return -metrics.descent;
-        return -metrics.ascent;
+    static int ellipsisModeFromControl(HtcM10SceneAssetLoader.Control control) {
+        return Math.round(propertyFloat(control,"Ellipsis",0f));
+    }
+
+    static int propertyInt(HtcM10SceneAssetLoader.Control control,String name,int fallback) {
+        HtcM10SceneAssetLoader.Property property=control.property(name);
+        if(property==null) return fallback;
+        if(property.value instanceof Number) return ((Number)property.value).intValue();
+        float value=property.wrapperFloat();
+        if(Float.isFinite(value)&&value==Math.rint(value)) return (int)value;
+        return property.wrapperInt();
+    }
+
+    static float propertyFloat(HtcM10SceneAssetLoader.Control control,String name,float fallback) {
+        HtcM10SceneAssetLoader.Property property=control.property(name);
+        if(property==null) return fallback;
+        if(property.value instanceof Number) return ((Number)property.value).floatValue();
+        float value=property.wrapperFloat();
+        return Float.isFinite(value)?value:fallback;
+    }
+
+    /** Mirrors Text::GetPositionAdjustment; font metrics/layout height are Android approximations. */
+    static float nativeVerticalPositionAdjustment(Paint.FontMetrics metrics,int verticalAlignment,
+            int ellipsisMode,float fontSize,float fadingEdgeStrength,int labelHeightMode,
+            boolean fontCorrection,float layoutHeight) {
+        float fontMetric=-metrics.ascent;
+        float firstLineAdjustment;
+        if(labelHeightMode==2) firstLineAdjustment=-fontMetric*fadingEdgeStrength;
+        else if(labelHeightMode==1)
+            firstLineAdjustment=-(fadingEdgeStrength==0f?fontMetric:fadingEdgeStrength);
+        else firstLineAdjustment=-fadingEdgeStrength;
+        float adjustedLayoutHeight=-layoutHeight;
+        if(verticalAlignment==1&&fontSize>0f&&fontCorrection)
+            adjustedLayoutHeight+=fontSize+firstLineAdjustment;
+        float factor=ellipsisMode==1?0.5f:ellipsisMode==2?1f:0f;
+        return (float)Math.ceil(adjustedLayoutHeight*factor
+                +firstLineAdjustment*(1f-factor));
     }
 
     private static String fontId(HtcM10SceneAssetLoader.Control control) {
@@ -538,11 +573,17 @@ public final class HtcM10CanvasRenderer {
         final HtcM10HierarchyTransform.World world;
         final int sourceOrder;
         final String fontId;
-        final int verticalAlignment;
-        PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,
-                int sourceOrder,String fontId,int verticalAlignment) {
+        final int verticalAlignment,ellipsisMode,labelHeightMode;
+        final float fontSize,fadingEdgeStrength;
+        final boolean fontCorrection;
+        PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder,
+                String fontId,int verticalAlignment,int ellipsisMode,float fadingEdgeStrength,
+                int labelHeightMode,boolean fontCorrection,float fontSize) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
             this.fontId=fontId; this.verticalAlignment=verticalAlignment;
+            this.ellipsisMode=ellipsisMode; this.fadingEdgeStrength=fadingEdgeStrength;
+            this.labelHeightMode=labelHeightMode; this.fontCorrection=fontCorrection;
+            this.fontSize=fontSize;
         }
     }
 
