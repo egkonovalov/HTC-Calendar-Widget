@@ -22,7 +22,7 @@ public class HtcDigitSlotStateTest {
     }
 
     @Test public void preservesLeadingZeroForTwentyFourHourLayout() {
-        HtcDigitSlotState state = step(9, 10, 24).slotState();
+        HtcDigitSlotState state = step(8, 9, 24).slotState();
         assertTrue(state.slot(0).digits.showDoubleDigits);
         assertEquals(0, state.slot(0).digits.tensFrame);
         assertEquals(9, state.slot(1).digits.onesFrame);
