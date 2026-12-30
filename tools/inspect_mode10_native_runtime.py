@@ -305,6 +305,8 @@ def inspect(item: dict) -> list[str]:
             full_disassembly = run(
                 ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb"], str(lib)
             )
+            # Render(Node*) may be local/hidden; inspect its verified call target directly.
+            render_node_disassembly = disassemble(lib, 0x5073c, 0x300)
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
@@ -557,6 +559,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Camera, timeline and depth render-path symbol discovery",
         "\n\n".join(native_trace_disassembly),
+        "",
+        "### GraphicsDevice::Render(Node*) direct address trace (0x5073c)",
+        render_node_disassembly.strip(),
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
