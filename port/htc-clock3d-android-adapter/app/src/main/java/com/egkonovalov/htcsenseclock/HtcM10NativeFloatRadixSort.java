@@ -12,6 +12,11 @@ package com.egkonovalov.htcsenseclock;
 public final class HtcM10NativeFloatRadixSort {
     private HtcM10NativeFloatRadixSort() {}
 
+    /** Native GraphicsDevice::Render(Node*) depth key: bitwise NOT of camera-space Z bits. */
+    public static int cameraSpaceDepthKey(float cameraSpaceZ) {
+        return ~Float.floatToRawIntBits(cameraSpaceZ);
+    }
+
     /** Returns payload values in native unsigned-bit-key order. */
     public static int[] order(float[] keys, int[] payload) {
         if (keys == null || payload == null || keys.length != payload.length) {
