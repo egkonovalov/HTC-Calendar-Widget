@@ -68,6 +68,23 @@ class RuntimeSceneExportTests(unittest.TestCase):
                          [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
         self.assertEqual(props["MaskVertices"]["wrapper_word"], 0x42000000)
 
+    def test_preserves_repeated_per_keyframe_mask_vertex_instances(self):
+        scene = {"file": "clock_weather_half.m10", "controls": [{
+            "offset": "0x2098", "control_name": "mask.clock",
+            "scene_properties": {},
+            "mask_property_instances": {"MaskVertices": [
+                {"payload_hex": "first", "wrapper_tag": "0x42000000",
+                 "decoded_vectors": [[1.0, 2.0, 3.0]]},
+                {"payload_hex": "second", "wrapper_tag": "0x00000000",
+                 "decoded_vectors": [[4.0, 5.0, 6.0]]},
+            ]},
+        }]}
+        instances = export_scene(scene)["controls"][0]["mask_property_instances"]["MaskVertices"]
+        self.assertEqual(len(instances), 2)
+        self.assertEqual(instances[0]["wrapper_word"], 0x42000000)
+        self.assertEqual(instances[1]["raw_hex"], "second")
+        self.assertEqual(instances[1]["decoded_vectors"], [[4.0, 5.0, 6.0]])
+
     def test_exports_parent_child_control_links(self):
         scene = {"file": "scene.m10", "controls": [
             {"offset": "0x10", "control_name": "root", "scene_properties": {}},
