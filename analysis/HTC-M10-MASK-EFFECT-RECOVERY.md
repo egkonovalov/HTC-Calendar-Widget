@@ -202,4 +202,7 @@ the native floor-keyframe rule and applies the three projected edge-plane
 tests to each triangle in local XY space. `HtcM10SceneHitTester` now also
 unprojects a device pixel through the recovered camera ray, intersects the
 transformed parent-local mask plane, inverse-maps the intersection, and tests
-the selected triangle mesh.
+the selected triangle mesh. JVM tests cover serialized Type 0 → runtime
+Type 2, keyframe-floor selection, triangle interiors and edges, camera-ray
+plane intersection, inverse parent transforms, and a translated,
+non-uniformly-scaled mask parent.
