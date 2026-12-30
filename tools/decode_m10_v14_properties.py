@@ -137,6 +137,41 @@ def decode_vector_track(raw: bytes):
                      "value_xy": list(terminal_xy)},
     }
 
+def decode_scalar_track(raw: bytes):
+    """Decode observed animated Opacity payloads: 48-byte header, 12-byte
+    samples (frame, mode_code, float32 value), then an 8-byte terminal pair.
+    The terminal pair is retained as metadata; it is not treated as a value.
+    """
+    signature = [
+        (0, "e9a3153e"), (4, "42000000"), (8, "e7308d7c"),
+        (12, "e7299450"), (16, "42000000"), (20, "1e23a82d"),
+        (24, "00000000"), (28, "42000000"), (32, "c0618c7c"),
+        (44, "3a671963"),
+    ]
+    if len(raw) < 56:
+        return None
+    if any(raw[offset:offset + 4] != bytes.fromhex(value) for offset, value in signature):
+        return None
+    body_size = len(raw) - 48
+    if body_size < 8 or (body_size - 8) % 12:
+        return None
+    sample_count = (body_size - 8) // 12
+    samples = []
+    for index in range(sample_count):
+        offset = 48 + index * 12
+        frame, mode = struct.unpack_from("<II", raw, offset)
+        value = struct.unpack_from("<f", raw, offset + 8)[0]
+        if not math.isfinite(value):
+            return None
+        samples.append({"frame": frame, "mode_code": mode, "value": value})
+    terminal_offset = 48 + sample_count * 12
+    terminal = struct.unpack_from("<II", raw, terminal_offset)
+    return {
+        "header_hex": raw[:48].hex(),
+        "samples": samples,
+        "terminal": {"frame": terminal[0], "mode_code": terminal[1]},
+    }
+
 def decode_markers(raw: bytes):
     if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
@@ -186,6 +221,10 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_markers(raw)
                 if decoded is not None:
                     entry["decoded"] = decoded
+            if name == "Opacity":
+                track = decode_scalar_track(raw)
+                if track is not None:
+                    entry["decoded_track"] = track
             if name in ("Position", "Scale"):
                 decoded = decode_marked_vector(raw, 2)
                 if decoded is not None:
