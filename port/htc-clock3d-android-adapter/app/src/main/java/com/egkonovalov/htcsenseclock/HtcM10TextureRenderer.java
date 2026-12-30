@@ -65,7 +65,7 @@ public final class HtcM10TextureRenderer {
         float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
         for(float[] vertex:points) {
             HtcM10HierarchyTransform.Point p=world.map(vertex[0]-pivot[0],vertex[1]-pivot[1],vertex[2]);
-            float x=world.x+pivot[0]+p.x,y=world.y+pivot[1]+p.y;
+            float x=pivot[0]+p.x,y=pivot[1]+p.y;
             minX=Math.min(minX,x);maxX=Math.max(maxX,x);
             minY=Math.min(minY,y);maxY=Math.max(maxY,y);
         }
@@ -124,8 +124,8 @@ public final class HtcM10TextureRenderer {
                 float[] vertex=sprite.vertices[corner];
                 HtcM10HierarchyTransform.Point point=sprite.transform.map(
                         vertex[0]-sprite.pivot[0],vertex[1]-sprite.pivot[1],vertex[2]);
-                target[corner*2]=sprite.transform.x+sprite.pivot[0]+point.x;
-                target[corner*2+1]=sprite.transform.y+sprite.pivot[1]+point.y;
+                target[corner*2]=sprite.pivot[0]+point.x;
+                target[corner*2+1]=sprite.pivot[1]+point.y;
             }
             Matrix textureToScene=new Matrix();
             if(!textureToScene.setPolyToPoly(source,0,target,0,4)) {
