@@ -94,6 +94,26 @@ def decode_marked_vector(raw: bytes, components: int):
     values = list(struct.unpack_from("<" + "f" * components, raw, 4))
     return values if all(math.isfinite(x) for x in values) else None
 
+def decode_markers(raw: bytes):
+    if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
+        return None
+    count = struct.unpack_from("<I", raw, 4)[0]
+    if count > 256:
+        return None
+    pos, markers = 8, []
+    for _ in range(count):
+        if pos + 12 > len(raw):
+            return None
+        frame, marker_type, char_count = struct.unpack_from("<III", raw, pos)
+        pos += 12
+        byte_count = char_count * 2
+        if char_count > 2048 or pos + byte_count > len(raw):
+            return None
+        name = raw[pos:pos + byte_count].decode("utf-16le", errors="replace")
+        pos += byte_count
+        markers.append({"frame": frame, "type": marker_type, "name": name})
+    return markers if pos == len(raw) else None
+
 def inspect_scene(path: Path) -> dict[str, Any]:
     result = inspect(path)
     data = path.read_bytes()
@@ -119,6 +139,10 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             entry = {"wrapper_tag": "0x%08x" % wrapper["tag"],
                      "value_tag": "0x%08x" % value_node["tag"],
                      "payload_size": len(raw), "payload_hex": raw.hex()}
+            if name == "Markers":
+                decoded = decode_markers(raw)
+                if decoded is not None:
+                    entry["decoded"] = decoded
             if name in ("Position", "Scale", "PivotPosition", "Size"):
                 decoded = decode_marked_vector(raw, 2)
                 if decoded is not None:
