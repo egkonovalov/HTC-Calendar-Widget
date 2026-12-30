@@ -34,6 +34,25 @@ public class HtcM10SceneAssetLoaderMaskTest {
         assertFalse(ordinary.hasRawMaskGeometry());
     }
 
+    @Test public void exposesDecodedMaskVectorsWithoutDroppingRawBytes() throws Exception {
+        LinkedHashMap<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Keyframes",HtcM10SceneAssetLoader.Property.raw("22474a0e"));
+        properties.put("MaskVertices",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e",new org.json.JSONArray("[[1,2,3],[4,5,6]]")));
+        properties.put("MaskNormals",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e",new org.json.JSONArray("[[0,0,1]]")));
+        properties.put("MaskPlanes",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e",new org.json.JSONArray("[[0,1,0]]")));
+        HtcM10SceneAssetLoader.Control mask=control(properties);
+        assertTrue(mask.hasRawMaskGeometry());
+        assertTrue(mask.hasDecodedMaskGeometry());
+        float[][] vertices=mask.property("MaskVertices").decodedVector3List();
+        assertArrayEquals(new float[]{1f,2f,3f},vertices[0],0f);
+        assertArrayEquals(new float[]{4f,5f,6f},vertices[1],0f);
+        vertices[0][0]=99f;
+        assertEquals(1f,mask.property("MaskVertices").decodedVector3List()[0][0],0f);
+    }
+
     @Test public void maskWithMissingRawPayloadIsNotReportedAsGeometryReady() {
         LinkedHashMap<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
         properties.put("Keyframes",HtcM10SceneAssetLoader.Property.raw("22474a0e"));
