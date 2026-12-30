@@ -65,6 +65,20 @@ public final class HtcM10CameraMatrices {
     public float cameraSpaceY(float worldY) { return worldY - position[1]; }
     public float cameraSpaceZ(float worldZ) { return worldZ - position[2]; }
 
+    /** Returns homogeneous OpenGL clip coordinates [x,y,z,w] for a world point. */
+    public float[] clipCoordinates(float worldX, float worldY, float worldZ) {
+        float cameraX = worldX - position[0];
+        float cameraY = worldY - position[1];
+        float cameraZ = worldZ - position[2];
+        float[] projection = projectionMatrix();
+        return new float[] {
+                projection[0] * cameraX,
+                projection[5] * cameraY,
+                projection[10] * cameraZ + projection[14],
+                -cameraZ
+        };
+    }
+
     /** Projects an M10 world point into top-left-origin device pixels. */
     public ProjectedPoint project(float worldX, float worldY, float worldZ) {
         float cameraX = worldX - position[0];
