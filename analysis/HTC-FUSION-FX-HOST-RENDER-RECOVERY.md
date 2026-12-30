@@ -157,3 +157,28 @@ The full widget placement path is now recovered from FxScreen, FxSceneManager an
 - FxWorkspace.setupFloating() uses the same wrapper path selection and nests the widget scene inside it for drag/floating state, confirming the wrapper is not incidental to normal placement.
 
 This is the strongest concrete lead for the camera inheritance: the renderer does not necessarily use a camera authored in the widget's own M10. It can inherit the wrapper/screen camera through the parent node chain, matching Timeline::GetRenderCamera's ancestor walk. The next investigation must decode the actual widget_containers array and the wrapper M10 camera node/properties, then compare its transform/viewport to the clock widget's child scene. No camera constants are to be guessed.
+
+## Camera reference binding recovered in Timeline update-tree construction
+
+The follow-up native trace recovered the concrete writer for the camera
+reference described above:
+
+- `Timeline::BuildUpdateTree()` at `0x75b68` clears the normal camera
+  reference at `Timeline + 0x338`, walks the child-node collection, and
+  queries each child using the fixed native key `Camera`.
+- The key was decoded from the exact PC-relative string table used by the
+  lookup helper; the same table contains `TransformNode`, `Node`,
+  `Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`,
+  and `Viewport`.
+- If the child lookup yields a camera reference, the Timeline retains it in
+  `+0x338`. This is the ordinary camera-binding path.
+- `Timeline::GetRenderCamera()` checks that local reference, walks
+  `Node::GetParent()` and checks ancestors, then falls back to the local
+  `+0x33c` reference.
+
+This proves how a Timeline binds to a camera already present in its child
+tree. It does not yet identify where the Rosie/Fusion host creates or
+attaches the root `Camera` child, nor the actual projection values used by
+the 530×344 clock viewport. The adapter therefore remains orthographic;
+the camera ownership algorithm is recovered, but the host camera instance
+and its configuration are not yet reproduced.
