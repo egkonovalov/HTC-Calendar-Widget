@@ -86,6 +86,16 @@ public class HtcDigitControlBindingTest {
                 executor.visibilityAtOffset("Ltop_0/timeline.second"));
     }
 
+    @Test public void exposesPerLayerVisibilityForCanvasComposition() {
+        HtcDigitControlBinding binding = HtcDigitControlBinding.bind(scene(false), state());
+        java.util.Map<String, Boolean> visibility = binding.visibilityOverrides();
+        assertEquals(24, visibility.size());
+        assertEquals(Boolean.FALSE, visibility.get("Ltop_0/timeline.first"));
+        assertEquals(Boolean.FALSE, visibility.get("Lbottom_0/timeline.second"));
+        assertEquals(Boolean.TRUE, visibility.get("Ltop_0/timeline.center"));
+        assertEquals(Boolean.TRUE, visibility.get("Lbottom_0/timeline.center"));
+    }
+
     @Test public void rejectsSceneWithoutCompleteEightLayerTopology() {
         HtcM10SceneAssetLoader.Scene incomplete = scene(false);
         List<HtcM10SceneAssetLoader.Control> controls =
