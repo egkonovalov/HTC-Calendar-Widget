@@ -121,16 +121,18 @@ from the successful debug APK artifact (run `52840647969`). The outer
 property value uses a `0x0e4a4722` wrapper; the nested list record begins
 immediately after that four-byte wrapper.
 
-| Property | Nested record word | Nested tag | Payload bytes | Decoded payload |
-|---|---:|---:|---:|---|
-| `MaskVertices` | `0x00000fc2` | `0x7c989e34` | 252 | 21 finite float32 XYZ triples |
-| `MaskNormals` | `0x00000182` | `0x7c989e34` | 24 | 2 finite float32 XYZ triples |
-| `MaskPlanes` | `0x00000182` | `0x7c989e34` | 24 | 2 finite float32 XYZ triples |
+| Property | Nested record word | Nested tag | Advertised payload | Bytes present in exported wrapper |
+|---|---:|---:|---:|---:|
+| `MaskVertices` | `0x00000fc2` | `0x7c989e34` | 252 | 248 |
+| `MaskNormals` | `0x00000182` | `0x7c989e34` | 24 | 20 |
+| `MaskPlanes` | `0x00000182` | `0x7c989e34` | 24 | 20 |
 
-The nested record's size field is the payload byte count (record flags are
-2). The vertex payload is therefore exactly 21 × 12 bytes, and the normals
-and planes are each exactly 2 × 12 bytes. This resolves the inner vector-list
-record framing and element width; the values are not arbitrary float runs.
+The initial flat-XYZ interpretation of these records was provisional and is
+superseded by the native type recovery below. The exported wrapper bytes are
+four bytes shorter than each nested record's advertised payload, so none of
+the three real scene records is accepted by the strict flat-vector decoder.
+The native property types must be respected: vertices are a nested list,
+while normals and planes are simple Vector3 lists.
 
 The `Keyframes` value is exactly two float32 values: `30.0` and `31.0`.
 Native `Mask::InternalUpdate` binary-searches the keyframe array and stores
