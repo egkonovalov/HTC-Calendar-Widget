@@ -14,6 +14,13 @@ public class HtcM10DepthSortTest {
         assertEquals(Arrays.asList("far", "middle", "near"), HtcM10DepthSort.order(entries));
     }
 
+    @Test public void nativeComplementedFloatKeyPreservesBackToFrontDepthOrder() {
+        int farKey = HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-900f);
+        int nearKey = HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-100f);
+        assertTrue(Integer.compareUnsigned(farKey, nearKey) < 0);
+        assertEquals(~Float.floatToRawIntBits(-900f), farKey);
+    }
+
     @Test public void nonDepthSortedNodeFlushesQueueAndKeepsTraversalOrder() {
         List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
                 new HtcM10DepthSort.Entry<>("near-a", 0, 0, true, "timeline", 2, -100f),
