@@ -291,3 +291,58 @@ These exact constructor defaults are now represented by
 constructed native Camera, not proof of the effective projection used by
 the Rosie clock. In particular, the 800×480 default must not replace the
 known 530×344 widget scene viewport without finding the host-side override.
+
+## Confirmed normal-render camera: GraphicsDeviceGL2 default 2D camera
+
+The actual device camera creation path is now recovered from the original
+`libmode10GLES20.so` and `libmode10fx.so`:
+
+1. `FxHost::SetupView()` obtains the current `FxView` surface and initializes
+   the graphics device for that surface.
+2. `GraphicsDeviceGL2::Initialize(void*, DeviceFormat, Size<int>, ...)`
+   allocates a `CameraGL2`, calls its constructor, and stores the reference
+   at device offset `+0x11c`.
+3. `GraphicsDeviceGL2::Get2DCamera()` returns that `+0x11c` reference.
+   `GetActiveCamera()` returns the top of the explicit camera stack when
+   nonempty, otherwise it returns the default `+0x11c` camera.
+4. `TimelineGL2::InternalRender()` obtains `GraphicsDevice::GetActiveCamera()`
+   and reads its vertical FOV and viewport while building the centralized
+   viewport. Thus ordinary view rendering uses the device camera even though
+   `clock_weather.m10` contains no serialized Camera node.
+5. `Timeline::GetRenderCamera()` is imported by the GLES2 backend and is
+   called in `TimelineGL2::RenderToFramebuffer()` for the offscreen
+   framebuffer/snapshot path. Its ancestor-Timeline lookup remains relevant
+   there; it is not evidence that the normal on-screen render needs a
+   Camera child inside the clock scene.
+
+### Exact default device-camera projection setup
+
+`GraphicsDeviceGL2::Initialize()` calls the base
+`Camera::SetupMillimeter()` with these arguments, derived from its actual
+surface size `width × height`:
+
+- viewing distance: `50.0 mm`;
+- reference horizontal physical extent: `36.0 mm`;
+- physical vertical extent: `36.0 × height / width mm`;
+- viewport pixel dimensions: the actual surface width and height;
+- pose/setup flag: `true`.
+
+The base method then sets:
+
+- `Ortho = false`;
+- `VerticalFOV = -2 × atan((physicalHeight / 2) / 50) × 57.29578018`;
+- `HorizontalFOV` remains its constructor default `0`;
+- `Viewport = [0, 0, width, -height]`;
+- `NearClip = 0.1`;
+- `FarClip = 10000.0`.
+
+The negative vertical FOV and negative viewport bottom are intentional
+native values; preserve both signs. The camera's constructor defaults
+(`VerticalFOV=45`, `FarClip=2`, `Viewport=[0,0,800,480]`) are immediately
+overridden by this device initialization path.
+
+The Android adapter now ports these exact projection/viewport inputs in
+`HtcM10DeviceCameraSetup.java`, with JVM tests for both 800×480 and the
+clock scene's 530×344 viewport. The remaining camera detail is the pose
+created by the final `SetupMillimeter(..., true)` branch; until that transform
+is fully decoded, the adapter must not pretend the view matrix is known.
