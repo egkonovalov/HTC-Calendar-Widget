@@ -22,8 +22,9 @@ import java.util.Map;
  * inherited position, pivot, scale, quaternion rotation and opacity.
  * Vertices are projected through the recovered native device camera,
  * including SetupMillimeter pose and perspective projection. Timeline-scoped
- * back-to-front depth queues are also reproduced; native GL batching, masks,
- * materials and device-state behavior remain separate renderer work.
+ * back-to-front DepthSort queues are reproduced. DepthTest subtrees use a
+ * painter-order approximation because Android Canvas has no Z buffer; native
+ * GL batching, masks, materials and device-state behavior remain separate.
  *
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
  * normal on-screen rendering uses GraphicsDeviceGL2::GetActiveCamera():
