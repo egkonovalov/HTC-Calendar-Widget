@@ -677,7 +677,7 @@ def inspect(item: dict) -> list[str]:
                 result = disassemble(lib, address, size)
                 registered_names.extend((symbol, name)
                                          for name in extract_registered_names(result, data, sections))
-        elif item["name"] == "libfusionfx.so":
+        elif item["name"] == "libmode10fx.so":
             fx_timeline_disassembly = [
                 ("FxTimelineControl::Stop", 0xbc704, 0x138),
                 ("FxTimelineControl::PlayWithNameInternal", 0xbc83c, 0x3a4),
