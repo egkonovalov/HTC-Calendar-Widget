@@ -80,7 +80,7 @@ jobs:
             --output-dir app/src/main/assets/htc_m10
           test "$(find app/src/main/assets/htc_m10 -name '*.json' | wc -l)" -eq 4
           python3 ../../tools/extract_htc_m10_textures.py \
-            --apk /tmp/HtcClock3DWidget.apk /tmp/com.htc.resources.apk \
+            --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/com.htc.resources.apk \
             --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 \
             --output app/src/main/assets/htc_textures
           python3 - <<'PY'
