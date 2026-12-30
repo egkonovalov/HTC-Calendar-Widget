@@ -30,6 +30,15 @@ Names such as \`botto\`, \`til\`, and \`to\` are preserved exactly as serialized
 
 \`weather_full.m10\` references \`common_footer_update.pn\`, \`common_footer_update_land.pn\`, and \`common_panel.9.pn\`; it is a separate full-weather layout rather than the clock widget's compact weather slot.
 
+
+## Vertices format recovered
+
+The 48-byte `Vertices` payload is now decoded. Across all four v14 scenes, every observed payload begins with marker `0x44b49a9e` and contains 11 finite float32 values. The consistent layout is four quad corners: three XYZ vertices followed by the final XY vertex, whose Z is zero in every checked sample.
+
+This was validated on 365 nodes (180 half-clock, 180 small-clock, 2 full-weather, 3 forecast-weather). For example, a `9_top` digit layer describes the rectangle `(0,0)`, `(102,0)`, `(102,68)`, `(0,68)`; its Position is `(51,34)` and PivotPosition is `(-51,-34)`. The geometry therefore aligns with a 102×68 quad centered at the control position.
+
+The v14 decoder now exports these four vertices as explicit coordinates in the Android scene JSON. The remaining rendering dependency is the external texture/resource lookup, not the quad geometry.
+
 ## Texture/resource boundary
 
 A byte scan of the four v14 M10 files found no recognizable PNG or JPEG file headers. The scene nodes contain resource names and geometry/transform data, but the corresponding \`.pn\` / \`.png\` resources have not yet been located in the widget archive. This does not rule out proprietary compressed texture payloads; it means the ordinary PNG/JPEG extraction route has not found them.
