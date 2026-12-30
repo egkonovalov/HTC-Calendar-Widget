@@ -38,7 +38,7 @@ for smali_root in smali_roots:
 # recovered aclock scene parser, but do not contain searchable clock strings.
 required_smali = {"b.smali", "c.smali", "d.smali", "e.smali", "mn2.smali", "af0.smali",
                   "ar3.smali", "sw0.smali", "nm1.smali", "zq3.smali", "vi3.smali",
-                  "qh1.smali", "uz1.smali", "loa0.smali"}
+                  "qh1.smali", "uz1.smali", "loa0.smali", "xg0.smali", "wg0.smali", "ui3.smali"}
 for smali_root in smali_roots:
     for name in required_smali:
         source = smali_root / name
