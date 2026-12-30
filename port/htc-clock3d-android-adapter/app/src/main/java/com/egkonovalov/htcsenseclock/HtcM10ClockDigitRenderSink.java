@@ -26,6 +26,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     private final Map<String,String> textByControl;
     private HtcM10SceneAssetLoader.Scene conditionScene;
     private final Map<String,HtcM10ControlFrame> frames = new LinkedHashMap<>();
+    private final Map<String,HtcM10ControlFrame> conditionFrames = new LinkedHashMap<>();
     private final Map<String,Float> digitFrames = new LinkedHashMap<>();
     private final Map<String,Boolean> visibility = new LinkedHashMap<>();
     private int completedHour, completedMinute;
@@ -74,6 +75,12 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         invalidate();
     }
 
+    public synchronized void onConditionTimelineFrame(
+            Map<String,HtcM10ControlFrame> controls) {
+        if(controls!=null) conditionFrames.putAll(controls);
+        invalidate();
+    }
+
     @Override public synchronized void onDigitComplete(String component, int value) {
         if ("hour".equals(component)) completedHour=value;
         else if ("minute".equals(component)) completedMinute=value;
@@ -85,7 +92,8 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         return HtcM10CanvasRenderer.renderClockWeatherScene(assets, scene,
                 widthPx, heightPx, density, landscape, textByControl,
                 new LinkedHashMap<>(frames), new LinkedHashMap<>(visibility),
-                new LinkedHashMap<>(digitFrames),conditionScene);
+                new LinkedHashMap<>(digitFrames),conditionScene,
+                new LinkedHashMap<>(conditionFrames));
     }
 
     public synchronized int completedHour() { return completedHour; }
