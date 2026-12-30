@@ -19,6 +19,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     private void invalidate() { RenderListener listener=renderListener; if (listener!=null) listener.onFrameAvailable(); }
 
     private final AssetManager assets;
+    private final HtcM10TextureAssetLoader textureLoader;
     private final HtcM10SceneAssetLoader.Scene scene;
     private final int widthPx, heightPx;
     private final float density;
@@ -38,7 +39,9 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         if (scene == null || widthPx <= 0 || heightPx <= 0
                 || !Float.isFinite(density) || density <= 0f)
             throw new IllegalArgumentException("valid scene and viewport are required");
-        this.assets=assets; this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
+        this.assets=assets;
+        this.textureLoader=assets==null?null:HtcM10TextureAssetLoader.open(assets);
+        this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
         this.density=density; this.landscape=landscape;
         this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
                 textByControl == null ? Collections.emptyMap() : textByControl));
@@ -93,7 +96,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
                 widthPx, heightPx, density, landscape, textByControl,
                 new LinkedHashMap<>(frames), new LinkedHashMap<>(visibility),
                 new LinkedHashMap<>(digitFrames),conditionScene,
-                new LinkedHashMap<>(conditionFrames));
+                new LinkedHashMap<>(conditionFrames),textureLoader);
     }
 
     public synchronized int completedHour() { return completedHour; }
