@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/test-htc-clock3d-adapter.yml'
       - 'port/htc-clock3d-android-adapter/**'
+      - 'tools/m10_v14_reader.py'
+      - 'tools/decode_m10_v14_properties.py'
+      - 'tools/export_m10_android_runtime.py'
+      - 'tests/test_export_m10_android_runtime.py'
 
 permissions:
   contents: read
@@ -29,6 +33,43 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Download, decode and package original HTC M10 scenes
+        working-directory: ../..
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          mkdir -p /tmp/htc-m10-source
+          python3 - <<'PY'
+          import io, pathlib, zipfile
+          archive = zipfile.ZipFile("/tmp/Widgets-HTC.zip")
+          def embedded(apk_name):
+              member = next((n for n in archive.namelist() if pathlib.PurePosixPath(n).name == apk_name), None)
+              if member is None:
+                  raise SystemExit("missing embedded original APK: " + apk_name)
+              return zipfile.ZipFile(io.BytesIO(archive.read(member)))
+          sources = [
+              (embedded("com.htc.clock3dwidget-v315059916.apk"),
+               ("clock_weather_half.m10", "clock_weather_small.m10")),
+              (embedded("com.htc.widget3d.weather-v417057806.apk"),
+               ("weather_scene.m10", "weather_full.m10")),
+          ]
+          out = pathlib.Path("/tmp/htc-m10-source")
+          for apk, names in sources:
+              for filename in names:
+                  member = next((n for n in apk.namelist()
+                                 if pathlib.PurePosixPath(n).name == filename and n.endswith(".m10")), None)
+                  if member is None:
+                      raise SystemExit("missing original M10 scene: " + filename)
+                  data = apk.read(member)
+                  (out / filename).write_bytes(data)
+                  print(f"{filename}: {len(data)} bytes")
+          PY
+          python3 tools/m10_v14_reader.py /tmp/htc-m10-source/*.m10 --json /tmp/htc-m10-source/tree.json
+          python3 tools/decode_m10_v14_properties.py /tmp/htc-m10-source/*.m10 --json /tmp/htc-m10-source/properties.json
+          python3 tools/export_m10_android_runtime.py /tmp/htc-m10-source/properties.json --output-dir port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10
+          python3 -m unittest tests.test_export_m10_android_runtime -v
+          ls -lh port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10
       - name: Run JVM unit tests
         run: gradle :app:testDebugUnitTest
       - name: Assemble Android debug APK
