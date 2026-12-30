@@ -21,10 +21,10 @@ ALIASES = {
     "common_divider_double_dark.9.pn": ("res/drawable-hdpi/common_divider_double.9.png", "divider resource alias; dark variant equivalence not yet proven"),
 }
 for weather_id in (*range(1, 9), *range(11, 27), *range(29, 45), *range(51, 55)):
-    ALIASES[f"weather_m_{weather_id:02d}.pn"] = (
-        f"res/drawable-hdpi/common_m_weather_{weather_id:02d}.png",
-        "matching HTC weather condition ID in the medium icon resource family",
-    )
+    resource = f"res/drawable-hdpi/common_m_weather_{weather_id:02d}.png"
+    note = "matching HTC weather condition ID in the medium icon resource family"
+    ALIASES[f"weather_m_{weather_id:02d}.png"] = (resource, note)
+    ALIASES[f"weather_m_{weather_id:02d}.pn"] = (resource, note)
 SUPPLEMENTAL = (
     re.compile(r"common_digit_(?:[0-9]|colon)\.png$", re.I),
     re.compile(r"common_[ms]_weather_\d+\.png$", re.I),
@@ -43,7 +43,10 @@ def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
                 except UnicodeDecodeError:
                     continue
                 if value.lower().endswith(IMAGE_SUFFIXES):
-                    refs[value].append(f"{path.name}@0x{match.start():x}")
+                    reference = f"{path.name}@0x{match.start():x}"
+                    refs[value].append(reference)
+                    if re.fullmatch(r"weather_m_\d{2}\.png", value, re.I):
+                        refs[value[:-4] + ".pn"].append(reference)
     return dict(sorted(refs.items(), key=lambda item: item[0].lower()))
 
 
