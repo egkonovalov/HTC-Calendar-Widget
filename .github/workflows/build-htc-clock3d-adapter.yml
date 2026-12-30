@@ -30,11 +30,11 @@ jobs:
       - name: Stage HTC v14 clock/weather scenes and legacy condition scenes
         run: |
           set -euo pipefail
-          BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcClock3DWidget.apk"
-          curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
-          echo "e1e12b0dc0040f3f32628af3ed67d5c6eddb77af4af38b7ed467072cbe0a6fdb  /tmp/HtcClock3DWidget.apk" | sha256sum -c -
+          BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app"
+          curl -fL --retry 3 "$BASE/HtcWeather3DWidget.apk" -o /tmp/HtcWeather3DWidget.apk
+          echo "691d26292d7e5ac80a3198e3a7da9447f2e17c5a40b1eb5c1b071f22071f81d9  /tmp/HtcWeather3DWidget.apk" | sha256sum -c -
           mkdir -p app/src/main/assets/Port app/src/main/assets/htc-v14
-          unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/s_*.m10' -d app/src/main/assets/Port
+          unzip -j -o /tmp/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/Port
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
           echo "e0954bae2b402dcc3276ca905112e9a64b5823ddd02769c4e798a375a1d1bd08  /tmp/Widgets-HTC.zip" | sha256sum -c -
           python3 - <<'PY'
