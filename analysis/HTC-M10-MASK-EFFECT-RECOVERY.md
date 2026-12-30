@@ -112,11 +112,18 @@ scenes. They remain unsupported general Fusion capabilities.
 
 ## Remaining work
 
-1. Connect `containsScreenPoint` to the actual widget interaction
-   dispatch if the chosen Android widget surface exposes touch coordinates;
-   otherwise retain the native-equivalent clock/weather click zones.
-2. Verify the original hit region and action routing on the target device,
-   with keyframe updates synchronized to scene playback.
+The current home-screen widget uses separate `RemoteViews` click targets
+for `clock_group` and `weather_group`. A normal RemoteViews click delivers
+the target view ID, not the tap's pixel coordinates, so the native mask mesh
+cannot be called from that provider callback without replacing the interaction
+surface. Keep those two click zones for the AppWidget; `containsScreenPoint`
+is available for a custom interactive View/preview where coordinates exist.
+
+Remaining validation:
+1. Verify the original clock/weather click actions and visual hit regions on
+   the target device.
+2. Keep mask keyframe selection synchronized with scene playback wherever a
+   coordinate-aware interaction surface is used.
 3. Keep Type-1 polygon clipping separate; the four target scenes do not use it.
 
 
