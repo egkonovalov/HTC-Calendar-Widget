@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Draws original M10 textured quads using recovered vertex geometry, pivot,
- * position, scale and opacity. It intentionally does not fake Fusion FX
- * perspective or quaternion rotation; those remain a separate 3D renderer task.
+ * Draws original M10 textured quads using recovered vertex geometry and
+ * inherited position, pivot, scale, quaternion rotation and opacity. Projection
+ * is orthographic; Fusion FX camera perspective and depth sorting remain open.
  */
 public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
@@ -57,7 +57,8 @@ public final class HtcM10TextureRenderer {
             Map<String,HtcM10ControlFrame> frames) throws JSONException {
         if(scene==null||control==null) return null;
         HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,control,frames);
-        if(!world.visible||world.opacity<=0f) return null;
+        // Projection bounds are fixed from the base M10 pose; visibility and
+        // animated opacity must not resize the widget while a tile flips.
         float[][] points=vertices(control);
         if(points==null) return null;
         float[] pivot=pivot(control);
@@ -101,7 +102,7 @@ public final class HtcM10TextureRenderer {
             float[] pivot=pivot(control);
             Bitmap bitmap=textures.bitmapFor(control.name);
             if (bitmap == null) continue;
-            sprites.add(new Sprite(control,bitmap,transform,pivot,vertices,i));
+            sprites.add(new Sprite(control,bitmap,transform,vertices,i));
         }
         Collections.sort(sprites, Comparator
                 .comparingInt((Sprite item)->item.transform.layer)
@@ -187,13 +188,12 @@ public final class HtcM10TextureRenderer {
         final HtcM10SceneAssetLoader.Control control;
         final Bitmap bitmap;
         final HtcM10HierarchyTransform.World transform;
-        final float[] pivot;
         final float[][] vertices;
         final int sourceOrder;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
-               HtcM10HierarchyTransform.World transform,float[] pivot,float[][] vertices,int sourceOrder) {
+               HtcM10HierarchyTransform.World transform,float[][] vertices,int sourceOrder) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
-            this.pivot=pivot; this.vertices=vertices; this.sourceOrder=sourceOrder;
+            this.vertices=vertices; this.sourceOrder=sourceOrder;
         }
     }
 }
