@@ -30,7 +30,7 @@ jobs:
       - name: Install inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y aapt apktool
+          sudo apt-get install -y aapt apktool jadx
 
       - name: Extract APKs and assets
         shell: bash
@@ -91,6 +91,26 @@ jobs:
           with zipfile.ZipFile(out / 'APK-FILE-INVENTORY.txt', 'w', zipfile.ZIP_DEFLATED) as z:
               pass
           PY
+
+      - name: Decompile New Desire runtime and map HTC widget classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/htc-extract/jadx
+          jadx --no-res -d /tmp/htc-extract/jadx /tmp/htc-extract/apks/New-Desire-Launcher-0.1.23-ru_sign.apk >/tmp/jadx.log 2>&1 || {
+            echo "JADX completed with warnings" > /tmp/htc-extract/JADX-WARNINGS.txt
+            tail -n 80 /tmp/jadx.log >> /tmp/htc-extract/JADX-WARNINGS.txt
+          }
+          {
+            echo "# New Desire Launcher: HTC clock/weather implementation map"
+            echo
+            echo "## Decompiled classes containing relevant identifiers"
+            grep -RIlE 'HtcClock3DWidget|HtcWeather3DWidget|Sense3LatitudeWidget|WeatherNow|FusionStockWidget|com\\.htc\\.Weather|com\\.htc\\.android\\.rosie|com\\.htc\\.fusion\\.fx|mode10fx|\.m10' /tmp/htc-extract/jadx/sources 2>/dev/null | sed 's#^.*/sources/##' | sort -u | head -n 500 || true
+            echo
+            echo "## Exact source references"
+            grep -RniE 'HtcClock3DWidget|HtcWeather3DWidget|Sense3LatitudeWidget|WeatherNow|FusionStockWidget|com\\.htc\\.Weather|com\\.htc\\.android\\.rosie|com\\.htc\\.fusion\\.fx|mode10fx|\.m10' /tmp/htc-extract/jadx/sources 2>/dev/null | head -n 1200 || true
+          } > /tmp/htc-extract/NEW-DESIRE-HTC-CLASS-MAP.md
+          rm -rf /tmp/htc-extract/jadx
 
       - name: Upload source components
         uses: actions/upload-artifact@v4
