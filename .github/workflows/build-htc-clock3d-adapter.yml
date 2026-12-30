@@ -33,24 +33,10 @@ jobs:
           curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
           mkdir -p app/src/main/assets/htc-original
           unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/htc-original
-      - name: Stage original HTC native libraries for isolated probe
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/egkonovalov/HTC-Calendar-Widget/actions/artifacts/18232514781/zip" -o /tmp/htc-deps.zip
-          mkdir -p nativeprobe/src/main/jniLibs/armeabi-v7a
-          unzip -j -o /tmp/htc-deps.zip 'deps/libmode10*.so' -d nativeprobe/src/main/jniLibs/armeabi-v7a
-      - name: Assemble host and native probe APKs
-        run: |
-          gradle :app:assembleDebug :nativeprobe:assembleDebug --no-daemon
+      - name: Assemble Android host adapter
+        run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: htc-sense-clock-stage1-host-debug
           path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
-      - uses: actions/upload-artifact@v4
-        with:
-          name: htc-fusionfx-android16-probe
-          path: port/htc-clock3d-android-adapter/nativeprobe/build/outputs/apk/debug/nativeprobe-debug.apk
           retention-days: 30
