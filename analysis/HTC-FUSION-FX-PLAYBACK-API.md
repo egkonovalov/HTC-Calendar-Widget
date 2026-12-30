@@ -61,6 +61,15 @@ The decompiled original `HtcClock3DWidget.apk` confirms that the widget is drive
 
 These call sites establish the operational pattern for the compatibility layer: locate named controls, update text/visibility, and explicitly play named markers or frame ranges. Merely reconstructing the M10 hierarchy is insufficient; the Android host must reproduce these control lookups and event triggers.
 
+
+## Newly identified field correlation (candidate, not yet proven)
+
+The native library's exported/mangled symbols confirm that `FxTimelineControl` calls carry both a `PlaybackMode` enum and an `Interpolate::Function` enum. The Java API's final `playMarker` / `playFrames` / `playWithName` argument is the time-map function, and `FxPlaybackInfo` reports it as `timeMapFunction`.
+
+In the decoded M10 controls, `PlaybackState` is consistently stored as float32-view `30.0`. The framework's `FxTimeMapFunction` assigns integer `30` to `EASE_OUT_ELASTIC`. This is a meaningful numeric correlation and a candidate explanation for the M10 field, but the property name differs and no native loader mapping has yet been recovered. Therefore do **not** decode `PlaybackState` as `EASE_OUT_ELASTIC` in production code until the serialized-property-to-native-field mapping is confirmed.
+
+The native timeline method signature also shows that easing is a timeline playback argument, not the second word in each M10 key sample. That second word remains independently validated as the frame delta to the next key.
+
 ## What remains unknown
 
 1. The semantics of the varying M10 `Enabled` wrapper values. They are not ordinary booleans, and the inspected public Java API does not expose a corresponding getter.
