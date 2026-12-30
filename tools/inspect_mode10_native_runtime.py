@@ -393,14 +393,14 @@ def inspect(item: dict) -> list[str]:
             }
             current_function = "[unlabelled native code]"
             for line in full_disassembly.splitlines():
-                function_match = re.match(r"^\\s*[0-9a-f]+ <(.+)>:$", line)
+                function_match = re.match(r"^\s*[0-9a-f]+ <(.+)>:$", line)
                 if function_match:
                     current_function = function_match.group(1)
                 for offset, property_name in text_field_offsets.items():
                     hex_offset = f"0x{offset:x}"
                     decimal_offset = str(offset)
                     if hex_offset in line or re.search(
-                            rf"#\\s*{decimal_offset}(?:\\D|$)", line):
+                            rf"#\s*{decimal_offset}(?:\D|$)", line):
                         text_field_accesses.append(
                             f"{property_name} @ {hex_offset} | {current_function} | {line.strip()}"
                         )
