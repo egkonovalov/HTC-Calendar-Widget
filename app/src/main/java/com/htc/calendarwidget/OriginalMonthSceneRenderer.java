@@ -68,33 +68,27 @@ public final class OriginalMonthSceneRenderer {
         Bitmap source = decodeNamed(context, "htc_new_desire_s3cal_icon");
         if (source == null) source = decodeNamed(context, "htc_new_desire_cal_icon");
         if (source != null) {
-            final int size = 84;
-            Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            // The original Calendar_4x4_ListView M10 header defines the
+            // month and day labels as independent rotated FxTextLabel controls.
+            // Render them at their decoded 126x110 scene coordinates rather
+            // than applying a guessed rotation to both labels together.
+            Bitmap result = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
+                    Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(result);
             Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(source, null, new RectF(0f, 0f, size, size), pagePaint);
-
-            // The paper itself is already angled in the HTC source artwork.
-            // Match that angle for the printed month and date.
-            canvas.save();
-            canvas.rotate(14f, 42f, 42f);
-            Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(7.5f);
-            textPaint.setShadowLayer(0.8f, 0.3f, 0.5f, 0x99000000);
-            canvas.drawText(monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
-                    42f, 27f, textPaint);
-            textPaint.clearShadowLayer();
-            textPaint.setColor(0xFF101820);
-            textPaint.setTextSize(dayOfMonth >= 10 ? 23f : 25f);
-            textPaint.setShadowLayer(0.5f, 0.2f, 0.3f, 0x55000000);
-            canvas.drawText(Integer.toString(dayOfMonth), 40f, 60f, textPaint);
-            canvas.restore();
+            canvas.drawBitmap(source, 0f, 0f, pagePaint);
+            OriginalM10SceneModel model = OriginalM10SceneModel.load(context);
+            OriginalM10SceneModel.SceneControl monthControl = model == null ? null
+                    : model.findHeaderControl("textlabel.calendar_icon_01");
+            OriginalM10SceneModel.SceneControl dayControl = model == null ? null
+                    : model.findHeaderControl("textlabel.calendar_icon_02");
+            drawTearoffLabel(canvas, monthControl,
+                    monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                    68f, 29f, 14, Color.WHITE);
+            drawTearoffLabel(canvas, dayControl, Integer.toString(dayOfMonth),
+                    50f, 67f, 43, 0xFF101820);
             return result;
         }
-
         // Compatibility fallback for builds where the extracted source art is absent.
         Bitmap fallback = decode(context, R.drawable.htc_flip_calendar);
         if (fallback == null) return null;
@@ -130,6 +124,54 @@ public final class OriginalMonthSceneRenderer {
         return result;
     }
 
+    /** Text-only date overlay for the compact 4x1 base, which already contains its paper artwork. */
+    public Bitmap renderCompactTearoffText(Context context, String monthLabel, int dayOfMonth) {
+        final int width = 137;
+        final int height = 135;
+        Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(result);
+        OriginalM10SceneModel model = OriginalM10SceneModel.load(context);
+        OriginalM10SceneModel.SceneControl monthControl = model == null ? null
+                : model.findSceneControl("Calendar_4x1.m10", "textlabel.calendar_icon_01");
+        OriginalM10SceneModel.SceneControl dayControl = model == null ? null
+                : model.findSceneControl("Calendar_4x1.m10", "textlabel.calendar_icon_02");
+        // Coordinates and font IDs are from the native 530x142 Calendar_4x1 scene.
+        // The left tear-off artwork is staged at its original scene-unit scale.
+        drawTearoffLabel(canvas, monthControl,
+                monthLabel == null ? "" : monthLabel.toUpperCase(Locale.getDefault()),
+                81.5f, 35.5f, 16, Color.WHITE);
+        drawTearoffLabel(canvas, dayControl, Integer.toString(dayOfMonth),
+                59.5f, 77.5f, 46, 0xFF101820);
+        return result;
+    }
+    private static void drawTearoffLabel(Canvas canvas, OriginalM10SceneModel.SceneControl control,
+                                         String text, float fallbackX, float fallbackY,
+                                         int fallbackSize, int fallbackColor) {
+        float x = control == null || control.position == null ? fallbackX : control.position[0];
+        float y = control == null || control.position == null ? fallbackY : control.position[1];
+        int size = control == null ? fallbackSize : control.fontSize;
+        int color = fallbackColor;
+        if (control != null && control.fontColor != null) {
+            float[] rgba = control.fontColor;
+            color = (Math.round(rgba[3] * 255f) << 24)
+                    | (Math.round(rgba[0] * 255f) << 16)
+                    | (Math.round(rgba[1] * 255f) << 8)
+                    | Math.round(rgba[2] * 255f);
+            int alpha = Math.round(((color >>> 24) & 255) * control.opacity);
+            color = (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24);
+        }
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(color);
+        textPaint.setTextSize(size);
+        canvas.save();
+        if (control != null && control.rotation != null) {
+            canvas.rotate((float) Math.toDegrees(control.rotation[2]), x, y);
+        }
+        canvas.drawText(text, x, y + size * 0.35f, textPaint);
+        canvas.restore();
+    }
     /**
      * Render one frame of the original three-slot vertical month-list motion.
      * @param current month currently on screen
@@ -174,7 +216,14 @@ public final class OriginalMonthSceneRenderer {
         Bitmap originalPanel = decodeNamed(context, "htc_new_desire_s3cal_panel");
         if (originalPanel != null) {
             Paint layerPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(originalPanel, null, new RectF(0f, 0f, WIDTH, HEIGHT), layerPaint);
+            // The source panel is the complete 513x761 widget body. The M10
+            // month-grid scene begins directly below the 121px top strip;
+            // crop that exact 624px region instead of vertically squeezing
+            // the header and rounded panel corners into the date grid.
+            Rect gridPanelSource = new Rect(0, 121,
+                    originalPanel.getWidth(), Math.min(744, originalPanel.getHeight()));
+            canvas.drawBitmap(originalPanel, gridPanelSource,
+                    new RectF(0f, 0f, WIDTH, HEIGHT), layerPaint);
 
             // Original HTC scene exports the six vertical separators as individual
             // 3px textures. Their names encode the source M10 x-coordinates.
@@ -257,11 +306,15 @@ public final class OriginalMonthSceneRenderer {
                         m10Model == null ? 102f : m10Model.todayPlateHeight());
             }
 
-            paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
             // The original MonthViewWidget sets each cell timeline to frame 10
             // when lunar mode is active (small date + lunar label), and frame 0
             // otherwise (large date only). Keep those two M10 text states distinct.
             boolean lunarLayout = showLunar;
+            paint.setColor(day.inCurrentMonth
+                    ? (m10Model == null ? Color.WHITE
+                        : m10Model.textColor(lunarLayout
+                            ? "textlabel.calendar_day_s" : "textlabel.calendar_day_b", Color.WHITE))
+                    : 0xFFB7B7B7);
             paint.setTextSize(m10Model == null
                     ? (lunarLayout ? 22f : 24f)
                     : (lunarLayout ? m10Model.smallDayTextSize() : m10Model.dayTextSize()));
@@ -269,18 +322,35 @@ public final class OriginalMonthSceneRenderer {
                     ? (lunarLayout ? -5.5f : 8f)
                     : (lunarLayout ? m10Model.smallDayTextBaselineOffset()
                                    : m10Model.dayTextBaselineOffset());
-            canvas.drawText(Integer.toString(day.dayOfMonth), cx, cy + dayBaseline, paint);
+            // M10 child-label positions are stored relative to Calendar_Item_01.
+            // Apply the same original local X offset to each repeated cell instance.
+            float dayTextX = cx + (m10Model == null ? 0f
+                    : (lunarLayout ? m10Model.smallDayTextOffsetX()
+                                   : m10Model.dayTextOffsetX()));
+            if (m10Model != null) {
+                m10Model.applyTextShadow(paint,
+                        lunarLayout ? "textlabel.calendar_day_s" : "textlabel.calendar_day_b",
+                        0x7F000000);
+            }
+            canvas.drawText(Integer.toString(day.dayOfMonth), dayTextX, cy + dayBaseline, paint);
 
             if (showLunar && lunarCalendar != null && lunarSymbols != null) {
                 String lunarLabel = lunarSymbols.labelFor(day.date, lunarCalendar);
                 if (!lunarLabel.isEmpty()) {
                     paint.setTextSize(m10Model == null ? 16f : m10Model.lunarTextSize());
-                    paint.setColor(day.inCurrentMonth ? Color.WHITE : 0xFFB7B7B7);
+                    paint.setColor(day.inCurrentMonth
+                            ? (m10Model == null ? Color.WHITE
+                                : m10Model.textColor("textlabel.calendar_day_lunar", Color.WHITE))
+                            : 0xFFB7B7B7);
                     paint.setShadowLayer(1f, 0.6f, 0.8f, 0x7F000000);
                     // The M10 calendar_day_lunar control is centred at cellY + 33
                     // with a 16-unit Droid Sans line; the baseline includes the M10 control's vertical-centre offset.
                     float lunarBaseline = m10Model == null ? 38.5f : m10Model.lunarTextBaselineOffset();
-                    canvas.drawText(lunarLabel, cx, cy + lunarBaseline, paint);
+                    float lunarTextX = cx + (m10Model == null ? 0f : m10Model.lunarTextOffsetX());
+                    if (m10Model != null) {
+                        m10Model.applyTextShadow(paint, "textlabel.calendar_day_lunar", 0x7F000000);
+                    }
+                    canvas.drawText(lunarLabel, lunarTextX, cy + lunarBaseline, paint);
                     paint.setTextSize(24f);
                 }
             }

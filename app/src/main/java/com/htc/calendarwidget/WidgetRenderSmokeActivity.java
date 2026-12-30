@@ -16,24 +16,22 @@ public final class WidgetRenderSmokeActivity extends Activity {
         status.setText("Rendering HTC calendar widget smoke preview…");
         setContentView(status);
 
-        Thread worker = new Thread(() -> {
+        // RemoteViews.apply(), View.measure/layout(), and View.draw() must all
+        // execute on the Activity's main thread. Running this harness on a
+        // worker thread can deadlock or stall framework rendering on Android 12.
+        try {
+            WidgetRenderSmokeReceiver.renderSmoke(getApplicationContext());
+            finish();
+        } catch (Throwable error) {
+            Log.e(TAG, "RENDER_SMOKE_FAILED", error);
             try {
-                WidgetRenderSmokeReceiver.renderSmoke(getApplicationContext());
-                runOnUiThread(this::finish);
-            } catch (Throwable error) {
-                Log.e(TAG, "RENDER_SMOKE_FAILED", error);
-                try {
-                    WidgetRenderSmokeReceiver.writeStatus(getApplicationContext(),
-                            "ERROR: " + error.getClass().getName() + ": " + error.getMessage());
-                } catch (Throwable ignored) {
-                    Log.e(TAG, "Unable to persist smoke failure", ignored);
-                }
-                runOnUiThread(() -> {
-                    status.setText("Smoke failed: " + error);
-                    status.postDelayed(this::finish, 5000);
-                });
+                WidgetRenderSmokeReceiver.writeStatus(getApplicationContext(),
+                        "ERROR: " + error.getClass().getName() + ": " + error.getMessage());
+            } catch (Throwable ignored) {
+                Log.e(TAG, "Unable to persist smoke failure", ignored);
             }
-        }, "htc-widget-render-smoke");
-        worker.start();
+            status.setText("Smoke failed: " + error);
+            status.postDelayed(this::finish, 5000);
+        }
     }
 }

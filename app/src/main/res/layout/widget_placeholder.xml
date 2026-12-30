@@ -31,12 +31,12 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:background="@android:color/transparent">
-            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="50dp" android:layout_height="48dp" android:scaleType="fitCenter" android:clickable="true" android:focusable="true" android:contentDescription="Original HTC tear-off calendar; tap for previous month" />
-            <TextView android:id="@+id/month_title" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical|start" android:paddingStart="8dp" android:textColor="#FFF5F5F5" android:textSize="18sp" android:fontFamily="sans-serif" android:singleLine="true" android:ellipsize="end" />
+            <ImageView android:id="@+id/calendar_tearoff" android:layout_width="88dp" android:layout_height="88dp" android:scaleType="fitCenter" android:clickable="true" android:focusable="true" android:contentDescription="Original HTC tear-off calendar; tap for previous month" />
+            <TextView android:id="@+id/month_title" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="-15dp" android:gravity="center_vertical|start" android:paddingStart="8dp" android:textColor="#FFF5F5F5" android:textSize="18sp" android:fontFamily="sans-serif" android:shadowColor="#80000000" android:shadowDx="0" android:shadowDy="0" android:shadowRadius="1" android:singleLine="true" android:ellipsize="end" />
             <ImageView android:id="@+id/nav_next" android:layout_width="36dp" android:layout_height="match_parent" android:gravity="center" android:background="@android:color/transparent" android:scaleType="fitCenter" android:padding="10dp" android:contentDescription="Следующий месяц" android:clickable="true" android:focusable="true" />
         </LinearLayout>
         <LinearLayout android:id="@+id/weekday_row" android:layout_width="match_parent" android:layout_height="22dp" android:orientation="horizontal" android:background="#FF101214">
-            <TextView android:id="@+id/weekday_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="10sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
+            <TextView android:id="@+id/weekday_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="13sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="10sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="10sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
             <TextView android:id="@+id/weekday_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textColor="#FFE7E7E7" android:textSize="10sp" android:fontFamily="sans-serif" android:includeFontPadding="false" />
@@ -48,6 +48,13 @@
             <ImageView android:id="@+id/calendar_scene_bitmap" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="HTC original month scene" />
             <LinearLayout android:id="@+id/calendar_click_targets" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" />
         </FrameLayout>
+        <ImageView
+            android:id="@+id/calendar_footer"
+            android:layout_width="match_parent"
+            android:layout_height="11dp"
+            android:scaleType="fitXY"
+            android:src="@drawable/htc_new_desire_s3cal_footer"
+            android:contentDescription="@null" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

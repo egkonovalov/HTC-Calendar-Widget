@@ -1,0 +1,43 @@
+name: Extract original HTC Calendar implementation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "original/htccalendarwidgets3d.apk"
+      - "tools/analyze_original_calendar_smali.py"
+      - ".github/workflows/extract-original-calendar-code.yml"
+  pull_request:
+    paths:
+      - "original/htccalendarwidgets3d.apk"
+      - "tools/analyze_original_calendar_smali.py"
+      - ".github/workflows/extract-original-calendar-code.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install apktool
+        run: sudo apt-get update && sudo apt-get install -y apktool
+      - name: Decode original HTC Calendar APK
+        run: |
+          set -euo pipefail
+          # The APK references an HTC vendor framework absent from GitHub runners.
+          # Decode DEX/smali while leaving binary resources untouched.
+          apktool d -f -r original/htccalendarwidgets3d.apk -o original-decoded
+          echo "Smali files: $(find original-decoded -name '*.smali' | wc -l)"
+      - name: Inventory original widget providers and calendar code
+        run: python3 tools/analyze_original_calendar_smali.py original-decoded docs/ORIGINAL_HTC_CALENDAR_SMALI_INVENTORY.md
+      - name: Upload original HTC Calendar code
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-htc-calendar-decoded-code
+          path: |
+            original-decoded/smali*/
+            original-decoded/AndroidManifest.xml
+            docs/ORIGINAL_HTC_CALENDAR_SMALI_INVENTORY.md
+          retention-days: 30

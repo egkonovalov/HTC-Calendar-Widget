@@ -25,10 +25,18 @@ def clean_control(control):
         "position": finite_vec(control.get("cell_effective_position") or props.get("Position"), 3),
         "size": finite_vec(props.get("Size"), 2),
         "dimensions": finite_vec(props.get("Dimensions"), 2),
+        "rotation": finite_vec(props.get("Rotation"), 3),
+        "scale": finite_vec(props.get("Scale"), 3),
         "font": props.get("FontID"),
         "font_color": finite_vec(props.get("Color"), 4),
         "font_shadow": props.get("Shadow"),
         "font_shadow_opacity": props.get("ShadowOpacity"),
+        "shadow_color": finite_vec(props.get("ShadowColor"), 4),
+        "shadow_distance": finite_vec(props.get("ShadowDistance"), 2),
+        "horizontal_alignment": props.get("HorzAlignment"),
+        "vertical_alignment": props.get("VertAlignment"),
+        "line_height": props.get("LineHeight"),
+        "max_line_count": props.get("MaxLineCount"),
         "string": props.get("String"),
         "string_id": props.get("StringID"),
         "image_stub": scene.get("Image Stub Name"),
@@ -36,6 +44,7 @@ def clean_control(control):
         "in_frame": props.get("InFrame"),
         "duration": props.get("Duration"),
         "markers": props.get("Markers", []),
+        "enabled": props.get("Enabled"),
         "visible": props.get("Visible"),
         "opacity": props.get("Opacity"),
     }
@@ -104,6 +113,12 @@ def export_model(scenes):
             "cells": cells, "template_controls": template,
         },
         "header_controls": header,
+        # Preserve every decoded control from every original scene. The runtime
+        # can bind the agenda and compact widgets to their actual M10 controls.
+        "scene_controls": {
+            scene["file"]: [clean_control(control) for control in scene["controls"]]
+            for scene in scenes
+        },
         "scene_inventory": scene_inventory,
         "image_references": image_references,
         "referenced_image_names": referenced_image_names,

@@ -7,6 +7,15 @@ This branch contains two different things that must not be confused:
 
 The current branch now includes a portable Canvas bitmap renderer for the original 7×6 month-grid geometry, original APK today/event artwork, 42 independent date hit targets, and original HTC lunar labels in every date cell. The header remains a RemoteViews layout; full M10 timelines and missing Sense textures are not yet implemented. It is **not** a faithful completed port of the original HTC widget.
 
+## Original widget implementation recovered from the supplied APK (2026-12-27)
+
+- A framework-independent apktool extraction completed successfully. It produced 91 smali classes from the actual `com.htc.htccalendarwidgets` package, including the original `MonthViewWidget`, `AgendaListWidget`, `AgendaWidget`, `EventLoader`, adapters and calendar-selection classes. The artifact is `original-htc-calendar-decoded-code`, workflow run [#52107599018](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52107599018).
+- Verified original month-cell date arithmetic and the three-slot list model. The compatibility implementation already mirrors the 42-cell grid and selected-date calculation.
+- Verified that the original agenda list filters selected calendars, queries a 60-day Julian-day range, sorts by start day/begin/title, retains event identity and recurrence metadata, and formats long multi-day events differently from ordinary timed events.
+- The compatibility agenda query has now been extended to retain event/calendar IDs and inclusive start/end Julian days, use original sort order, and format multi-day events with localized date/time range and the user's 12/24-hour preference.
+- Calendar-selection UI/persistence is now implemented across all three widgets. Agenda queries retain event/calendar IDs, Julian-day boundaries and color, and use the recovered sort/time rules. Remaining agenda work is device verification of recurrence/provider behavior, full HTC/Facebook metadata and change tracking, and matching the compact widget's selected-calendar lookup and empty states. Compact countdown/date formatting has been ported; Fusion scene rendering remains outstanding. Details are in `docs/ORIGINAL_SMALI_PORT_FINDINGS.md`.
+- The Android build workflow includes `port/original-new-desire-calendar` in its push branch list. Run [#52109929657](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52109929657) rebuilt the branch at commit `0dfaa14b5442f82df5fa9019c8ed0e23fb766af1`: original-asset/M10 extraction, native inspection, DEX tracing, JVM regression tests and unsigned release packaging all completed successfully. Android API 28–36 runtime-smoke jobs are running/queued; no matrix-wide pass is claimed yet.
+
 ## Lunar calendar extraction and validation (2026-12-13)
 
 - The original `com.htc.htccalendarwidgets.LunarUtils` DEX class has been traced.
@@ -30,8 +39,8 @@ The current branch now includes a portable Canvas bitmap renderer for the origin
 
 ## Latest verified CI results
 
-- Latest completed full build/analysis run: [#535](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/48818445540), commit `cd10756db0eabf8601ec2faf79c98a51c4cd312a`. All build and analysis steps passed, including original-asset extraction, the expanded HTC resource scan, native Fusion analysis, DEX inspection, JVM tests and unsigned APK packaging.
-- Latest build job with emulator matrix enabled: [#49119264059](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/49119264059), commit `99c269a997b2d64d4fdef7864c6ea225af0b530a`. Its build job, JVM tests and unsigned APK packaging succeeded; nine emulator jobs are still in progress.
+- Latest build/analysis run: [#52109929657](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52109929657), commit `0dfaa14b5442f82df5fa9019c8ed0e23fb766af1`. Original scene extraction, M10 structural analysis, transform/geometry decoding, animated-keyframe extraction, native Fusion static inspection, original DEX tracing, JVM regression tests and unsigned APK packaging all succeeded. The nine Android API 28–36 smoke jobs are still running/queued; API 28 had reached install/launch validation at the latest check.
+- The build produced an unsigned APK artifact (`HTC-Calendar-Android-9-16-renderer-candidate`, 2,061,711 bytes). Its SHA-256 is `e42014c8165097acafd332f6951351d1b6bf8283c68947760f9c33e449869880`. It remains a compatibility prototype, not a faithful completed HTC port.
 - The unsigned artifact is named `HTC-Calendar-Android-9-16-renderer-candidate`. It is still a partial compatibility build, not a faithful completed HTC port.
 - The source APK contains six original raster assets and seven M10 scenes. Exact-name texture scanning found 15 M10 image references absent from the source APK.
 - A pinned scan of 19 HTC framework, Fusion, launcher, calendar and widget packages from a public Sense ROM found four exact-basename candidates and left 11 names unresolved. The candidates have not been integrated because the public reference Calendar package is version 3.8.2213362932.352617, while the supplied original is version 3.0.2118332464.140764.
@@ -56,10 +65,57 @@ A release may be called a faithful HTC port only after all of these are true:
 
 The M10 outer record tree, 438 property bags across all seven original scenes, native control GUIDs, named-control hierarchy, core transform/property IDs and timeline marker records are decoded and covered by CI tests. The 4×4 month item scene contains 42 date-cell timelines and 380 controls; the recovered grid uses 73-unit horizontal and 104-unit vertical cell spacing, with separate normal-date, lunar-date, today-image, event-indicator and tap-target controls. The 4×4 list-view scene contains the header, seven weekday labels, month list and hitbox.
 
-The remaining blockers are the 11 unresolved original image names, proving the day-state alias mapping through the original Fusion loader, correlating texture records with compact FastLZ payload ranges, decoding timeline keyframe curves/interpolation, and extending the current 42-cell bitmap renderer to the complete M10 scene graph and runtime bindings. A matching Sense ROM resource package for the exact original build would resolve the largest remaining artwork gap. See [original texture dependencies](ORIGINAL_TEXTURE_DEPENDENCIES.md), [M10 decoder research](M10_DECODER_RESEARCH.md), [M10 tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
+The remaining blockers are the 11 unresolved original image names, proving the day-state alias mapping through the original Fusion loader, correlating texture records with compact FastLZ payload ranges, interpreting the extracted animated-property/keyframe payloads into verified runtime curves and interpolation, and replacing the current 42-cell bitmap renderer with a complete M10 scene-graph renderer and live bindings. The latest run exported the normalized month scene model, all seven byte-preserved M10 scene binaries, the named-control hierarchy, transform/geometry properties, animated transform keyframes and native Fusion runtime reports as separate artifacts. A matching Sense ROM resource package for the exact original build would resolve the largest remaining artwork gap. See [original texture dependencies](ORIGINAL_TEXTURE_DEPENDENCIES.md), [M10 decoder research](M10_DECODER_RESEARCH.md), [M10 tree format](M10_TREE_FORMAT.md), and [binary inspection](M10_BINARY_INSPECTION.md).
 
 Until those blockers are resolved, the branch must remain labelled as a compatibility prototype rather than a completed HTC port.
 
 ### Header geometry and date labels
 
 The original M10 preview confirms a compact 4x4 scene: a 72dp header with the tear-off badge at left, a 28dp weekday strip, and the 505x624 month grid below. The compatibility layout now uses the original proportions, a 60dp right navigation area, and the original app icon as the dynamic badge base. Weekday names use Android's medium day-name formatter as the original DEX does; the month title uses the abbreviated month plus year. The badge itself also acts as the previous-month touch target, avoiding an extra visible left arrow not present in the recovered scene preview.
+
+
+## Multi-calendar selection port (2026-12-27)
+
+- Added `ManageCalendarsActivity`, a native Android multi-choice calendar selector backed by `CalendarContract.Calendars`.
+- Selection is persisted in the app's `calendar` preferences and can be reset to all visible calendars.
+- AgendaList and compact Agenda queries now apply the selected calendar IDs to `CalendarContract.Instances`.
+- Month-grid event-day markers use the same selection, keeping the three widget variants consistent.
+- Agenda title / compact day label open the selector; the rest of each widget retains its existing calendar-opening behavior.
+- Empty selection is represented explicitly so it does not accidentally revert to showing every calendar.
+- This is a compatibility implementation of the original HTC multi-calendar behavior; it still needs device verification and CI compilation.
+
+
+## Compact Agenda countdown and date handling (2026-12-27)
+
+- Recovered the original `AgendaWidget.getCountDownInfo(long)` implementation from the decoded HTC APK. It rounds remaining time upward to whole minutes, splits the result into hours and minutes, uses singular/plural labels, and shows the localized “now” label once the event begins.
+- Ported that behavior into the compact 4x1 widget with Russian hour/minute plural forms and a countdown beside the relative event day.
+- Kept the existing event time range visible; the countdown supplements rather than replaces it.
+- Recovered the original `drawDate()` behavior: the compact scene's tear-off date is today's uppercase month abbreviation and numeric day.
+- Corrected all-day event date conversion to UTC before deriving the displayed calendar date. CalendarContract stores all-day instance boundaries in UTC; converting them through the device timezone can shift the visible date to the previous day.
+- The short-date pattern and Today prefix have since been ported. Remaining work is the original Fusion scene typography/layout, selected-event state parity, and compile/device validation.
+
+
+## Compact Agenda scene refinement (2026-12-27)
+
+- Inspected the original `AgendaWidget$UIHandler`: it updates a dedicated countdown label for timed appointments and uses a separate date label for other event categories. The countdown is not part of the date string.
+- Added a dedicated `compact_countdown` line to the 4x1 compatibility layout. Timed events show the rounded-up hours/minutes countdown; all-day events leave this line empty.
+- Countdown formatting follows the recovered HTC method's minute-ceiling behavior, with Russian grammatical plural forms and the localized “Сейчас:” label when the event has begun.
+- The compact event date now follows the system `date_format_short` setting and prefixes “Сегодня” only when the event falls on the current local calendar day, matching the original `getDateString()` decision.
+- The date is no longer replaced by the countdown; both fields remain distinct as in the original scene.
+- Calendar-selection dialog now strips its internal empty-selection sentinel when reopened, so a user can select calendars again after previously choosing none.
+- Exact Fusion label styling and original scene layout are still not fully reproduced; CI/device validation remains pending.
+
+- For all-day events, the UTC instance timestamp is first converted to a `LocalDate`, then reconstructed at local midnight for the visible date label. This avoids a one-day shift in positive UTC offsets while preserving the date selected by the calendar provider.
+
+
+## AgendaList query and time semantics (2026-12-27)
+
+- Compared `AgendaListWidget.renewCursor()` and `getEventDayInfo()` in the extracted original HTC smali.
+- The original list query begins at the current local day boundary and covers 60 Julian days. The compatibility implementation now uses local midnight and a calendar-day addition of 60 days rather than querying from the current minute for 90 fixed 24-hour periods.
+- Timed event labels now use Android's `DateFormat.getTimeFormat(context)`, which follows the device's actual 12/24-hour preference. Equal begin/end timestamps render a single time; otherwise the original hyphen-separated time range is used. The multi-day branch uses the same whole-24-hour duration test as HTC and only switches to a date range when `CalendarConstants.isRegularMeeting()` is false. For timed events that check uses the current Julian day in the device's local timezone; the original UTC branch applies only to all-day events, which are handled separately.
+- All-day events continue to display the localized all-day label. Multi-day timed events retain the date-range branch, while ongoing regular multi-day meetings retain their time-range branch.
+- The Android `CalendarContract.Instances` provider expands recurring instances; this is the modern replacement for the original HTC legacy `Calendar.Instances.CONTENT_BY_DAY_URI` query. Recurrence behavior still needs device-level verification.
+
+- Fixed the month-grid event-marker query for an explicitly empty calendar selection. The internal `__none__` sentinel now becomes SQL `1=0`, matching the AgendaList query, instead of being passed as a calendar ID.
+
+- Month-grid event-marker cache keys now include a deterministic hash of the selected-calendar set. This prevents an asynchronous refresh started under a previous selection from repopulating a cache entry that the newly selected calendars would read.

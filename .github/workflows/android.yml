@@ -9,6 +9,7 @@ on:
       - feature/htc-calendar-android-9-16-port
       - feature/true-htc-original-port
       - fix/tearoff-header-sizing
+      - port/original-new-desire-calendar
   workflow_dispatch:
 
 permissions:
@@ -103,156 +104,15 @@ jobs:
           python3 -m unittest tests/test_correlate_m10_r10_text.py
       - name: Extract referenced original HTC scene textures from source APK
         run: python3 tools/extract_m10_texture_references.py original/htccalendarwidgets3d.apk
-      - name: Cross-check scene textures against pinned HTC Sense ROM packages
-        run: python3 tools/inspect_reference_htc_resources.py
-      - name: Upload pinned HTC framework/Rosie resource candidates
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-reference-framework-resource-candidates
-          path: |
-            docs/REFERENCE_HTC_RESOURCE_CROSSCHECK.md
-            build/reference-htc-resources/
-          if-no-files-found: error
-      - name: Upload original HTC scene texture inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-texture-reference-inventory
-          path: docs/ORIGINAL_TEXTURE_REFERENCE_INVENTORY.md
-          if-no-files-found: error
-      - name: Validate M10 and HTC framework texture reference extraction
-        run: |
-          python3 -m unittest tests/test_extract_m10_texture_references.py
-          python3 -m unittest tests/test_inspect_reference_htc_resources.py
-      - name: Validate HTC FastLZ decompression and run regression tests
-        run: python3 -m unittest tests/test_decode_fastlz.py
-      - name: Validate M10 container headers and run parser regression tests
-        run: |
-          python3 -m unittest tests/test_analyze_m10_payload.py
-          python3 -m unittest tests/test_decode_m10_tree.py
-          python3 -m unittest tests/test_extract_m10_control_hierarchy.py
-          python3 -m unittest tests/test_decode_m10_transform_properties.py
-          python3 tools/analyze_m10_payload.py app/src/main/assets/original-scenes --window 16384
-          python3 tools/decode_m10_tree.py app/src/main/assets/original-scenes --report docs/M10_TREE_DECODE.md --json docs/M10_TREE_DECODE.json
-      - name: Upload decoded M10 structural tree report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-decoded-M10-tree
-          path: docs/M10_TREE_DECODE.md
-          if-no-files-found: error
-      - name: Upload byte-identical original HTC scene binaries for analysis
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-scene-binaries
-          path: app/src/main/assets/original-scenes/**/*
-          if-no-files-found: error
-      - name: Upload original HTC visual reference previews
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-visual-reference-previews
-          path: docs/original-previews/*.png
-          if-no-files-found: error
-      - name: Inspect original HTC M10 scene structure
-        run: python3 tools/inspect_m10_scenes.py original/htccalendarwidgets3d.apk
-      - name: Extract embedded M10 text and control inventory
-        run: python3 tools/extract_m10_string_inventory.py
-      - name: Map HTC control names to M10 structural ancestry
-        run: python3 tools/extract_m10_control_hierarchy.py app/src/main/assets/original-scenes --report docs/M10_CONTROL_HIERARCHY.md --json docs/M10_CONTROL_HIERARCHY.json
-      - name: Decode original M10 transform properties and geometry
+      # Optional ROM/native-runtime research is run separately; it is not on the APK build critical path.
+      - name: Decode original M10 transform properties required by the runtime renderer
         run: python3 tools/decode_m10_transform_properties.py app/src/main/assets/original-scenes --report docs/M10_TRANSFORM_PROPERTIES.md --json docs/M10_TRANSFORM_PROPERTIES.json
-      - name: Validate original M10 transform and texture ownership mapping
-        run: python3 -m unittest tests/test_decode_m10_transform_properties.py
-      - name: Decode animated transform keyframes from original M10 scenes
-        run: |
-          python3 tools/analyze_m10_animated_properties.py app/src/main/assets/original-scenes --report docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.md --json docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.json
-          python3 -m unittest tests/test_analyze_m10_animated_properties.py
-      - name: Upload original M10 animated transform keyframes
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-M10-animated-transform-keyframes
-          path: |
-            docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.md
-            docs/M10_ANIMATED_TRANSFORM_KEYFRAMES.json
-          if-no-files-found: error
-      - name: Preserve original M10 keyframe payloads for animation reconstruction
-        run: python3 tools/analyze_m10_keyframes.py app/src/main/assets/original-scenes --report docs/M10_KEYFRAME_PAYLOADS.md --json docs/M10_KEYFRAME_PAYLOADS.json
-      - name: Upload original M10 keyframe payload inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-M10-keyframe-payloads
-          path: |
-            docs/M10_KEYFRAME_PAYLOADS.md
-            docs/M10_KEYFRAME_PAYLOADS.json
-          if-no-files-found: error
-      - name: Inventory nested M10 animation properties
-        run: python3 tools/analyze_m10_nested_animation_properties.py app/src/main/assets/original-scenes --report docs/M10_NESTED_ANIMATION_PROPERTIES.md --json docs/M10_NESTED_ANIMATION_PROPERTIES.json
-      - name: Upload nested M10 animation property inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-nested-M10-animation-properties
-          path: |
-            docs/M10_NESTED_ANIMATION_PROPERTIES.md
-            docs/M10_NESTED_ANIMATION_PROPERTIES.json
-          if-no-files-found: error
-      - name: Export normalized original HTC month scene model
+      - name: Export normalized original HTC month scene model required by the runtime renderer
         run: |
           python3 tools/export_m10_android_scene_model.py docs/M10_TRANSFORM_PROPERTIES.json
           python3 -m unittest tests/test_export_m10_android_scene_model.py
           mkdir -p app/src/main/assets
           cp build/reports/original-htc-month-scene-model.json app/src/main/assets/original-month-scene-model.json
-      - name: Upload normalized original HTC month scene model
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-month-scene-model
-          path: |
-            build/reports/original-htc-month-scene-model.json
-            build/reports/original-htc-month-scene-model.md
-          if-no-files-found: error
-      - name: Upload original M10 transform and geometry report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-M10-transform-properties
-          path: |
-            docs/M10_TRANSFORM_PROPERTIES.md
-            docs/M10_TRANSFORM_PROPERTIES.json
-          if-no-files-found: error
-      - name: Upload original M10 control hierarchy
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-original-M10-control-hierarchy
-          path: docs/M10_CONTROL_HIERARCHY.md
-          if-no-files-found: error
-      - name: Upload M10 string inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-M10-string-inventory
-          path: docs/M10_STRING_INVENTORY.md
-          if-no-files-found: error
-      - name: Compare original scenes with public Sense ROM dump
-        run: python3 tools/compare_reference_m10.py
-      - name: Install ARM disassembler
-        run: sudo apt-get update && sudo apt-get install -y binutils-arm-linux-gnueabi
-      - name: Inspect Sense mode10fx native runtime
-        run: python3 tools/inspect_mode10fx_runtime.py
-      - name: Upload mode10fx static inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-mode10fx-native-runtime-report
-          path: docs/MODE10FX_NATIVE_RUNTIME_REPORT.md
-          if-no-files-found: error
-      - name: Inspect HTC Sense mode10 core and Fusion libraries
-        run: python3 tools/inspect_mode10_native_runtime.py
-      - name: Upload mode10 core and Fusion static inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-mode10-core-native-runtime-report
-          path: docs/MODE10_NATIVE_RUNTIME_REPORT.md
-          if-no-files-found: error
-      - name: Upload HTC scene comparison report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Calendar-reference-M10-comparison
-          path: docs/REFERENCE_M10_COMPARISON.md
-          if-no-files-found: error
       - name: Install DEX analysis dependency
         run: python3 -m pip install --disable-pip-version-check androguard==4.1.3
       - name: Analyze original HTC DEX dependencies

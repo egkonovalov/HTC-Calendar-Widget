@@ -189,14 +189,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 context, widgetId * 2 + 2, next,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
-        // Resolve the calendar launch route once. Repeating PackageManager IPC
-        // for all 42 cells can stall widget construction on some emulator/OEM builds.
-        long probeMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
-                .toInstant().toEpochMilli();
-        Intent calendarProbe = new Intent(Intent.ACTION_VIEW,
-                Uri.parse(CalendarDayUris.calendarTime(probeMillis)));
-        boolean hasCalendarTimeActivity =
-                calendarProbe.resolveActivity(context.getPackageManager()) != null;
+        // Do not resolve a content:// Intent through PackageManager here.
+        // On Android 16 this path asks ContentResolver.getType() for the URI,
+        // which can block on a dead/slow system_server and stall widget creation.
+        // Google Calendar and the HTC calendar route both accept the legacy
+        // /time/<millis> URI; keep each date click deterministic and IPC-free.
+        final boolean hasCalendarTimeActivity = true;
 
         // Keep the original 42 date cells as independent controls rather than
         // flattening their visible state into a single bitmap.
@@ -247,14 +245,14 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
             manager.updateAppWidget(widgetId,
                     buildRemoteViews(context, widgetId, targetOffset, firstFrame));
 
-            for (int frame = 1; frame <= 10; frame++) {
+            for (int frame = 1; frame <= OriginalMonthListAnimation.OFFSCREEN_LAST; frame++) {
                 Bitmap bitmap = renderer.renderMonthListChangeFrame(
-                        current, adjacent, frame / 10f, direction);
+                        current, adjacent, frame / (float) OriginalMonthListAnimation.OFFSCREEN_LAST, direction);
                 RemoteViews partial = new RemoteViews(
                         context.getPackageName(), R.layout.widget_placeholder);
                 partial.setImageViewBitmap(R.id.calendar_scene_bitmap, bitmap);
                 manager.partiallyUpdateAppWidget(widgetId, partial);
-                if (frame < 10) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
+                if (frame < OriginalMonthListAnimation.OFFSCREEN_LAST) Thread.sleep(MONTH_ANIMATION_FRAME_DELAY_MS);
             }
             OriginalMonthWindow targetWindow = OriginalMonthWindow.atOffset(
                     Calendar.getInstance(), targetOffset);
@@ -307,14 +305,24 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         return OriginalMonthGrid.normalizeWeekStart(configured);
     }
 
-    private static String eventCacheKey(List<OriginalMonthGrid.DayCell> cells) {
-        return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date;
+    private static Set<String> readSelectedCalendars(Context context) {
+        Set<String> stored = context.getSharedPreferences(
+                AgendaWidgetRenderer.PREFS, Context.MODE_PRIVATE)
+                .getStringSet(AgendaWidgetRenderer.SELECTED_CALENDARS, null);
+        return stored == null ? null : new HashSet<>(stored);
+    }
+
+    private static String eventCacheKey(List<OriginalMonthGrid.DayCell> cells,
+                                        Set<String> selectedCalendars) {
+        int selectionHash = selectedCalendars == null ? 0 : selectedCalendars.hashCode();
+        return "event_days_" + cells.get(0).date + "_" + cells.get(cells.size() - 1).date
+                + "_cal_" + Integer.toHexString(selectionHash);
     }
 
     private Set<LocalDate> readCachedEventDays(
             Context context, List<OriginalMonthGrid.DayCell> cells) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String key = eventCacheKey(cells);
+        String key = eventCacheKey(cells, readSelectedCalendars(context));
         Set<String> stored = prefs.getStringSet(key, null);
         Set<LocalDate> result = new HashSet<>();
         if (stored == null) return result;
@@ -339,7 +347,11 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 CalendarContract.AUTHORITY, 0) == null) return;
 
         Context app = context.getApplicationContext();
-        String key = eventCacheKey(cells);
+        List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
+        // Snapshot the selection once. The cache key and provider query must use
+        // the same calendar set even if the user changes selection mid-refresh.
+        Set<String> selectedCalendars = readSelectedCalendars(app);
+        String key = eventCacheKey(queryCells, selectedCalendars);
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long updatedAt = prefs.getLong(key + "_updated", 0L);
         if (updatedAt > 0L && System.currentTimeMillis() - updatedAt < EVENT_CACHE_TTL_MS) {
@@ -347,10 +359,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         }
         if (!EVENT_REFRESHES.add(key)) return;
 
-        List<OriginalMonthGrid.DayCell> queryCells = new java.util.ArrayList<>(cells);
         EVENT_EXECUTOR.execute(() -> {
             try {
-                Set<LocalDate> eventDays = loadEventDays(app, queryCells);
+                Set<LocalDate> eventDays = loadEventDays(app, queryCells, selectedCalendars);
                 Set<String> serialized = new HashSet<>();
                 for (LocalDate date : eventDays) serialized.add(date.toString());
                 prefs.edit().putStringSet(key, serialized)
@@ -372,7 +383,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     }
 
     private Set<LocalDate> loadEventDays(
-            Context context, List<OriginalMonthGrid.DayCell> cells) {
+            Context context, List<OriginalMonthGrid.DayCell> cells,
+            Set<String> selectedCalendars) {
         Set<LocalDate> result = new HashSet<>();
         if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
                 != PackageManager.PERMISSION_GRANTED) return result;
@@ -390,11 +402,29 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         final int julianOffset = 2440588;
         int gridStart = (int) (firstDate.toEpochDay() + julianOffset);
         int gridEnd = gridStart + dayCount - 1;
+        String selection = null;
+        String[] selectionArgs = null;
+        if (selectedCalendars != null && !selectedCalendars.isEmpty()) {
+            if (selectedCalendars.contains("__none__")) {
+                // Match AgendaList's explicit empty-selection behavior.
+                selection = "1=0";
+            } else {
+                StringBuilder placeholders = new StringBuilder();
+                selectionArgs = new String[selectedCalendars.size()];
+                int index = 0;
+                for (String calendarId : selectedCalendars) {
+                    if (placeholders.length() > 0) placeholders.append(",");
+                    placeholders.append("?");
+                    selectionArgs[index++] = calendarId;
+                }
+                selection = CalendarContract.Instances.CALENDAR_ID + " IN (" + placeholders + ")";
+            }
+        }
         try (Cursor cursor = context.getContentResolver().query(
                 builder.build(),
                 new String[]{CalendarContract.Instances.START_DAY,
                         CalendarContract.Instances.END_DAY},
-                null, null, null)) {
+                selection, selectionArgs, null)) {
             if (cursor != null) {
                 while (cursor.moveToNext()) {
                     int eventStart = cursor.getInt(0);

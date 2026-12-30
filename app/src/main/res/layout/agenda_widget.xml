@@ -3,21 +3,29 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="2dp"
-    android:background="@drawable/htc_sense_common_panel_gradient">
+    android:background="@drawable/htc_new_desire_s3cal_panel">
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="85dp"
+        android:layout_gravity="top"
+        android:scaleType="fitXY"
+        android:src="@drawable/htc_new_desire_s3cal_top"
+        android:contentDescription="@null" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="62dp"
+            android:layout_height="63dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/htc_sense4_reference_calendar_header_9">
+            android:background="@android:color/transparent">
             <ImageView
                 android:id="@+id/agenda_tearoff"
-                android:layout_width="72dp"
-                android:layout_height="62dp"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:layout_marginStart="3dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="HTC calendar" />
             <TextView
@@ -25,37 +33,69 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:layout_marginStart="-18dp"
                 android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:text="Agenda"
-                android:textColor="#FFF4F5F6"
-                android:textSize="23sp"
-                android:fontFamily="sans-serif" />
-            <TextView
-                android:layout_width="36dp"
+                android:paddingStart="7dp"
+                android:text="Календарь"
+                android:textColor="#FFF0F2F4"
+                android:textSize="20sp"
+                android:fontFamily="sans-serif"
+                android:shadowColor="#80000000"
+                android:shadowDx="0"
+                android:shadowDy="0"
+                android:shadowRadius="1"
+                android:includeFontPadding="false"
+                android:singleLine="true" />
+            <ImageView
+                android:layout_width="38dp"
                 android:layout_height="match_parent"
-                android:gravity="center"
-                android:background="@drawable/htc_sense_common_panel_navbar_button_rest"
-                android:text="›"
-                android:textColor="#FFF4F5F6"
-                android:textSize="32sp" />
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:background="@android:color/transparent"
+                android:contentDescription="@null" />
         </LinearLayout>
-        <TextView
+        <LinearLayout
             android:id="@+id/agenda_subtitle"
             android:layout_width="match_parent"
-            android:layout_height="27dp"
+            android:layout_height="23dp"
+            android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:background="#FF101214"
-            android:textColor="#FFBFC3C7"
-            android:textSize="12sp" />
+            android:background="#FF101214">
+            <TextView
+                android:id="@+id/agenda_subtitle_week"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical|start"
+                android:textColor="#FFBFC5CA"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/agenda_subtitle_date"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:textColor="#FFBFC5CA"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false" />
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/agenda_items"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:background="#FF17191B" />
+            android:background="#D917191B" />
+        <ImageView
+            android:id="@+id/agenda_footer"
+            android:layout_width="match_parent"
+            android:layout_height="11dp"
+            android:scaleType="fitXY"
+            android:src="@drawable/htc_new_desire_s3cal_footer"
+            android:contentDescription="@null" />
     </LinearLayout>
 </FrameLayout>
