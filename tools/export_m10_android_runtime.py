@@ -142,6 +142,10 @@ def export_scene(scene, tree_scene=None):
                 }
                 if "decoded_vectors" in instance:
                     item["decoded_vectors"] = instance["decoded_vectors"]
+                if "frame_index" in instance:
+                    item["frame_index"] = instance["frame_index"]
+                if "value_tag" in instance:
+                    item["value_tag"] = instance["value_tag"]
                 exported_instances.append(item)
             mask_property_instances[name] = exported_instances
         mask_property_headers = []
