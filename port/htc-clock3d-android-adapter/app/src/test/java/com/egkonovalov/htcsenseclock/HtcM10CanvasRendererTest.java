@@ -8,6 +8,27 @@ import java.util.Map;
 import static org.junit.Assert.*;
 
 public class HtcM10CanvasRendererTest {
+
+    @Test public void authoredRootViewportUsesClockSceneDimensionsNotRosieContainerPadding()
+            throws org.json.JSONException {
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Dimensions",HtcM10SceneAssetLoader.Property.value(
+                new org.json.JSONArray("[530,344]")));
+        properties.put("Position",HtcM10SceneAssetLoader.Property.value(
+                new org.json.JSONArray("[265,172,0]")));
+        properties.put("Scale",HtcM10SceneAssetLoader.Property.value(
+                new org.json.JSONArray("[1,1,1]")));
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"timeline.tiltanim","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),properties);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather.m10",Collections.singletonList(root),
+                Collections.singletonMap(root.name,root));
+        float[] bounds=HtcM10CanvasRenderer.rootSceneViewportBounds(scene,Collections.emptyMap());
+        assertNotNull(bounds);
+        assertArrayEquals(new float[]{0f,0f,530f,344f},bounds,1e-4f);
+    }
+
     @Test public void preservesAnimatedParentControlFramesForTextureHierarchy() {
         HtcM10SceneAssetLoader.Control parent = new HtcM10SceneAssetLoader.Control(
                 "0x474c", "0x421c", Collections.emptyList(), "til", "unmapped",
