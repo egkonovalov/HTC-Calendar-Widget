@@ -76,5 +76,14 @@ public class HtcM10SceneHitTesterTest {
                 30f,102f,53f,1f));
         assertFalse(HtcM10SceneHitTester.containsScenePoint(scene,mask,Collections.emptyMap(),
                 30f,118f,77f,0f));
+        HtcM10CameraMatrices camera=new HtcM10CameraMatrices(
+                HtcM10DeviceCameraSetup.create(600,600));
+        HtcM10CameraMatrices.ProjectedPoint inside=camera.project(102f,53f,0f);
+        HtcM10CameraMatrices.ProjectedPoint outside=camera.project(118f,77f,0f);
+        assertTrue(inside.insideClipVolume);
+        assertTrue(HtcM10SceneHitTester.containsScreenPoint(scene,mask,Collections.emptyMap(),
+                30f,camera,inside.x,inside.y));
+        assertFalse(HtcM10SceneHitTester.containsScreenPoint(scene,mask,Collections.emptyMap(),
+                30f,camera,outside.x,outside.y));
     }
 }
