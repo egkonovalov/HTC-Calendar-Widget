@@ -258,7 +258,12 @@ public final class HtcM10CanvasRenderer {
         // The original root timeline Dimensions are the authored child viewport
         // (530x344), while the Rosie SceneContainer is 530x414. Do not fit to
         // visible child content or stretch it to the host container's extra 70 units.
-        float[] authoredViewport=rootSceneViewportBounds(scene,projectionFrames);
+        float[] authoredViewport=null;
+        try {
+            authoredViewport=rootSceneViewportBounds(scene,projectionFrames);
+        } catch(org.json.JSONException malformedRootViewport) {
+            // Retain the recovered visible-content bounds if root metadata is malformed.
+        }
         if(authoredViewport!=null) {
             minX=authoredViewport[0]; minY=authoredViewport[1];
             maxX=authoredViewport[2]; maxY=authoredViewport[3];
