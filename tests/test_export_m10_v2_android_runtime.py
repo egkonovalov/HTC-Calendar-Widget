@@ -27,7 +27,15 @@ class M10V2RuntimeExportTests(unittest.TestCase):
                         "Position":[1.0,2.0,0.0],"Rotation":[0.0,0.0,0.0,1.0],
                         "Scale":[1.0,1.0,1.0],
                         "Vertices":[[0,0,0,0,0],[10,0,0,1,0],
-                                    [10,10,0,1,1],[0,10,0,0,1]]
+                                    [10,10,0,1,1],[0,10,0,0,1]],
+                        "Opacity":{"decoded_track":{
+                            "kind":"scalar","sampling_mode":"sparse",
+                            "header_hex":"track-header","wrapper_word":0,
+                            "samples":[
+                                {"frame":0,"frame_delta_to_next":10,"value":0.2},
+                                {"frame":10,"frame_delta_to_next":30,"value":0.8}],
+                            "terminal":{"frame":40,"terminal_word":30}
+                        }}
                     }
                 }
             ]
@@ -41,6 +49,10 @@ class M10V2RuntimeExportTests(unittest.TestCase):
                          [[0,0,0],[10,0,0],[10,10,0],[0,10,0]])
         self.assertEqual([m["name"] for m in root["markers"]],["In","Rest"])
         self.assertEqual(sprite["native_class"],"FxDynamicImage")
+        self.assertEqual(sprite["scene"]["Opacity"]["kind"],"scalar")
+        self.assertEqual(sprite["scene"]["Opacity"]["keys"],
+                         [{"frame":0,"value":0.2},{"frame":10,"value":0.8}])
+        self.assertEqual(sprite["scene"]["Opacity"]["terminal"]["frame"],40)
 
 if __name__=="__main__":
     unittest.main()
