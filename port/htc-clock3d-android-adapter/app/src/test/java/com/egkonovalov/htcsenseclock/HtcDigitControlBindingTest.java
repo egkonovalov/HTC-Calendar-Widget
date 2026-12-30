@@ -62,6 +62,30 @@ public class HtcDigitControlBindingTest {
         assertNull(binding.slot(0).bottom.amPm);
     }
 
+    @Test public void appliesGlyphFramesAndCenterVisibilityToBothHalves() {
+        HtcDigitControlBinding binding = HtcDigitControlBinding.bind(scene(false), state());
+        HtcM10TimelineExecutor executor = new HtcM10TimelineExecutor(
+                scene(false),
+                new HtcM10TimelineExecutor.Scheduler() {
+                    public long nowMillis() { return 0L; }
+                    public void postDelayed(Runnable task, long delayMillis) {}
+                    public void remove(Runnable task) {}
+                },
+                (root, frame, frames, completed, trigger) -> {},
+                null, 16L);
+        binding.applyTo(executor);
+        assertEquals(Float.valueOf(0f),
+                executor.manualFrames().get("Ltop_0/timeline.first"));
+        assertEquals(Float.valueOf(9f),
+                executor.manualFrames().get("Lbottom_0/timeline.center"));
+        assertEquals(Boolean.FALSE,
+                executor.visibilityAtOffset("Ltop_0/timeline.first"));
+        assertEquals(Boolean.TRUE,
+                executor.visibilityAtOffset("Lbottom_0/timeline.center"));
+        assertEquals(Boolean.FALSE,
+                executor.visibilityAtOffset("Ltop_0/timeline.second"));
+    }
+
     @Test public void rejectsSceneWithoutCompleteEightLayerTopology() {
         HtcM10SceneAssetLoader.Scene incomplete = scene(false);
         List<HtcM10SceneAssetLoader.Control> controls =
