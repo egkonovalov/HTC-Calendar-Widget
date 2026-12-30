@@ -33,7 +33,7 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
     private final HtcM10SceneAssetLoader.Scene scene;
     private final Scheduler scheduler;
     private final FrameSink sink;
-    private final PlaybackListener listener;
+    private final List<PlaybackListener> listeners = new ArrayList<>();
     private final long frameDurationMs;
     private final Map<String,Float> manualFrames = new LinkedHashMap<>();
     private final Map<String,CharSequence> texts = new LinkedHashMap<>();
@@ -47,7 +47,8 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             throw new IllegalArgumentException("scene, scheduler and sink are required");
         if (frameDurationMs <= 0) throw new IllegalArgumentException("frameDurationMs must be positive");
         this.scene=scene; this.scheduler=scheduler; this.sink=sink;
-        this.listener=listener; this.frameDurationMs=frameDurationMs;
+        if (listener != null) listeners.add(listener);
+        this.frameDurationMs=frameDurationMs;
     }
 
     @Override public boolean hasControl(String name) {
@@ -109,6 +110,10 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         if (playback != null && playback.task != null) scheduler.remove(playback.task);
     }
 
+    public void addPlaybackListener(PlaybackListener listener) {
+        if (listener != null && !listeners.contains(listener)) listeners.add(listener);
+    }
+
     public CharSequence text(String controlName) { return texts.get(controlName); }
     public Boolean visibility(String controlName) { return visibility.get(controlName); }
     public Map<String,Float> manualFrames() {
@@ -144,7 +149,8 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
 
     private void finish(Playback p) {
         active.remove(p.name);
-        if (listener != null) listener.onPlaybackComplete(p.name,p.trigger);
+        for (PlaybackListener callback : new ArrayList<>(listeners))
+            callback.onPlaybackComplete(p.name,p.trigger);
     }
 
     private void emit(String rootName,float frame,boolean completed,boolean event) {
