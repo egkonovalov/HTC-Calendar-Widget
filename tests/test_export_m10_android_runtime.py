@@ -7,8 +7,9 @@ class RuntimeSceneExportTests(unittest.TestCase):
             "offset": "0x1234", "control_name": "timeline.test", "native_class": "FxTimelineControl",
             "class_guid": "guid", "bag_uuid": "uuid", "bag_truncated": False,
             "bag_properties": {"Control Name": "timeline.test"},
-            "scene_properties": {"Markers": {"decoded": [{"frame": 0, "type": 31, "name": "Build"}, {"frame": 30, "type": 11, "name": "Idle"}, {"frame": 40, "type": 21, "name": "Exit"}]}, "PlaybackMode": {"wrapper_tag": "0x3f800000"}},
             "scene_properties": {
+                "Markers": {"decoded": [{"frame": 0, "type": 31, "name": "Build"}, {"frame": 30, "type": 11, "name": "Idle"}, {"frame": 40, "type": 21, "name": "Exit"}]},
+                "PlaybackMode": {"wrapper_tag": "0x3f800000"},
                 "Opacity": {"decoded_track": {"header_hex": "abcd",
                     "samples": [{"frame": 0, "value": 0.0}, {"frame": 10, "value": 1.0}],
                     "terminal": {"frame": 11, "terminal_word": 7}}},
