@@ -167,7 +167,36 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
         "terminal":terminal,
     }
 
+def decode_mask_vector_list(name: str, raw: bytes):
+    """Decode the verified M10 mask vector-list record while retaining source bytes."""
+    if name not in {"MaskVertices", "MaskNormals", "MaskPlanes"} or len(raw) < 8:
+        return None
+    # Property value starts with the 0x0e4a4722 wrapper, followed by a
+    # nested flags=2 record whose payload is a packed sequence of float32 XYZ.
+    if raw[:4] != bytes.fromhex("22474a0e"):
+        return None
+    record_word, record_tag = struct.unpack_from("<II", raw, 4)
+    payload_size, flags = record_word >> 4, record_word & 0x0f
+    if flags != 2 or record_tag != 0x7c989e34:
+        return None
+    if payload_size == 0 or payload_size % 12 != 0 or len(raw) != 8 + payload_size:
+        return None
+    values = struct.unpack("<" + "f" * (payload_size // 4), raw[8:])
+    if not all(math.isfinite(value) for value in values):
+        return None
+    vectors = [list(values[index:index + 3]) for index in range(0, len(values), 3)]
+    return {
+        "raw_hex": raw.hex(),
+        "size": len(raw),
+        "record_tag": "0x%08x" % record_tag,
+        "vector_count": len(vectors),
+        "decoded_vectors": vectors,
+    }
+
 def decode_value(name: str | None, raw: bytes):
+    mask_vectors = decode_mask_vector_list(name, raw) if name else None
+    if mask_vectors is not None:
+        return mask_vectors
     animated=decode_m10_v2_animation_track(name,raw)
     if animated is not None:
         return {"decoded_track":animated}
