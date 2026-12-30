@@ -1,23 +1,75 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:gravity="center_vertical"
-    android:padding="12dp" android:background="#CC20242A">
-    <LinearLayout android:id="@+id/clock_group" android:layout_width="0dp" android:layout_height="wrap_content"
-        android:layout_weight="1" android:orientation="vertical">
-        <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:format12Hour="h:mm" android:format24Hour="HH:mm"
-            android:textColor="#FFFFFFFF" android:textSize="42sp" />
-        <TextClock android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"
-            android:textColor="#FFDDDDDD" android:textSize="13sp" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#CC20242A">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:id="@+id/clock_group"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextClock
+                android:id="@+id/clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="#FFFFFFFF"
+                android:textSize="42sp" />
+            <TextClock
+                android:id="@+id/date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="EEE, d MMM"
+                android:format24Hour="EEE, d MMM"
+                android:textColor="#FFDDDDDD"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/weather_group"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="end">
+            <TextView
+                android:id="@+id/temperature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="—°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="28sp" />
+            <TextView
+                android:id="@+id/condition"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Погодный источник ещё не перенесён"
+                android:textColor="#FFDDDDDD"
+                android:textSize="12sp" />
+            <TextView
+                android:id="@+id/city"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="—"
+                android:textColor="#FFDDDDDD"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
-    <LinearLayout android:id="@+id/weather_group" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="end">
-        <TextView android:id="@+id/temperature" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="—°" android:textColor="#FFFFFFFF" android:textSize="28sp" />
-        <TextView android:id="@+id/condition" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="Погодный источник ещё не перенесён" android:textColor="#FFDDDDDD" android:textSize="12sp" />
-        <TextView android:id="@+id/city" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="—" android:textColor="#FFDDDDDD" android:textSize="12sp" />
-    </LinearLayout>
-</LinearLayout>
+
+    <ImageView
+        android:id="@+id/m10_scene"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@string/htc_scene_description"
+        android:clickable="false"
+        android:focusable="false" />
+</FrameLayout>
