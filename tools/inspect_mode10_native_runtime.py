@@ -288,6 +288,7 @@ def inspect(item: dict) -> list[str]:
         native_trace_disassembly = []
         render_node_disassembly = ""
         sprite_property_disassembly = ""
+        font_library_disassembly = ""
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
@@ -370,6 +371,8 @@ def inspect(item: dict) -> list[str]:
             render_node_disassembly = disassemble(lib, 0x5073c, 0x300)
             # Sprite::RegisterSpriteProperties is local in this build.
             sprite_property_disassembly = disassemble(lib, 0x61bc4, 0x180)
+            # FontLibrary::FindFont is exported but absent from the earlier target report.
+            font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
@@ -628,6 +631,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Sprite::RegisterSpriteProperties direct address trace (0x61bc4)",
         sprite_property_disassembly.strip(),
+        "",
+        "### FontLibrary::FindFont direct address trace (0x4d360)",
+        font_library_disassembly.strip(),
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
