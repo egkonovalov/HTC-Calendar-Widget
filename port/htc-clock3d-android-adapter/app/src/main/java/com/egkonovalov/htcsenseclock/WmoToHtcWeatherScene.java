@@ -1,13 +1,11 @@
 package com.egkonovalov.htcsenseclock;
 
 /**
- * Maps New Desire's Open-Meteo WMO weather code to the HTC weather scene
- * embedded in the legacy M10 v2 HtcWeather3DWidget assets. These condition scenes
- * are separate from the newer M10 v14 clock/weather parent scenes; cross-version
- * scene-container compatibility must be verified before runtime integration.
+ * Maps New Desire's Open-Meteo WMO weather code to the same-release HTC M10 v14
+ * weather condition scenes extracted from com.htc.widget3d.weather.
  *
- * WeatherView in the original HTC APK constructs Port/s_XX.m10, resolves
- * timeline.s_XX, and starts its "In" marker. These are not weather_m_XX files.
+ * The 44 weather_m_XX scenes share the M10 v14 format with clock_weather_half.m10
+ * and are rendered inside the matching v14 forecast-weather scene container.
  */
 public final class WmoToHtcWeatherScene {
     private WmoToHtcWeatherScene() {}
@@ -19,18 +17,18 @@ public final class WmoToHtcWeatherScene {
 
     /** Exact HTC asset basename used by WeatherView: Port/s_XX.m10. */
     public static String assetName(int wmoCode, boolean night) {
-        return String.format(java.util.Locale.ROOT, "s_%02d.m10",
+        return String.format(java.util.Locale.ROOT, "weather_m_%02d.m10",
                 sceneId(wmoCode, night));
     }
 
     /** Full asset path within the APK's assets directory. */
     public static String assetPath(int wmoCode, boolean night) {
-        return "Port/" + assetName(wmoCode, night);
+        return "htc_m10_weather/" + assetName(wmoCode, night) + ".json";
     }
 
     /** Timeline control name used by the original widget when timeline support is enabled. */
     public static String timelineName(int wmoCode, boolean night) {
-        return String.format(java.util.Locale.ROOT, "timeline.s_%02d",
+        return String.format(java.util.Locale.ROOT, "weather_m_%02d",
                 sceneId(wmoCode, night));
     }
 
