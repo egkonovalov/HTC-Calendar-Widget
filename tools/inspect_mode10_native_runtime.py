@@ -394,7 +394,7 @@ def inspect(item: dict) -> list[str]:
                 except ValueError:
                     continue
                 local_text_method_disassembly.append(
-                    f"### {fields[2]} (0x{address:x})\\n"
+                    f"### {fields[2]} (0x{address:x})\n"
                     + disassemble(lib, address, 0x180).strip()
                 )
             lines = full_disassembly.splitlines()
@@ -660,7 +660,7 @@ def inspect(item: dict) -> list[str]:
         font_library_disassembly.strip(),
         "",
         "### Local Text layout and render method traces",
-        "\\n\\n".join(local_text_method_disassembly),
+        "\n\n".join(local_text_method_disassembly),
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
