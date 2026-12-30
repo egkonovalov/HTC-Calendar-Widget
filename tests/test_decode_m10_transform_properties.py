@@ -36,7 +36,7 @@ class M10TransformDecodeTests(unittest.TestCase):
         # MaskVertices is a nested List<List<Vector3>> indexed by keyframe,
         # so it must not be decoded as a flat Vector3 list.
         self.assertIsNone(decode_mask_vector_list("MaskVertices", raw))
-        self.assertIsNone(decode_value("MaskVertices", raw))
+        self.assertEqual(decode_value("MaskVertices", raw)["raw_hex"], raw.hex())
 
         # Normals and planes use the simple List<Vector3> property type.
         self.assertEqual(decode_value("MaskNormals", raw)["vector_count"], 2)
