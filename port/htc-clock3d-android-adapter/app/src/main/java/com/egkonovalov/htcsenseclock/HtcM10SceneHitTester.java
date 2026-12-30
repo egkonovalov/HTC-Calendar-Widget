@@ -10,6 +10,51 @@ import java.util.Map;
 public final class HtcM10SceneHitTester {
     private HtcM10SceneHitTester() {}
 
+    public static final class Bounds {
+        public final float left,top,right,bottom;
+        private Bounds(float left,float top,float right,float bottom) {
+            this.left=left;this.top=top;this.right=right;this.bottom=bottom;
+        }
+        public float width(){return right-left;}
+        public float height(){return bottom-top;}
+    }
+
+    /** Projects the active Type-2 mask mesh through the same fitted scene and device camera as the renderer. */
+    public static Bounds screenBoundsForMask(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control mask,Map<String,HtcM10ControlFrame> frames,
+            float frame,HtcM10CameraMatrices camera,float pixelsPerM10Unit,
+            float originX,float originY) {
+        if(scene==null||mask==null||camera==null||!mask.isMask()
+                ||mask.maskRuntimeType()!=2||!Float.isFinite(pixelsPerM10Unit)
+                ||pixelsPerM10Unit<=0f) return null;
+        HtcM10HierarchyTransform.World world=parentWorld(scene,mask,frames);
+        if(world==null||!world.visible||world.opacity<=0f) return null;
+        java.util.List<float[][]> vertexFrames=mask.maskVertexFrames();
+        if(vertexFrames.isEmpty()) return null;
+        int index=HtcM10MaskHitTester.selectKeyframeIndex(
+                frame,mask.maskKeyframes(),vertexFrames.size());
+        if(index<0||index>=vertexFrames.size()) return null;
+        float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
+        float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
+        for(float[] vertex:vertexFrames.get(index)) {
+            HtcM10HierarchyTransform.Point point=world.map(vertex[0],vertex[1],vertex[2]);
+            HtcM10CameraMatrices.ProjectedPoint projected=camera.project(
+                    point.x*pixelsPerM10Unit+originX,
+                    point.y*pixelsPerM10Unit+originY,
+                    point.z*pixelsPerM10Unit);
+            if(projected.clipW<=0f||!Float.isFinite(projected.x)||!Float.isFinite(projected.y)) continue;
+            minX=Math.min(minX,projected.x);minY=Math.min(minY,projected.y);
+            maxX=Math.max(maxX,projected.x);maxY=Math.max(maxY,projected.y);
+        }
+        if(!Float.isFinite(minX)||!Float.isFinite(minY)) return null;
+        minX=Math.max(0f,Math.min(camera.widthPixels(),minX));
+        maxX=Math.max(0f,Math.min(camera.widthPixels(),maxX));
+        minY=Math.max(0f,Math.min(camera.heightPixels(),minY));
+        maxY=Math.max(0f,Math.min(camera.heightPixels(),maxY));
+        if(maxX<=minX||maxY<=minY) return null;
+        return new Bounds(minX,minY,maxX,maxY);
+    }
+
     /**
      * Tests a top-left-origin device pixel by unprojecting its camera ray,
      * intersecting the mask parent's transformed local-Z plane, and applying
