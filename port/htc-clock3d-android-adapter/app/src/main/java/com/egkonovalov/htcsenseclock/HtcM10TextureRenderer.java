@@ -19,11 +19,10 @@ import java.util.Map;
 /**
  * Draws original M10 textured quads using recovered vertex geometry and
  * inherited position, pivot, scale, quaternion rotation and opacity.
- * Vertices are now projected through the recovered native device camera,
- * including its SetupMillimeter pose and perspective projection. The remaining
- * render mismatch is native depth-sort/batching policy: this Canvas adapter
- * currently preserves layer/source order instead of Fusion's per-Timeline
- * depth queue.
+ * Vertices are projected through the recovered native device camera,
+ * including SetupMillimeter pose and perspective projection. Timeline-scoped
+ * back-to-front depth queues are also reproduced; native GL batching, masks,
+ * materials and device-state behavior remain separate renderer work.
  *
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
  * normal on-screen rendering uses GraphicsDeviceGL2::GetActiveCamera():
