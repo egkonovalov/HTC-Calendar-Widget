@@ -61,6 +61,10 @@ public final class HtcM10CameraMatrices {
         return matrix;
     }
 
+    public float cameraSpaceX(float worldX) { return worldX - position[0]; }
+    public float cameraSpaceY(float worldY) { return worldY - position[1]; }
+    public float cameraSpaceZ(float worldZ) { return worldZ - position[2]; }
+
     /** Projects an M10 world point into top-left-origin device pixels. */
     public ProjectedPoint project(float worldX, float worldY, float worldZ) {
         float cameraX = worldX - position[0];
