@@ -49,10 +49,10 @@ final class WidgetRenderer {
             ClockWeatherControlNames names = ClockWeatherControlNames.forOrientation(landscape);
             Map<String,String> labels = new LinkedHashMap<>();
             labels.put(names.date, new SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(new Date()));
-            labels.put(names.cityName, weather.city);
-            labels.put(names.condition, weather.condition);
+            // Until the original HTC weather provider is ported, show only the
+            // scene's no-weather state; do not draw placeholder city/temp/condition
+            // strings over the original label layout.
             labels.put(names.noWeather, "Погодные данные недоступны");
-            labels.put(names.currentTemperature, weather.temperature);
             Bitmap bitmap = HtcM10CanvasRenderer.renderClockWeatherLabels(
                     scene, widthPx, heightPx, density, landscape, labels);
             views.setImageViewBitmap(R.id.m10_scene, bitmap);
