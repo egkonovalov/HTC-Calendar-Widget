@@ -9,6 +9,8 @@ on:
       - '.github/workflows/inspect-htc-m10-v14.yml'
       - 'tools/m10_v14_forensics.py'
       - 'tests/test_m10_v14_forensics.py'
+      - 'tools/m10_v14_reader.py'
+      - 'tests/test_m10_v14_reader.py'
 
 permissions:
   contents: read
@@ -45,16 +47,16 @@ jobs:
               (out/name).write_bytes(apk.read(matches[0]))
               print(f'{name}: {len((out/name).read_bytes())} bytes from {apk_name}:{matches[0]}')
           PY
-      - name: Test and apply v14 forensic reader
+      - name: Test and decode original M10 v14 record trees
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest tests.test_m10_v14_forensics -v
-          python3 tools/m10_v14_forensics.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/forensics.json --report /tmp/m10-v14/forensics.md
-      - name: Upload forensic report
+          python3 -m unittest discover -s tests -p 'test_m10_v14_reader.py' -v
+          python3 tools/m10_v14_reader.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/decoded-v14.json --report /tmp/m10-v14/decoded-v14.md
+      - name: Upload decoded v14 hierarchy and strings
         uses: actions/upload-artifact@v4
         with:
-          name: htc-original-m10-v14-forensics
+          name: htc-original-m10-v14-decoded
           path: |
-            /tmp/m10-v14/forensics.json
-            /tmp/m10-v14/forensics.md
+            /tmp/m10-v14/decoded-v14.json
+            /tmp/m10-v14/decoded-v14.md
