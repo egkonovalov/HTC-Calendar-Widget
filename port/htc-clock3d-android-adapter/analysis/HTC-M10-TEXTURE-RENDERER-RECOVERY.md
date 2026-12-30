@@ -99,3 +99,14 @@ The current Canvas bridge must continue to be described as a partial renderer. W
 The old Fusion FX Java API also confirms that `FxView` is backed by a `SurfaceView` and forwards the actual `Surface`, format, width, and height to `FxViewObject.setSurface(...)`. Thus the render-surface dimensions are supplied by the host view; their absence from M10 scene properties is expected and is not evidence that the native renderer has no viewport.
 
 No original native library is copied into the Android 16 port. Sense4 Weather remains unconnected pending completion of the standalone original-widget stage.
+
+
+### Clock scene inventory and Java host boundary
+
+The original ROM's decoded clock files contain no `FxCamera` control:
+- `clock_weather.m10`: 108 controls — 95 `FxTimelineControl`, 10 `FxTextLabel`, 2 `FxHitbox`, 1 `FxSceneContainer`.
+- `Clock_Weather_4x1.m10`: 105 controls — 95 `FxTimelineControl`, 7 `FxTextLabel`, 2 `FxHitbox`, 1 `FxSceneContainer`.
+
+The decompiled `FxViewObject` Java wrapper exposes scene creation/add/remove, rendering pause/resume, clear color, back-buffer capture, and `setSurface(Surface, format, width, height)`; it exposes no Java camera setter. `FxView` forwards SurfaceHolder changes to that native surface method. Combined with the native `Camera` class, this suggests the camera/projection is created or configured inside the native host/render path rather than as an explicit control in these two clock M10 files. This is a bounded inference, not yet a recovered camera configuration.
+
+The next camera investigation therefore targets native host initialization and the clock widget's `FxViewObject` lifecycle, rather than searching only the M10 control tree for an `FxCamera` node.
