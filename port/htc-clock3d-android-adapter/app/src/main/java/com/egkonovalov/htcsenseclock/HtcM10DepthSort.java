@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/** Reproduces Fusion's per-Timeline back-to-front depth-sort queue. */
+/** Reproduces Fusion's per-Timeline back-to-front depth-sort queue and native depth-key ordering. */
 public final class HtcM10DepthSort {
     private HtcM10DepthSort() {}
 
@@ -61,9 +61,13 @@ public final class HtcM10DepthSort {
             }
 
             List<Entry<T>> queue = new ArrayList<>(entries.subList(index, end));
-            Collections.sort(queue, Comparator
-                    .comparingDouble((Entry<T> item) -> item.cameraSpaceZ)
-                    .thenComparingInt(item -> item.sourceOrder));
+            Collections.sort(queue, (left, right) -> {
+                int keyOrder = Integer.compareUnsigned(
+                        HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(left.cameraSpaceZ),
+                        HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(right.cameraSpaceZ));
+                return keyOrder != 0 ? keyOrder
+                        : Integer.compare(left.sourceOrder, right.sourceOrder);
+            });
             for (Entry<T> item : queue) result.add(item.value);
             index = end;
         }
