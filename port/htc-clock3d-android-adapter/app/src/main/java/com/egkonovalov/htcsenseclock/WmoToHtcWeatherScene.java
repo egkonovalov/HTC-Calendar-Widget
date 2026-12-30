@@ -2,7 +2,7 @@ package com.egkonovalov.htcsenseclock;
 
 /**
  * Maps New Desire's Open-Meteo WMO weather code to the HTC weather scene
- * embedded in the legacy M10 v2 HtcClock3DWidget assets. These condition scenes
+ * embedded in the legacy M10 v2 HtcWeather3DWidget assets. These condition scenes
  * are separate from the newer M10 v14 clock/weather parent scenes; cross-version
  * scene-container compatibility must be verified before runtime integration.
  *
