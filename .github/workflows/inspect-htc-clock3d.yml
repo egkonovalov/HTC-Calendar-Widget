@@ -180,10 +180,16 @@ jobs:
           sudo -H apktool d -f source-apks/com.htc.widget3d.weather-v417057806.apk -o decoded-weather
           sudo chmod -R a+rX decoded-clock decoded-weather
           mkdir -p embedded-htc-widget-source/clock embedded-htc-widget-source/weather
-          find decoded-clock -type d -path '*/smali*/com/htc/clock3dwidget' -exec cp -a {} embedded-htc-widget-source/clock/ \;
-          find decoded-weather -type d -path '*/smali*/com/htc/widget3d/weather' -exec cp -a {} embedded-htc-widget-source/weather/ \;
-          mkdir -p embedded-htc-widget-source/clock/assets
+          cp -a source-apks embedded-htc-widget-source/
+          find decoded-clock -maxdepth 3 -type f | sort > embedded-htc-widget-source/clock/DECODED-FILES.txt
+          find decoded-weather -maxdepth 3 -type f | sort > embedded-htc-widget-source/weather/DECODED-FILES.txt
+          find decoded-clock -type f -name '*.smali' | wc -l > embedded-htc-widget-source/clock/SMALI-COUNT.txt
+          find decoded-weather -type f -name '*.smali' | wc -l > embedded-htc-widget-source/weather/SMALI-COUNT.txt
+          for dir in decoded-clock/smali*; do [ -d "$dir" ] && cp -a "$dir" embedded-htc-widget-source/clock/; done
+          for dir in decoded-weather/smali*; do [ -d "$dir" ] && cp -a "$dir" embedded-htc-widget-source/weather/; done
+          mkdir -p embedded-htc-widget-source/clock/assets embedded-htc-widget-source/weather/assets
           if [ -d decoded-clock/assets/Port ]; then cp -a decoded-clock/assets/Port embedded-htc-widget-source/clock/assets/; fi
+          if [ -d decoded-weather/assets/Port ]; then cp -a decoded-weather/assets/Port embedded-htc-widget-source/weather/assets/; fi
           cp decoded-clock/AndroidManifest.xml embedded-htc-widget-source/clock/ 2>/dev/null || true
           cp decoded-weather/AndroidManifest.xml embedded-htc-widget-source/weather/ 2>/dev/null || true
           cp source-apks/archive-matches.txt embedded-htc-widget-source/
