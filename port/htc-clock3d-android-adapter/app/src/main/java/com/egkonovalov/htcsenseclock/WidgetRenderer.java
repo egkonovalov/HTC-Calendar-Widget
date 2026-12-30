@@ -46,7 +46,7 @@ final class WidgetRenderer {
         try {
             HtcM10SceneAssetLoader.Scene scene = HtcM10SceneAssetLoader.load(
                     context.getAssets(), "clock_weather_half.m10");
-            ClockWeatherControlNames names = ClockWeatherControlNames.forOrientation(!landscape);
+            ClockWeatherControlNames names = ClockWeatherControlNames.forOrientation(landscape);
             Map<String,String> labels = new LinkedHashMap<>();
             labels.put(names.date, new SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(new Date()));
             labels.put(names.cityName, weather.city);
