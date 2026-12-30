@@ -174,7 +174,9 @@ final class WidgetRenderer {
         }
         void onConditionContainerPlaybackComplete(String name) {
             if(conditionContainerTimeline!=null&&CONDITION_CONTAINER.equals(name))
-                conditionContainerTimeline.setFrame(CONDITION_CONTAINER,30f);
+                conditionContainerTimeline.playMarker(CONDITION_CONTAINER,"Rest",
+                        FusionFxPlaybackMode.LOOPING,1.0f,true,0,
+                        FusionFxTimeMapFunction.LINEAR);
         }
         void stop() {
             controller.stop();
