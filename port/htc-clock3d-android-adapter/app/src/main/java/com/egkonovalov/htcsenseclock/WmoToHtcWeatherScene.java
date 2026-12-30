@@ -15,7 +15,7 @@ public final class WmoToHtcWeatherScene {
         return NewDesireWeatherIconMap.iconId(wmoCode, night);
     }
 
-    /** Exact HTC asset basename used by WeatherView: Port/s_XX.m10. */
+    /** Exact same-release HTC M10 v14 asset basename. */
     public static String assetName(int wmoCode, boolean night) {
         return String.format(java.util.Locale.ROOT, "weather_m_%02d.m10",
                 sceneId(wmoCode, night));
