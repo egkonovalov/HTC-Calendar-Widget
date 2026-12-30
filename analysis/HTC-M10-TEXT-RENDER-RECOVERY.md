@@ -39,10 +39,14 @@ or enum.
 - `AntiAliased`
 - `Vertices`
 
-The adapter already reads `AntiAliased` and applies it to Android bitmap
-filtering per sprite. The remaining material work is to verify actual
-DiffuseColor/BlendMode/texture behavior from the target scene data before
-adding rendering changes.
+The decoder now maps the native `DiffuseColor` and `AntiAliased`
+property IDs instead of leaving them in `unknown_properties`. It decodes
+DiffuseColor's three float channels plus the alpha byte carried in the
+property wrapper, and decodes AntiAliased from its boolean wrapper word. The
+renderer applies per-sprite RGB tint, diffuse alpha, inherited opacity, and
+the native bitmap-filtering flag. Target scenes do not serialize explicit
+DiffuseMap or BlendMode overrides in the inspected sprite records, so the
+default texture/blend path remains in use pending contrary scene evidence.
 
 ## Android text renderer change
 
