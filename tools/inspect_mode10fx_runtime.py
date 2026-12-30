@@ -34,6 +34,20 @@ TARGETS = [
     "_ZN6fusion2fx17FxTimelineControl20PlayWithNameInternalERKNS_13StringEncodedINS_13UTF16EncodingEEERKNS_9RealFloatES9_NS_6mode1012PlaybackMode4EnumES9_bS9_NSA_11Interpolate8FunctionE",
     "_ZN6fusion2fx17FxTimelineControl16SetFrameInternalERKNS_9RealFloatE",
     "_ZN6fusion2fx17FxTimelineControl23EventListenerController14UpdateTimelineEPNS_6mode108TimelineERKNS_9RealFloatES8_S8_S8_",
+    # Camera ownership and render-scene lifecycle: these functions are the
+    # missing bridge between FxScene loading and Timeline::GetRenderCamera().
+    "_ZN6fusion2fx7FxSceneC1Ev",
+    "_ZN6fusion2fx7FxScene14CreateInstanceERKNS_3RefINS0_8FxObjectEEE",
+    "_ZN6fusion2fx7FxScene12LoadInternalERKNS_3RefINS0_11SceneLoaderEEEb",
+    "_ZN6fusion2fx7FxScene4LoadERKNS_3RefINS0_11SceneLoaderEEEb",
+    "_ZN6fusion2fx7FxScene7ProcessEPNS_6mode1014GraphicsDeviceE",
+    "_ZN6fusion2fx7FxScene6RenderERNS_6mode1014GraphicsDeviceE",
+    "_ZN6fusion2fx7FxScene6UpdateERNS_6mode1014GraphicsDeviceERKNS_9RealFloatE",
+    "_ZN6fusion2fx6FxView11CreateSceneERKNS_3RefINS0_11SceneLoaderEEEb",
+    "_ZN6fusion2fx6FxHost9SetupViewERKNS_6mode106FxViewE",
+    "_ZN6fusion2fx6FxHost10RenderViewERKNS_6mode106FxViewE",
+    "_ZN6fusion2fx6FxHost23RenderThread_SetupFrameERKNS_6mode106FxViewE",
+    "_ZN6fusion2fx6FxHost20OnViewSurfaceChangedERKNS_3RefINS0_6FxViewEEE",
 ]
 
 def run(args: list[str], path: str) -> str:
