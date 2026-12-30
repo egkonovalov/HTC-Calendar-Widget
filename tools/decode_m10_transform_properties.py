@@ -179,9 +179,9 @@ def decode_mask_vector_list(name: str, raw: bytes):
     payload_size, flags = record_word >> 4, record_word & 0x0f
     if flags != 2 or record_tag != 0x7c989e34:
         return None
-    if payload_size == 0 or payload_size % 12 != 0 or len(raw) != 8 + payload_size:
+    if payload_size == 0 or payload_size % 12 != 0 or len(raw) != 12 + payload_size:
         return None
-    values = struct.unpack("<" + "f" * (payload_size // 4), raw[8:])
+    values = struct.unpack("<" + "f" * (payload_size // 4), raw[12:])
     if not all(math.isfinite(value) for value in values):
         return None
     vectors = [list(values[index:index + 3]) for index in range(0, len(values), 3)]
