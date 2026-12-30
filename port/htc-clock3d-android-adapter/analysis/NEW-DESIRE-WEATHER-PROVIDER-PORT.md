@@ -14,7 +14,9 @@ The Android adapter now has a standalone provider implementation based on the re
 - Connects city, condition, current temperature and high/low text to the orientation-specific M10 v14 text controls.
 - Applies the original `timeline.weather_type` `position_1`, `position_2` or `position_3` marker based on the longer high/low temperature string.
 - Decodes the legacy M10 v2 `s_XX.m10` weather condition scenes into the Android runtime scene model. Four-vertex XYZUV payloads are decoded as four five-float vertices; the renderer uses the recovered XYZ coordinates and the original bitmap corner order.
-- Preserves the M10 v2 control-parent offsets so nested cloud, rain, lightning, snow and moon layers inherit their original static transforms.
+- Preserves the M10 v2 control-parent offsets so nested cloud, rain, lightning, snow and moon layers inherit their original transforms.
+- Decodes the original M10 v2 dense and sparse animation tracks for Position, Scale, Rotation and Opacity. The 1,032 raw transform tracks audited across the mapped condition scenes fit the two recovered layouts: value-only samples indexed by frame, or sparse frame/delta/value records. Sparse frame deltas are internally consistent.
+- Runs each selected condition scene from its original `In` marker through the next distinct marker (`Rest`) and forwards the sampled child-control frames into the weather-scene renderer.
 - Resolves additional M10 v2 image names only by exact APK resource basename. The latest build resolves 21 of 152 unique dynamic-image names without ambiguous matches. Representative per-scene coverage: `s_01` 10/12, `s_15` 6/11, `s_33` 1/1, `s_41` 25/32, `s_44` 8/8.
 - Selects the `s_XX.m10` asset from the New Desire condition ID and composites its static image layers into the original v14 `scenecontainer.forecast_weather_sta` quad using the recovered 480-unit container and parent transform.
 
@@ -24,8 +26,8 @@ The launcher activity requests coarse/fine location permission. After the permis
 
 ## Still not complete
 
-- M10 v2 condition scenes are now statically composited into the v14 forecast container. Their original animated Keyframes payloads are still retained as raw data and are not yet sampled, so clouds, rain, lightning and snow do not yet reproduce the original animated motion.
-- The v2-to-v14 container bridge uses the recovered 480-unit container geometry and transform, but has not yet been compared against the native Fusion FX output on a device. It is a verified-asset Canvas bridge, not native Fusion FX scene attachment.
+- The v2-to-v14 container bridge uses the recovered 480-unit container geometry and transform. The recovered scene tracks and introductory marker animation are sampled by the Canvas bridge, but persistent Rest-state loops, all nested timeline scheduling and native Fusion FX effects/depth behavior are not yet equivalent to HTC's engine.
+- The condition scene composition has passed CI compilation and unit-test checks; it has not yet been visually compared against native HTC output on the RugOne device.
 - The Canvas renderer is still not native Fusion FX: it does not yet provide the original HTC camera, perspective, material/depth pipeline or all weather effects.
 - No device-side test has been performed. CI compilation and unit tests are necessary but do not prove location permission, network behavior, widget process lifecycle or visual correctness on Android 16.
 
