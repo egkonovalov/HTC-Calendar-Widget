@@ -172,6 +172,7 @@ public final class HtcM10TextureRenderer {
             HtcM10CameraMatrices camera,HtcM10CanvasRenderer.Style style,Paint paint) {
         float[] source=sprite.source;
         float[][] clipVertices=new float[4][6];
+        float[] uncutTarget=new float[8];
         for(int corner=0;corner<4;corner++) {
             float[] vertex=sprite.vertices[corner];
             HtcM10HierarchyTransform.Point point=sprite.transform.map(
@@ -180,6 +181,10 @@ public final class HtcM10TextureRenderer {
                     point.x*style.pixelsPerM10Unit+style.originX,
                     point.y*style.pixelsPerM10Unit+style.originY,
                     point.z*style.pixelsPerM10Unit);
+            if(Math.abs(clip[3])<1e-6f) return;
+            float ndcX=clip[0]/clip[3], ndcY=clip[1]/clip[3];
+            uncutTarget[corner*2]=(ndcX+1f)*0.5f*canvas.getWidth();
+            uncutTarget[corner*2+1]=(1f-ndcY)*0.5f*canvas.getHeight();
             clipVertices[corner]=new float[]{
                     clip[0],clip[1],clip[2],clip[3],
                     source[corner*2],source[corner*2+1]
@@ -187,40 +192,28 @@ public final class HtcM10TextureRenderer {
         }
         List<float[]> polygon=HtcM10CameraClipper.clip(clipVertices);
         if(polygon.size()<3) return;
-        float[][] screen=new float[polygon.size()][2];
+        Path clipPath=new Path();
         for(int i=0;i<polygon.size();i++) {
             float[] v=polygon.get(i);
             if(v[3]<=0f) return;
-            float ndcX=v[0]/v[3], ndcY=v[1]/v[3];
-            screen[i][0]=(ndcX+1f)*0.5f*canvas.getWidth();
-            screen[i][1]=(1f-ndcY)*0.5f*canvas.getHeight();
+            float x=(v[0]/v[3]+1f)*0.5f*canvas.getWidth();
+            float y=(1f-v[1]/v[3])*0.5f*canvas.getHeight();
+            if(i==0) clipPath.moveTo(x,y); else clipPath.lineTo(x,y);
         }
+        clipPath.close();
+
+        // Keep one projective homography for the original quad. Clipping is
+        // only a coverage operation; mapping each clipped triangle affinely
+        // would lose GL's perspective-correct texture interpolation.
+        Matrix textureToSurface=new Matrix();
+        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) return;
         paint.setFilterBitmap(sprite.antiAliased);
         paint.setAlpha(Math.round(sprite.transform.opacity*255f));
-        // A fan triangulation is exact for the convex polygon produced by
-        // clipping a convex M10 quad against the camera frustum.
-        for(int i=1;i<polygon.size()-1;i++) {
-            float[] a=polygon.get(0), b=polygon.get(i), c=polygon.get(i+1);
-            float[] sourceTriangle={a[4],a[5],b[4],b[5],c[4],c[5]};
-            float[] targetTriangle={
-                    screen[0][0],screen[0][1],
-                    screen[i][0],screen[i][1],
-                    screen[i+1][0],screen[i+1][1]
-            };
-            Matrix textureToSurface=new Matrix();
-            if(!textureToSurface.setPolyToPoly(sourceTriangle,0,targetTriangle,0,3))
-                continue;
-            Path clipPath=new Path();
-            clipPath.moveTo(targetTriangle[0],targetTriangle[1]);
-            clipPath.lineTo(targetTriangle[2],targetTriangle[3]);
-            clipPath.lineTo(targetTriangle[4],targetTriangle[5]);
-            clipPath.close();
-            int save=canvas.save();
-            canvas.clipPath(clipPath);
-            canvas.concat(textureToSurface);
-            canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
-            canvas.restoreToCount(save);
-        }
+        int save=canvas.save();
+        canvas.clipPath(clipPath);
+        canvas.concat(textureToSurface);
+        canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
+        canvas.restoreToCount(save);
     }
 
     private static boolean hasHiddenAncestor(HtcM10SceneAssetLoader.Scene scene,
