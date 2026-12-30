@@ -42,7 +42,7 @@ Each of the 16 container M10s contains exactly three named controls:
 - `hitbox.drag_<w>x<h>` — hitbox positioned at the center of the Drag area.
 - `scenecontainer.container<w>x<h>` — `FxSceneContainer` which receives the actual widget scene via `ItemContainer.setItem()`.
 
-The SceneContainer is centered at the same coordinate as the Drag control. Its width is the same, while its height is consistently 70 M10 units greater than the Drag dimensions. This extra 70-unit extent is present in the source assets and must not be silently normalized away. The nested widget scene itself retains its own authored dimensions.
+The SceneContainer is centered at the same coordinate as the Drag control. Its width is the same, while its height is consistently 70 M10 units greater than the Drag dimensions. This extra 70-unit extent is present in the source assets and must not be silently normalized away. Its exact runtime semantics (clip region, interaction margin, or other container extent) are not yet established. The nested widget scene itself retains its own authored dimensions.
 
 ## Camera search result — important negative finding
 
@@ -60,7 +60,7 @@ This establishes the wrapper-to-clock coordinate frame without inventing a scale
 
 1. Keep the source M10 geometry in its native 530×344 unit space for the 4×2 clock/weather widget.
 2. Model the Rosie SceneContainer attachment as an identity child placement at center `[265,172]`; do not scale the child to the taller 530×414 SceneContainer extent.
-3. Preserve the SceneContainer's 70-unit extra extent as host clipping/hit-test metadata, not as child scene scale.
+3. Preserve the SceneContainer's 70-unit extra extent as a separate, currently unclassified host-container extent; do not reinterpret it as child scene scale.
 4. Do not synthesize camera FOV from the widget span. The extracted Rosie scene family does not contain camera parameters.
 5. Continue native tracing at Fusion scene creation/render initialization to identify where the default camera is instantiated and how its viewport is tied to the Surface dimensions.
 
