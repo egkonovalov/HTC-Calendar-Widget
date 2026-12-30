@@ -55,10 +55,8 @@ public final class HtcM10MaskHitTester {
 
     private static boolean containsTriangle(float[] a, float[] b, float[] c,
                                              float x, float y, float z) {
-        // The recovered clock mesh is planar in local Z. Reject points outside
-        // that plane before applying the three oriented edge half-space tests.
-        if (Math.abs(a[2] - b[2]) > EPSILON || Math.abs(a[2] - c[2]) > EPSILON
-                || Math.abs(z - a[2]) > EPSILON) return false;
+        // The native edge-plane normals are perpendicular to the triangle's
+        // normal, so the test is a projected local-XY half-space test.
         float d0 = cross2(b[0] - a[0], b[1] - a[1], x - a[0], y - a[1]);
         float d1 = cross2(c[0] - b[0], c[1] - b[1], x - b[0], y - b[1]);
         float d2 = cross2(a[0] - c[0], a[1] - c[1], x - c[0], y - c[1]);
