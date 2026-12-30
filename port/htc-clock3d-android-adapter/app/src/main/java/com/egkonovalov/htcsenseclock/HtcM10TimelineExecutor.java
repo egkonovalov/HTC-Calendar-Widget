@@ -191,17 +191,31 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
 
     private boolean isDescendantOrSelf(HtcM10SceneAssetLoader.Control child,
             HtcM10SceneAssetLoader.Control root) {
-        if (child.offset.equals(root.offset)) return true;
+        if(child.offset.equals(root.offset)) return true;
         String parent=child.parentOffset;
         int guard=0;
-        while (parent != null && guard++ <= scene.controls.size()) {
-            if (parent.equals(root.offset)) return true;
-            HtcM10SceneAssetLoader.Control ancestor=null;
-            for (HtcM10SceneAssetLoader.Control candidate:scene.controls)
-                if (candidate.offset.equals(parent)) { ancestor=candidate; break; }
-            parent=ancestor == null ? null : ancestor.parentOffset;
+        while(parent!=null&&guard++<=scene.controls.size()) {
+            if(parent.equals(root.offset)) return true;
+            HtcM10SceneAssetLoader.Control ancestor=scene.controlAtOffset(parent);
+            parent=ancestor==null?null:ancestor.parentOffset;
         }
-        return false;
+        // The recovered HTC clock scene is a flattened Fusion record stream.
+        // Its known DigitControl roots delimit the original source ranges.
+        long start=decodeOffset(root.offset), target=decodeOffset(child.offset);
+        long end=Long.MAX_VALUE;
+        if("timeline.flip_minu".equals(root.name)) {
+            HtcM10SceneAssetLoader.Control hour=scene.timeline("timeline.flip_ho");
+            if(hour!=null) end=decodeOffset(hour.offset);
+        } else if("timeline.flip_ho".equals(root.name)) {
+            for(HtcM10SceneAssetLoader.Control candidate:scene.controls)
+                if(candidate.name.startsWith("Clock_weather_type")
+                        &&decodeOffset(candidate.offset)>start)
+                    end=Math.min(end,decodeOffset(candidate.offset));
+        }
+        return target>=start&&target<end;
+    }
+    private static long decodeOffset(String value) {
+        try{return Long.decode(value);}catch(Exception ignored){return Long.MAX_VALUE;}
     }
 
     private static final class Playback {
