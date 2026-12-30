@@ -42,3 +42,38 @@ Continue from the concrete Rosie Widget.Host implementation and the native FxVie
 Widget$Host.createScene -> concrete Rosie host -> host-owned FxView/FxViewObject -> native setSurface(width,height) -> default camera setup -> Timeline::GetRenderCamera -> GraphicsDevice render/depth passes.
 
 The original source artifact contains the application, decompiled Rosie interface, and decompiled Fusion Java wrapper, but not the concrete Rosie framework host implementation or the complete native host callback implementation. The missing host layer must be obtained from the matching Rosie framework/native host before the projection can be called faithful.
+
+## Native camera field and projection trace (2026-12-30)
+
+A second pass over the ARM disassembly of the reference `libmode10.so` recovered the camera property layout and the two projection setup routines. These are symbol/disassembly findings, not yet a recovered Rosie host call site.
+
+### Camera property storage
+
+`Camera::RegisterProperties()` registers the six camera properties in this order:
+
+| Property | Camera object offset |
+|---|---:|
+| `Ortho` | `+0x2a0` |
+| `HorizontalFOV` | `+0x2c4` |
+| `VerticalFOV` | `+0x2e8` |
+| `NearClip` | `+0x30c` |
+| `FarClip` | `+0x330` |
+| `Viewport` | `+0x354` |
+
+The offsets are confirmed by the property-registration calls in `Camera::RegisterProperties()` at `0x42bc8`; they are not inferred from the scene JSON.
+
+### SetupDistance
+
+`Camera::SetupDistance(width, height, distance)` at `0x44b1c` reads and writes the registered camera fields. It uses the supplied distance and viewport-related values, evaluates `atan`, doubles the resulting angle, and writes the resulting FOV through the registered property interface. The routine also updates the camera's near/far and viewport-related properties. This is a computed projection path, not a fixed FOV constant.
+
+### SetupMillimeter
+
+`Camera::SetupMillimeter(width, height, focal/physical parameter, ... , flag)` at `0x44c5c` evaluates `atan` for half-dimensions and then `tan` to derive projection values. It writes the FOV-related properties and updates the same camera property set. The final boolean gates an additional update path. Exact semantic names for every scalar argument are intentionally not assigned until the Rosie caller is recovered.
+
+### Render-camera lookup
+
+`Timeline::GetRenderCamera()` at `0x758a8` first checks the timeline's direct camera reference at offset `+0x338`. If absent, it walks `Node::GetParent()` and checks each ancestor's camera reference at the same offset. If no ancestor provides one, it falls back to the secondary camera reference at `+0x33c`. This confirms that the clock timeline can inherit a camera from an ancestor host node even when its own M10 scene contains no Camera control.
+
+### What this narrows down
+
+The remaining unknown is now specific: find the concrete Rosie host call site that creates/attaches the root scene and invokes either `SetupDistance` or `SetupMillimeter`, including the values passed from the actual surface dimensions and widget bounds. Until that caller is recovered, the Android adapter must keep the camera projection explicitly marked as incomplete rather than approximating the original with guessed constants.
