@@ -121,6 +121,40 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(-149f,point.z,1e-4f);
     }
 
+    @Test public void appliesFlipQuaternionThroughRecoveredExplicitParentChain() {
+        float half=(float)Math.sqrt(.5);
+        Map<String,HtcM10SceneAssetLoader.Property> flipProps=new LinkedHashMap<>();
+        flipProps.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0},new float[][]{{half,0,0,half}}),null,null));
+        HtcM10SceneAssetLoader.Control root=control("0x10",null,Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control layer=new HtcM10SceneAssetLoader.Control(
+                "0x20","0x10",Collections.emptyList(),"timeline.top_0_minu","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control flip=new HtcM10SceneAssetLoader.Control(
+                "0x21","0x20",Collections.emptyList(),"til","unmapped",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),flipProps);
+        HtcM10SceneAssetLoader.Control first=new HtcM10SceneAssetLoader.Control(
+                "0x22","0x21",Collections.emptyList(),"timeline.first","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control sprite=new HtcM10SceneAssetLoader.Control(
+                "0x23","0x22",Collections.emptyList(),"9_top","unmapped",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=Arrays.asList(root,layer,flip,first,sprite);
+        Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control c:controls) names.put(c.name,c);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",controls,names);
+        HtcM10ControlFrame flipFrame=HtcM10ControlFrame.evaluate(flip,0,
+                Collections.singletonMap("Rotation",FusionFxTimeMapFunction.LINEAR));
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,sprite,
+                Collections.singletonMap(flip.offset,flipFrame));
+        assertTrue(world.rotationResolved);
+        assertEquals(half,world.rotation[0],1e-5f);
+        assertEquals(half,world.rotation[3],1e-5f);
+        HtcM10HierarchyTransform.Point point=world.map(0,1,0);
+        assertEquals(0f,point.y,1e-5f);
+        assertEquals(1f,point.z,1e-5f);
+    }
+
     @Test public void staticSpritePivotPlacesItsTopLeftAtM10Origin() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[51,34]")));
