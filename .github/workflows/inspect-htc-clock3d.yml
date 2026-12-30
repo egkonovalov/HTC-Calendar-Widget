@@ -79,7 +79,7 @@ jobs:
           cp -a decoded-weather-widget/res/. report/legacy-weather-res/
           find decoded-weather-widget/res -type f | sort > report/legacy-weather-res-files.txt
           grep -RinE 'fall_snowflake|raw8_Lens_Flare2|mirage_lightyellow|raindrop_01|fogLow|fogHigh' decoded-weather-widget/res > report/weather-texture-name-hits.txt || true
-          sudo -H apktool d -f deps/com.htc.resources.apk -o decoded-htc-resources
+          sudo -H apktool d -f com.htc.resources.apk -o decoded-htc-resources
           sudo chmod -R a+rX decoded-htc-resources
           mkdir -p report/htc-system-res
           cp -a decoded-htc-resources/res/. report/htc-system-res/
