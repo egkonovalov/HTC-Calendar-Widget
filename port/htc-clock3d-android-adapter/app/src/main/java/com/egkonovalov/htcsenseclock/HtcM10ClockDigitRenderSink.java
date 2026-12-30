@@ -83,7 +83,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         invalidate();
     }
 
-    public synchronized void onConditionTimelineFrame(
+    public synchronized void setConditionSceneFrames(
             Map<String,HtcM10ControlFrame> controls) {
         if(controls!=null) conditionFrames.putAll(controls);
         invalidate();
