@@ -1,0 +1,27 @@
+package com.egkonovalov.htcsenseclock;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class NewDesireWeatherProviderTest {
+    @Test public void mapsClearDayAndNightToNewDesireIconIds() {
+        assertEquals(1,NewDesireWeatherIconMap.iconId(0,false));
+        assertEquals(33,NewDesireWeatherIconMap.iconId(0,true));
+    }
+    @Test public void mapsRainSnowAndThunderstormConditions() {
+        assertEquals(18,NewDesireWeatherIconMap.iconId(63,false));
+        assertEquals(44,NewDesireWeatherIconMap.iconId(75,true));
+        assertEquals(41,NewDesireWeatherIconMap.iconId(95,true));
+    }
+    @Test public void exposesRussianConditionTextForProviderCodes() {
+        assertEquals("Ясно",NewDesireWeatherProvider.conditionText(0));
+        assertEquals("Сильный дождь",NewDesireWeatherProvider.conditionText(65));
+        assertEquals("Гроза с градом",NewDesireWeatherProvider.conditionText(99));
+    }
+    @Test public void unavailableSnapshotHasSafeDisplayValues() {
+        WeatherSnapshot snapshot=WeatherSnapshot.unavailable();
+        assertEquals("—",snapshot.city);
+        assertEquals(-1,snapshot.wmoCode);
+        assertEquals("В —  Н —",snapshot.dailyRange());
+    }
+}
