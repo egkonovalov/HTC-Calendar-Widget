@@ -156,46 +156,12 @@ jobs:
       - name: Download and verify Widgets+HTC source archive
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \
-            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" \
-            -o Widgets-HTC.zip
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o Widgets-HTC.zip
           echo "e0954bae2b402dcc3276ca905112e9a64b5823ddd02769c4e798a375a1d1bd08  Widgets-HTC.zip" | sha256sum -c -
           mkdir -p source-apks
-          mapfile -t entries < <(unzip -Z1 Widgets-HTC.zip | grep -E '(^|/)com\\.htc\\.clock3dwidget-v315059916\\.apk$|(^|/)com\\.htc\\.widget3d\\.weather-v417057806\\.apk
-      - name: Decode exact widget APKs matching the archive resources
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y apktool
-          apktool d -f source-apks/com.htc.clock3dwidget-v315059916.apk -o decoded-clock
-          apktool d -f source-apks/com.htc.widget3d.weather-v417057806.apk -o decoded-weather
-          mkdir -p embedded-htc-widget-source/clock embedded-htc-widget-source/weather
-          find decoded-clock -type d -path '*/smali*/com/htc/clock3dwidget' -exec cp -a {} embedded-htc-widget-source/clock/ \;
-          find decoded-weather -type d -path '*/smali*/com/htc/widget3d/weather' -exec cp -a {} embedded-htc-widget-source/weather/ \;
-          mkdir -p embedded-htc-widget-source/clock/assets
-          if [ -d decoded-clock/assets/Port ]; then cp -a decoded-clock/assets/Port embedded-htc-widget-source/clock/assets/; fi
-          cp decoded-clock/AndroidManifest.xml embedded-htc-widget-source/clock/ 2>/dev/null || true
-          cp decoded-weather/AndroidManifest.xml embedded-htc-widget-source/weather/ 2>/dev/null || true
-          sha256sum source-apks/*.apk > embedded-htc-widget-source/APK-SHA256SUMS.txt
-          python3 - <<'PY'
-          from pathlib import Path
-          import struct
-          root=Path("embedded-htc-widget-source/clock/assets/Port")
-          lines=["# Embedded HTC widget M10 inventory",""]
-          for p in sorted(root.glob("*.m10")):
-              b=p.read_bytes()
-              version=struct.unpack_from("<I",b,4)[0] if len(b)>=8 else -1
-              lines.append(f"- {p.name}: {len(b)} bytes, M10 version {version}")
-          Path("embedded-htc-widget-source/M10-INVENTORY.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
-          PY
-          test -s embedded-htc-widget-source/M10-INVENTORY.md
-      - uses: actions/upload-artifact@v4
-        with:
-          name: embedded-htc-widget-source
-          path: embedded-htc-widget-source/
-          retention-days: 30
-)
-          printf '%s\\n' "${entries[@]}"
+          unzip -Z1 Widgets-HTC.zip | grep -iE 'clock3dwidget.*apk|widget3d\.weather.*apk' | tee source-apks/archive-matches.txt
+          mapfile -t entries < <(grep -E '(^|/)com\.htc\.clock3dwidget-v315059916\.apk$|(^|/)com\.htc\.widget3d\.weather-v417057806\.apk$' source-apks/archive-matches.txt)
+          printf '%s\n' "${entries[@]}"
           test "${#entries[@]}" -eq 2
           for entry in "${entries[@]}"; do
             unzip -p Widgets-HTC.zip "$entry" > "source-apks/$(basename "$entry")"
@@ -214,17 +180,18 @@ jobs:
           if [ -d decoded-clock/assets/Port ]; then cp -a decoded-clock/assets/Port embedded-htc-widget-source/clock/assets/; fi
           cp decoded-clock/AndroidManifest.xml embedded-htc-widget-source/clock/ 2>/dev/null || true
           cp decoded-weather/AndroidManifest.xml embedded-htc-widget-source/weather/ 2>/dev/null || true
+          cp source-apks/archive-matches.txt embedded-htc-widget-source/
           sha256sum source-apks/*.apk > embedded-htc-widget-source/APK-SHA256SUMS.txt
           python3 - <<'PY'
           from pathlib import Path
           import struct
-          root=Path("embedded-htc-widget-source/clock/assets/Port")
-          lines=["# Embedded HTC widget M10 inventory",""]
-          for p in sorted(root.glob("*.m10")):
-              b=p.read_bytes()
-              version=struct.unpack_from("<I",b,4)[0] if len(b)>=8 else -1
-              lines.append(f"- {p.name}: {len(b)} bytes, M10 version {version}")
-          Path("embedded-htc-widget-source/M10-INVENTORY.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+          root = Path("embedded-htc-widget-source/clock/assets/Port")
+          lines = ["# Embedded HTC widget M10 inventory", ""]
+          for path in sorted(root.glob("*.m10")):
+              data = path.read_bytes()
+              version = struct.unpack_from("<I", data, 4)[0] if len(data) >= 8 else -1
+              lines.append(f"- {path.name}: {len(data)} bytes, M10 version {version}")
+          Path("embedded-htc-widget-source/M10-INVENTORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           test -s embedded-htc-widget-source/M10-INVENTORY.md
       - uses: actions/upload-artifact@v4
