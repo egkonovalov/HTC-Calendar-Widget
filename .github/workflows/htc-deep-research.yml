@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "tools/inspect_mode10_native_runtime.py"
+      - "tools/inspect_mode10fx_runtime.py"
       - ".github/workflows/htc-deep-research.yml"
   workflow_dispatch:
     inputs:
