@@ -266,16 +266,34 @@ public final class HtcM10CanvasRenderer {
         Bitmap output=Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(output);
         if (textureLoader != null) {
-            try {
-                HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,expandedVisibility);
-            } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
-                // Text labels remain available if a particular source texture is absent.
-            }
-            if(conditionScene!=null) {
+            HtcM10SceneAssetLoader.Control conditionContainer=conditionScene==null?null
+                    :scene.control("scenecontainer.forecast_weather_sta");
+            int containerLayer=conditionContainer==null?Integer.MAX_VALUE
+                    :HtcM10HierarchyTransform.resolve(scene,conditionContainer,frames).layer;
+            if(conditionScene!=null&&containerLayer!=Integer.MAX_VALUE) {
                 try {
-                    HtcM10ConditionSceneRenderer.drawInto(canvas,textureLoader,scene,conditionScene,fitted,frames,conditionFrames);
+                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,
+                            expandedVisibility,Integer.MIN_VALUE,containerLayer+1);
+                } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
+                    // Continue with the condition scene and text labels if a parent texture is absent.
+                }
+                try {
+                    HtcM10ConditionSceneRenderer.drawInto(canvas,textureLoader,scene,
+                            conditionScene,fitted,frames,conditionFrames);
                 } catch (java.io.IOException | org.json.JSONException conditionUnavailable) {
                     // Keep the clock and recovered text controls if a condition texture is absent.
+                }
+                try {
+                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,
+                            expandedVisibility,containerLayer+1,Integer.MAX_VALUE);
+                } catch (java.io.IOException | org.json.JSONException overlayUnavailable) {
+                    // Higher-layer controls such as the location indicator are optional.
+                }
+            } else {
+                try {
+                    HtcM10TextureRenderer.draw(canvas,textureLoader,scene,fitted,frames,expandedVisibility);
+                } catch (java.io.IOException | org.json.JSONException textureUnavailable) {
+                    // Text labels remain available if a particular source texture is absent.
                 }
             }
         }
