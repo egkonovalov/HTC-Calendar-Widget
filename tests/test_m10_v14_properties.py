@@ -3,7 +3,7 @@ import unittest
 import uuid
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, STRING_MARKER,
+    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, STRING_MARKER,
     property_id,
 )
 
@@ -68,6 +68,20 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertAlmostEqual(result["samples"][0]["value_xyz"][1], 1.07)
         self.assertEqual(result["terminal"]["frame"], 10)
         self.assertEqual(result["terminal"]["mode_code"], 50)
+
+    def test_scalar_opacity_track(self):
+        header = bytes.fromhex(
+            "e9a3153e42000000e7308d7ce7299450"
+            "420000001e23a82d0000000042000000"
+            "c0618c7c02000080820100003a671963"
+        )
+        samples = struct.pack("<IIf", 0, 1, 0.0) + struct.pack("<IIf", 1, 1, 0.5)
+        terminal = struct.pack("<II", 2, 39)
+        result = decode_scalar_track(header + samples + terminal)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["samples"][1]["frame"], 1)
+        self.assertAlmostEqual(result["samples"][1]["value"], 0.5)
+        self.assertEqual(result["terminal"]["mode_code"], 39)
 
 if __name__ == "__main__":
     unittest.main()
