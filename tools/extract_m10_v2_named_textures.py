@@ -40,7 +40,7 @@ def main():
                     exact=(path.name.casefold()==folded) if requested.suffix else (path.stem.casefold()==folded)
                     if not exact:
                         continue
-                    if not (entry.startswith("res/drawable") or entry.startswith("assets/")):
+                    if not (entry.startswith("res/") or entry.startswith("assets/")):
                         continue
                     payload=archive.read(entry)
                     matches.append((apk_path,entry,payload,hashlib.sha256(payload).hexdigest()))
