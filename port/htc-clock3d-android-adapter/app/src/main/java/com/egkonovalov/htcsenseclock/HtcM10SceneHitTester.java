@@ -19,10 +19,10 @@ public final class HtcM10SceneHitTester {
         public float height(){return bottom-top;}
     }
 
-    /** Projects the active Type-2 mask mesh through the same fitted scene and device camera as the renderer. */
+    /** Projects the union of decoded Type-2 mask vertices across keyframes into a conservative screen rectangle. */
     public static Bounds screenBoundsForMask(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control mask,Map<String,HtcM10ControlFrame> frames,
-            float frame,HtcM10CameraMatrices camera,float pixelsPerM10Unit,
+            HtcM10CameraMatrices camera,float pixelsPerM10Unit,
             float originX,float originY) {
         if(scene==null||mask==null||camera==null||!mask.isMask()
                 ||mask.maskRuntimeType()!=2||!Float.isFinite(pixelsPerM10Unit)
@@ -31,12 +31,12 @@ public final class HtcM10SceneHitTester {
         if(world==null||!world.visible||world.opacity<=0f) return null;
         java.util.List<float[][]> vertexFrames=mask.maskVertexFrames();
         if(vertexFrames.isEmpty()) return null;
-        int index=HtcM10MaskHitTester.selectKeyframeIndex(
-                frame,mask.maskKeyframes(),vertexFrames.size());
-        if(index<0||index>=vertexFrames.size()) return null;
         float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
         float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
-        for(float[] vertex:vertexFrames.get(index)) {
+        // The native 16-byte keyframe entries are list descriptors; the serialized
+        // vertex pool is 12-byte XYZ data whose split across keyframes is not yet known.
+        // Unioning every decoded set is conservative and does not guess that partition.
+        for(float[][] vertexSet:vertexFrames) for(float[] vertex:vertexSet) {
             HtcM10HierarchyTransform.Point point=world.map(vertex[0],vertex[1],vertex[2]);
             HtcM10CameraMatrices.ProjectedPoint projected=camera.project(
                     point.x*pixelsPerM10Unit+originX,
