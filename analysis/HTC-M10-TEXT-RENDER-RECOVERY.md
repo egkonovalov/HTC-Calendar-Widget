@@ -94,6 +94,14 @@ have not yet been decoded. No alignment behavior is inferred from those raw
 values yet. JVM tests cover layer ordering (including the clock scene's
 500/601 text layers) and hiding labels through visibility overrides.
 
+The native `Text::GetPositionAdjustment` path confirms three vertical
+alignment modes. The adapter now reads the serialized `VertAlignment`
+wrapper value and offsets the text baseline using Android font metrics:
+0 = top, 1 = center, 2 = bottom. This restores the anchor behavior for
+single-line labels; the native path also accounts for first-line font metrics,
+label-height mode, and line layout, so exact multiline baseline parity remains
+open.
+
 ## Next steps
 
 1. Decode text `Size`, alignment, line height and color values from the
