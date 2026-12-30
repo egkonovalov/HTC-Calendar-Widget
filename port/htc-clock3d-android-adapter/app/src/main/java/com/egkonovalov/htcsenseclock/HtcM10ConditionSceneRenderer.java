@@ -11,7 +11,7 @@ import java.util.Map;
 
 import org.json.JSONException;
 
-/** Static M10 v2 condition-scene renderer fitted to the recovered 480x480 scene container. */
+/** M10 v2 condition-scene renderer fitted to the recovered 480x480 scene container. */
 public final class HtcM10ConditionSceneRenderer {
     private static final int SCENE_SIZE=480;
     private HtcM10ConditionSceneRenderer() {}
