@@ -383,7 +383,7 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             if name in ("MaskVertices", "MaskNormals", "MaskPlanes"):
                 decoded = decode_mask_vector_list(name, raw, wrapper["tag"])
                 if decoded is not None:
-                    entry["decoded"] = decoded
+                    entry["decoded_vectors"] = decoded
             if name == "AntiAliased":
                 entry["decoded"] = decode_anti_aliased(wrapper["tag"])
             if name == "Markers":
