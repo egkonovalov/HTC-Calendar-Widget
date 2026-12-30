@@ -214,3 +214,20 @@ dispatched through the class-container virtual creator entry.
 The Android port now reproduces the recovered Timeline camera-reference
 selection algorithm, but must still wait for the host's actual camera
 construction/attachment and projection values before enabling perspective.
+
+### Native class/property ID hash recovered
+
+The helper at `0x4153c` is now fully decoded. It starts with `5381`,
+updates `hash = hash * 33 + byte` for each ASCII byte, and clears the
+high bit before returning. This is the native DJB2-style ID used both for
+built-in class registration and for the special Timeline property lookups.
+
+The adapter now implements this exact helper in `HtcM10ClassId.java` and
+tests the recovered values:
+
+- `Camera` → `0x2b4171ce`
+- `Timeline` → `0x19930c9c`
+
+These are native IDs, not guessed constants. The Camera factory can therefore
+be referred to by the same identifier the original mode10 class factory
+expects.
