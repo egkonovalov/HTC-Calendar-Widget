@@ -20,6 +20,12 @@ The CI extractor searches the original clock widget APK, original weather widget
 
 44 image references remain unresolved. In particular, the clock-weather panel variants, AM/PM images, and location-indicator images were not found by exact-name or HTC `.pn`/nine-patch lookup in those APKs. They are not substituted with visually similar assets.
 
+## Projection and texture-coordinate audit
+
+The packaged v14 runtime scene was re-audited after the hierarchy export fix. In clock_weather_half.m10, the 250-control scene contains 160 digit-surface controls and 180 controls with a decoded four-corner Vertices property. Each digit quad stores four XYZ positions; no explicit UV/texture-coordinate, camera, FOV, or projection property name occurs in the decoded scene properties. The ten original digit images are independent bitmap assets rather than a single digit atlas.
+
+The Canvas bridge therefore maps the four bitmap corners to the four recovered quad vertices. That is consistent with the available geometry and separately extracted digit bitmaps, but the native Fusion FX sampling/material convention is not fully specified by the M10 export. Likewise, the scene export contains no camera/FOV settings from which to recover the native perspective projection. The current renderer uses the recovered 3D quaternion transform followed by orthographic XY projection; it must not be described as a verified reproduction of HTC's native perspective camera.
+
 ## Remaining rendering limitations
 
 This is a textured-quad Canvas bridge, not the original native Fusion FX renderer. The M10 parent/group transform relationship, quaternion-driven 3D flip projection, perspective, and texture-coordinate/material semantics are not yet fully recovered. The current renderer therefore does not establish that the original 3D flip animation is visually correct on-device.
