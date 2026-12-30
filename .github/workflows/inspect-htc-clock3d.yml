@@ -68,12 +68,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p report/legacy-weather-scenes
-          cp decoded/assets/Port/s_*.m10 report/legacy-weather-scenes/
+          unzip -j -o deps/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d report/legacy-weather-scenes
           test "$(find report/legacy-weather-scenes -name 's_*.m10' | wc -l)" -gt 0
           python3 tools/decode_m10_transform_properties.py report/legacy-weather-scenes \
             --json report/legacy-weather-scenes-v2.json \
             --report report/legacy-weather-scenes-v2.md
-          python3 tools/decode_m10_v2_scene_nodes.py decoded/assets/Port \
+          python3 tools/decode_m10_v2_scene_nodes.py report/legacy-weather-scenes \
             --json report/legacy-m10-v2-scene-nodes.json \
             --report report/legacy-m10-v2-scene-nodes.md
           python3 tools/analyze_htc_clock_weather_m10.py report/legacy-weather-scenes/*.m10 \
