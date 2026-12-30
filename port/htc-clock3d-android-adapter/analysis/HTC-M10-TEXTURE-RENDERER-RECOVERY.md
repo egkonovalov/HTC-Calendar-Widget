@@ -110,3 +110,40 @@ The original ROM's decoded clock files contain no `FxCamera` control:
 The decompiled `FxViewObject` Java wrapper exposes scene creation/add/remove, rendering pause/resume, clear color, back-buffer capture, and `setSurface(Surface, format, width, height)`; it exposes no Java camera setter. `FxView` forwards SurfaceHolder changes to that native surface method. Combined with the native `Camera` class, this suggests the camera/projection is created or configured inside the native host/render path rather than as an explicit control in these two clock M10 files. This is a bounded inference, not yet a recovered camera configuration.
 
 The next camera investigation therefore targets native host initialization and the clock widget's `FxViewObject` lifecycle, rather than searching only the M10 control tree for an `FxCamera` node.
+
+
+## Native camera inheritance and timeline render path (disassembly-confirmed)
+
+The next disassembly pass traced the camera lookup used by timeline rendering. This provides a more precise host boundary than the earlier inference based only on Java wrappers.
+
+### Timeline camera lookup
+
+In the matching `libmode10.so`, `Timeline::GetRenderCamera()` is a real implementation (symbol at `0x758a8`, size `0x68`). Its control flow:
+
+1. Checks the timeline's stored camera-reference fields at object offsets `0x338` and `0x33c`.
+2. If the local reference is absent, walks upward through `Node::GetParent()`.
+3. At each ancestor, calls the node's virtual type/query method and checks the same camera-reference fields.
+4. Returns a retained camera reference when one is found; otherwise returns null.
+
+This confirms that the renderer resolves a timeline's render camera through its node ancestry. A camera therefore need not be a visible child control of every animated digit timeline; it may be attached to an ancestor/host-side node. The two offsets are native object-layout offsets, not M10 serialized field offsets.
+
+### Timeline render dispatch
+
+`Timeline::PolicyRender(GraphicsDevice&)` (symbol at `0x77744`) performs child traversal and dispatches renderable nodes through `GraphicsDevice::Render(Node*)`. In its batching path it also collects eligible render entries into an internal list before submission. `Timeline::InternalRender` delegates into this policy path. This is the native path that must ultimately be matched by the Canvas adapter; simply drawing digit controls in source order cannot reproduce all native scheduling semantics.
+
+The `GraphicsDevice` exports distinct `PushCamera`, `PushCamera2D`, `PopCamera`, `PushCameraDepth`, `PopCameraDepth`, `SetCameraDepth`, `SetDepthTestEnabled`, and `FlushDepthSorting` operations. This is direct evidence that camera stack state and depth state are managed during rendering, independently of the timeline's property registration.
+
+### What is and is not established
+
+Established:
+- Timelines resolve a render camera by searching their parent-node chain.
+- The native renderer has camera-stack operations and a separate depth-test/depth-sort path.
+- Timeline rendering traverses child nodes and dispatches them through the graphics device.
+
+Not yet established:
+- Which exact ancestor of the original clock scene owns the camera reference (or whether Rosie/FxHost supplies it outside the M10 scene).
+- The runtime camera's actual projection values for the clock widget.
+- The serialized value types/defaults and exact effects of `DepthTest`, `DepthSort`, and `DepthSortLevel`.
+- Whether the digit flip timeline switches camera/depth state at a particular frame.
+
+Next tracing target: identify the native code that populates the camera-reference fields and the code paths that call `PushCamera` / `PushCameraDepth` / `FlushDepthSorting` from the clock's render traversal. The adapter must not hardcode projection or depth behavior until those paths and source scene values are correlated.
