@@ -22,6 +22,11 @@ class M10TransformDecodeTests(unittest.TestCase):
                          [0.5, 0.5, 0.5, 1.0])
         self.assertEqual(decode_value("Dimensions", struct.pack("<II", 20, 20)), [20, 20])
         self.assertEqual(decode_value("Dimensions", struct.pack("<II", 69, 102)), [69, 102])
+        vertices = struct.pack("<20f", *range(20))
+        decoded_vertices = decode_value("Vertices", vertices)
+        self.assertEqual(len(decoded_vertices), 4)
+        self.assertEqual(decoded_vertices[0], [0.0, 1.0, 2.0, 3.0, 4.0])
+        self.assertEqual(decoded_vertices[3], [15.0, 16.0, 17.0, 18.0, 19.0])
 
     def test_timeline_marker_records(self):
         raw = bytearray(struct.pack("<I", 2))
