@@ -278,11 +278,8 @@ def inspect_scene(path: Path) -> dict[str, Any]:
     for parent, _depth in flatten(result["tree"]):
         bag_node = next((n for n in parent["children"]
                          if n["tag"] == PROPERTY_BAG_TAG and n["flags"] == 2), None)
-        if bag_node is None:
-            continue
-        bag = decode_property_bag(data[bag_node["payload_start"]:bag_node["payload_end"]])
-        if bag is None:
-            continue
+        bag = (decode_property_bag(data[bag_node["payload_start"]:bag_node["payload_end"]])
+               if bag_node is not None else None)
         properties = {}
         for wrapper in parent["children"]:
             children = wrapper["children"]
@@ -334,19 +331,29 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 if struct.unpack_from("<I", raw)[0] == STRING_MARKER:
                     entry["decoded"] = raw[4:].decode("utf-16le", errors="replace").rstrip("\x00")
             properties[name] = entry
-        control_name = bag["properties"].get("Control Name") or bag["properties"].get("Name")
+        if bag is None and not properties:
+            continue
+        bag_properties = bag["properties"] if bag else {}
+        name_entry = properties.get("Name", {})
+        control_name = (bag_properties.get("Control Name") or bag_properties.get("Name")
+                        or name_entry.get("decoded"))
         controls.append({
             "offset": "0x%x" % parent["offset"], "control_name": control_name,
-            "native_class": bag["native_class"], "class_guid": bag["class_guid"],
-            "bag_uuid": bag["bag_uuid"], "auxiliary_word": bag["auxiliary_word"],
-            "bag_truncated": bag["truncated"], "bag_properties": bag["properties"],
+            "native_class": bag["native_class"] if bag else "unmapped",
+            "class_guid": bag["class_guid"] if bag else None,
+            "bag_uuid": bag["bag_uuid"] if bag else None,
+            "auxiliary_word": bag["auxiliary_word"] if bag else None,
+            "bag_truncated": bag["truncated"] if bag else False,
+            "bag_properties": bag_properties,
             "scene_properties": properties,
         })
     counts = {}
     for control in controls:
         key = control["native_class"]
         counts[key] = counts.get(key, 0) + 1
-    return {"file": path.name, "property_bag_count": len(controls),
+    property_bag_count = sum(1 for control in controls if control["bag_uuid"] is not None)
+    return {"file": path.name, "property_bag_count": property_bag_count,
+            "control_count": len(controls),
             "native_class_counts": dict(sorted(counts.items())), "controls": controls}
 
 def render_report(results: list[dict[str, Any]]) -> str:
