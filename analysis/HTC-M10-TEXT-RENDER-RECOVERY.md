@@ -77,9 +77,17 @@ default texture/blend path remains in use pending contrary scene evidence.
 
 This removes the earlier XY-only label placement. The labels are still drawn
 after the texture pass, and their native style flags, alignment, line layout,
-and shadow settings are not yet fully ported. FontID family, numeric size, and explicit B/I suffixes are now decoded and
-applied; native FontIdAttributes style bits, exact font resources/metrics,
-alignment, and line layout remain compatibility gaps.
+and shadow settings are not yet fully ported. FontID family, numeric size, and
+explicit B/I suffixes are now decoded and applied; native FontIdAttributes
+style bits, exact font resources/metrics, alignment, and line layout remain
+compatibility gaps.
+
+The Android property model now also preserves each raw M10 `wrapper_word`
+and `value_tag`, including for animated properties. This retains scalar and
+enum-like text fields such as `HorzAlignment`, `VertAlignment`,
+`LineHeight`, `Ellipsis`, and shadow settings even where their semantics
+have not yet been decoded. No alignment behavior is inferred from those raw
+values yet.
 
 ## Next steps
 
