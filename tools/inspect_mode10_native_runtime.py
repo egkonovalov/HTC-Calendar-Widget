@@ -356,11 +356,11 @@ def inspect(item: dict) -> list[str]:
                 timeline_camera_lookup_table = "[table address could not be resolved]"
             try:
                 viewport_literal = struct.unpack("<I", read_vaddr(data, sections, 0x7590c, 4))[0]
-                viewport_base = (viewport_literal + ((0x758be + 4) & ~3)) & 0xffffffff
-                viewport_raw = read_vaddr(data, sections, viewport_base, 8)
+                viewport_base = (viewport_literal + (0x758be + 4)) & 0xffffffff
+                viewport_raw = read_vaddr(data, sections, viewport_base, 16)
                 timeline_viewport_lookup = (
                     f"literal=0x{viewport_literal:08x}; base=0x{viewport_base:08x}; "
-                    f"key={viewport_raw.decode('ascii', 'replace')}"
+                    f"key={viewport_raw.split(bytes([0]), 1)[0].decode('ascii', 'replace')}; raw={viewport_raw.hex()}"
                 )
             except (RuntimeError, struct.error):
                 timeline_viewport_lookup = "[Viewport lookup address could not be resolved]"
@@ -374,7 +374,7 @@ def inspect(item: dict) -> list[str]:
                 if label:
                     current_function = f"{label.group(2)} (0x{label.group(1)})"
                 for address, description in targets.items():
-                    if re.search(r"\\bblx?\\s+" + re.escape(address) + r"\\b", line):
+                    if re.search(r"\\bblx?\\s+" + r"(?:0x)?" + re.escape(address.replace("0x", "")) + r"\\b", line):
                         start = max(0, index - 5)
                         end = min(len(lines), index + 3)
                         camera_factory_callers.append(
