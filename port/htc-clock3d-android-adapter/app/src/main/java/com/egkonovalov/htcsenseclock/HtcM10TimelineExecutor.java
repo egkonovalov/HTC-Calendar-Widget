@@ -65,6 +65,21 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         manualFrames.put(name, frame);
         emit(name, frame, false, false);
     }
+
+    /** Set a repeated-name timeline by its lossless M10 source offset. */
+    public void setFrameAtOffset(String offset, float frame) {
+        HtcM10SceneAssetLoader.Control control = scene.controlAtOffset(offset);
+        if (control == null || !control.isTimeline() || !Float.isFinite(frame)) return;
+        manualFrames.put(offset, frame);
+        emit(offset, frame, false, false);
+    }
+
+    /** Visibility override keyed by source offset, avoiding repeated-name collisions. */
+    public void setVisibleAtOffset(String offset, boolean visible) {
+        if (scene.controlAtOffset(offset) != null) visibility.put(offset, visible);
+    }
+
+    public Boolean visibilityAtOffset(String offset) { return visibility.get(offset); }
     @Override public void playMarker(String name, String marker,
             FusionFxPlaybackMode mode, float speed, boolean trigger,
             int delay, FusionFxTimeMapFunction map) {
@@ -156,7 +171,8 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
     }
 
     private void emit(String rootName,float frame,boolean completed,boolean event) {
-        HtcM10SceneAssetLoader.Control root=scene.control(rootName);
+        HtcM10SceneAssetLoader.Control root=scene.controlAtOffset(rootName);
+        if (root == null) root=scene.control(rootName);
         if (root == null) return;
         Map<String,HtcM10ControlFrame> evaluated=new LinkedHashMap<>();
         for (HtcM10SceneAssetLoader.Control control:scene.controls) {
