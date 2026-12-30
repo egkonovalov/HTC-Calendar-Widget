@@ -56,13 +56,21 @@ artifact:
 | `weather_full.m10` | 0 | 0 |
 
 The half-size clock scene's mask child is at source offset `0x2098`, parent
-`0x1c80`. It retains all seven native mask properties. The raw geometry
-payloads are currently preserved byte-for-byte by the JSON exporter; their
-internal vector-list header and keyframe-to-vertex layout have not yet been
-proven. They must not be reinterpreted as a polygon by guessing from float
-patterns. Because `Sprite::ClipToMask` is present in the native class, this
-unknown layout is a real rendering gap for the half-size scene, not merely a
-touch-hitbox detail.
+`0x1c80`. It retains all seven native mask properties. The nested vector-list framing is now decoded and validated. Each
+property begins with the `0x0e4a4722` marker, followed by a flags=2 record
+tagged `0x7c989e34`; the wrapper word carries the final float32 component.
+The runtime exporter retains the original bytes and exports validated
+`decoded_vectors`. The Android loader exposes these as defensive-copy
+Vector3 lists.
+
+For this scene, `MaskVertices` contains 21 vectors, while `MaskNormals` and
+`MaskPlanes` each contain 2. The keyframe-to-vertex-set segmentation is
+still unresolved, so the 21 vertices are not yet treated as one polygon or
+partitioned by guesswork. The mask's Type is 0; native sprite clipping only
+enters its polygon path for Type 1, and hit testing enters its polygon path
+for Type 2. The target mask therefore does not currently establish a visible
+mask-clipping requirement, though Type-0 fallback semantics remain to be
+confirmed.
 
 ## Effect classes
 
