@@ -42,6 +42,8 @@ public class HtcM10SceneHitTesterTest {
                 "fixture.m10",java.util.Arrays.asList(parent,mask),Collections.emptyMap());
         assertTrue(HtcM10SceneHitTester.containsScenePoint(scene,mask,Collections.emptyMap(),
                 30f,102f,53f,0f));
+        assertTrue(HtcM10SceneHitTester.containsScenePoint(scene,mask,Collections.emptyMap(),
+                30f,102f,53f,1f));
         assertFalse(HtcM10SceneHitTester.containsScenePoint(scene,mask,Collections.emptyMap(),
                 30f,118f,77f,0f));
     }
