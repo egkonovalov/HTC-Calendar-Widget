@@ -172,6 +172,48 @@ def decode_scalar_track(raw: bytes):
         "terminal": {"frame": terminal[0], "mode_code": terminal[1]},
     }
 
+def decode_rotation_track(raw: bytes):
+    """Decode observed animated Rotation payloads.
+
+    Each 24-byte sample is frame, mode_code, quaternion x/y/z/w.
+    The final 20 bytes are frame, mode_code and three float32 values only;
+    retain these as terminal metadata rather than inventing a fourth component.
+    """
+    signature = [
+        (0, "e9a3153e"), (4, "42000000"), (8, "e7308d7c"),
+        (12, "e7299450"), (16, "42000000"), (20, "1e23a82d"),
+        (24, "00000000"), (28, "42000000"), (32, "c0618c7c"),
+        (44, "3a671963"),
+    ]
+    if len(raw) < 68:
+        return None
+    if any(raw[offset:offset + 4] != bytes.fromhex(value) for offset, value in signature):
+        return None
+    body_size = len(raw) - 48
+    if body_size < 20 or (body_size - 20) % 24:
+        return None
+    sample_count = (body_size - 20) // 24
+    samples = []
+    for index in range(sample_count):
+        offset = 48 + index * 24
+        frame, mode = struct.unpack_from("<II", raw, offset)
+        quaternion = struct.unpack_from("<ffff", raw, offset + 8)
+        if not all(math.isfinite(value) for value in quaternion):
+            return None
+        samples.append({"frame": frame, "mode_code": mode,
+                        "quaternion_xyzw": list(quaternion)})
+    terminal_offset = 48 + sample_count * 24
+    terminal_frame, terminal_mode = struct.unpack_from("<II", raw, terminal_offset)
+    terminal_values = struct.unpack_from("<fff", raw, terminal_offset + 8)
+    if not all(math.isfinite(value) for value in terminal_values):
+        return None
+    return {
+        "header_hex": raw[:48].hex(),
+        "samples": samples,
+        "terminal": {"frame": terminal_frame, "mode_code": terminal_mode,
+                     "value_xyz": list(terminal_values)},
+    }
+
 def decode_markers(raw: bytes):
     if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
@@ -245,6 +287,12 @@ def inspect_scene(path: Path) -> dict[str, Any]:
                 decoded = decode_marked_vector(raw, 3)
                 if decoded is not None:
                     entry["decoded"] = decoded
+                else:
+                    track = decode_rotation_track(raw)
+                    if track is not None:
+                        entry["decoded_track"] = track
+                    elif len(raw) > 12:
+                        entry["encoding"] = "unclassified complex payload; raw retained"
             elif name in ("Name", "String", "MaterialName") and len(raw) >= 4:
                 if struct.unpack_from("<I", raw)[0] == STRING_MARKER:
                     entry["decoded"] = raw[4:].decode("utf-16le", errors="replace").rstrip("\x00")
