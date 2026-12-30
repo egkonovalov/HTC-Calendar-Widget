@@ -94,7 +94,6 @@ final class NewDesireWeatherConditionText {
             case "Hazy": return "Дымка";
             case "Partly Cloudy with Showers": return "Переменная облачность, ливни";
             case "Partly Cloudy with Thunder Showers": return "Переменная облачность, грозы";
-            case "Mostly Cloudy with Thunder Showers": return "Преимущественно облачно, грозы";
             case "Partly Cloudy with Flurries": return "Переменная облачность, снегопад";
             case "Thunderstorms with sleet": return "Грозы с мокрым снегом";
             case "Sand": return "Песок";
