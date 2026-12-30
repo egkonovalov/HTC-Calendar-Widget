@@ -12,7 +12,7 @@ package com.egkonovalov.htcsenseclock;
 public final class HtcM10DeviceCameraSetup {
     public static final float VIEWING_DISTANCE_MM = 50.0f;
     public static final float PHYSICAL_WIDTH_MM = 36.0f;
-    public static final float DEGREES_PER_RADIAN_NATIVE = 57.46990203857422f;
+    public static final float DEGREES_PER_RADIAN_NATIVE = 57.295780181884766f;
 
     private final int widthPixels;
     private final int heightPixels;
@@ -54,6 +54,6 @@ public final class HtcM10DeviceCameraSetup {
     public float horizontalFovDegrees() { return 0.0f; }
     public boolean orthographic() { return false; }
     public float nearClip() { return HtcM10CameraDefaults.NEAR_CLIP; }
-    public float farClip() { return HtcM10CameraDefaults.FAR_CLIP; }
+    public float farClip() { return 10000.0f; }
     public float[] viewport() { return viewport.clone(); }
 }
