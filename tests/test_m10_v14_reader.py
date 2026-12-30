@@ -10,7 +10,8 @@ class M10V14ReaderTests(unittest.TestCase):
         # Root container: tag 0x11111111, 8-byte payload containing a leaf.
         string_payload = (0x0E4A4722).to_bytes(4, "little") + "HTC".encode("utf-16le")
         leaf = (0x22222222).to_bytes(4, "little") + ((len(string_payload) << 4) | 2).to_bytes(4, "little") + string_payload
-        container = (0x11111111).to_bytes(4, "little") + ((len(leaf) << 4) | 1).to_bytes(4, "little") + leaf
+        padded_leaf = leaf + b"\\x00" * ((-len(leaf)) % 4)
+        container = (0x11111111).to_bytes(4, "little") + ((len(padded_leaf) << 4) | 1).to_bytes(4, "little") + padded_leaf
         parsed = parse_region(container, 0, len(container))
         self.assertEqual(parsed[0]["tag"], 0x11111111)
         self.assertEqual(parsed[0]["children"][0]["text"], "HTC")
