@@ -68,6 +68,31 @@ jobs:
             python3 port/htc-clock3d-android-adapter/scripts/extract_htc_assets.py "$apk" "$name"
           done
 
+      - name: Apply M10 property and keyframe decoders to original HTC scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/htc-extract/m10-analysis
+          python3 tools/decode_m10_transform_properties.py \
+            /tmp/htc-extract/assets/com.htc.clock3dwidget-v315059916/assets/Port/clock_weather_half.m10 \
+            --json /tmp/htc-extract/m10-analysis/clock-weather-half-properties.json \
+            --report /tmp/htc-extract/m10-analysis/clock-weather-half-properties.md
+          python3 tools/analyze_m10_animated_properties.py \
+            /tmp/htc-extract/assets/com.htc.clock3dwidget-v315059916/assets/Port/clock_weather_half.m10 \
+            /tmp/htc-extract/assets/com.htc.clock3dwidget-v315059916/assets/Port/clock_weather_small.m10 \
+            /tmp/htc-extract/assets/com.htc.widget3d.weather-v417057806/assets/Port/weather_scene.m10 \
+            /tmp/htc-extract/assets/com.htc.widget3d.weather-v417057806/assets/Port/weather_full.m10 \
+            --json /tmp/htc-extract/m10-analysis/animated-properties.json \
+            --report /tmp/htc-extract/m10-analysis/animated-properties.md
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('/tmp/htc-extract/m10-analysis/animated-properties.json')
+          data=json.loads(p.read_text())
+          for scene in data:
+              print(f'{scene["scene"]}: {scene["animated_property_count"]} decoded animated properties')
+          PY
+
       - name: Build component and runtime inventory
         shell: bash
         run: |
