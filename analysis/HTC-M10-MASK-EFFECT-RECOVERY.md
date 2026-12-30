@@ -24,9 +24,9 @@ The mask property registration table contains exactly these properties:
 The mask's animated keyframe selector is native, not guessed. Its
 `InternalUpdate()` binary-searches the sorted keyframe array and writes the
 active index at object offset `+0x8c`. `GetMaskVertices()` then returns a
-pointer into the native vertex storage using that active index. The native
-`PointInMask()` tests a point against the mask's polygon planes. The
-`TransformNode::MaskSelectDetect()` path transforms the hit point into
+pointer into the native vertex storage using that active index.
+`PointInMask()` has separate Type-1 plane and Type-2 triangle-mesh paths.
+`TransformNode::MaskSelectDetect()` transforms the hit point into
 transform-local space, invokes mask selection, and recurses through parent
 TransformNodes.
 
@@ -72,22 +72,20 @@ The half-size clock scene's mask child is at source offset `0x2098`, parent
 `0x1c80`. It retains all seven native mask properties. The three geometry
 values are preserved as raw source bytes; their actual nested-list
 serialization is not yet decoded by the Android exporter. Each wrapper
-contains a `0x7c989e34` nested record, but the nested record advertises four
-more payload bytes than are present in the wrapper bytes exported from the
-scene. The strict decoder therefore rejects these real payloads and leaves
-them raw. Synthetic fixtures only validate the decoder's handling of
-well-formed simple Vector3 lists; they do not establish the source scene's
-serialization.
+contains a `0x7c989e34` nested record. The size word is four bytes larger
+than the byte sequence remaining after the wrapper and nested record header.
+The strict simple-vector decoder therefore rejects these real payloads and
+leaves them raw. Synthetic fixtures only validate well-formed simple
+Vector3 lists; they do not establish the nested-list wire format.
 
 Native type recovery establishes that `MaskVertices` is
 `List<List<Vector3>>`, indexed by active keyframe, while `MaskNormals` and
 `MaskPlanes` are `List<Vector3>`. The selected inner vertex list uses
 12-byte XYZ elements; the outer runtime entries have a 16-byte stride.
-The exact nested-list wire format and the four-byte size discrepancy remain
-unresolved. Since the target mask is Type 0 and passes selection geometry
-through unchanged, this gap does not block the target scene's draw-time
-composition; it remains relevant to faithful mask data loading and any
-future Type-1/Type-2 scene support.
+The exact nested-list wire format and size-word semantics remain unresolved.
+Since the target mask loads as Type 2, this gap is required to restore its
+original triangle-mesh touch region, although it does not block draw-time
+clock composition.
 
 ## Effect classes
 
