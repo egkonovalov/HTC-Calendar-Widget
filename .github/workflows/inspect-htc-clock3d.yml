@@ -140,6 +140,19 @@ jobs:
           readelf -d deps/libmode10fx.so > report/dependency-search/mode10fx-needed-libs.txt || true
           strings decoded/assets/Port/*.m10 2>/dev/null | head -100 > report/dependency-search/m10-strings.txt || true
           cp -r decoded-deps report/
+      - name: Inspect native Fusion FX and mode10 property registrations
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y binutils-arm-linux-gnueabi
+          python3 tools/inspect_mode10_native_runtime.py
+          python3 tools/inspect_mode10fx_runtime.py
+          mkdir -p report/native-runtime
+          cp docs/MODE10_NATIVE_RUNTIME_REPORT.md report/native-runtime/
+          cp docs/MODE10FX_NATIVE_RUNTIME_REPORT.md report/native-runtime/
+          grep -n -A8 -B2 -E 'Camera|DepthTest|DepthSort|DepthSortLevel|Projection|Fov|FieldOfView|Near|Far|Viewport|Texture|Material' \
+            docs/MODE10_NATIVE_RUNTIME_REPORT.md docs/MODE10FX_NATIVE_RUNTIME_REPORT.md \
+            > report/native-runtime/targeted-hits.txt || true
       - uses: actions/upload-artifact@v4
         with:
           name: htc-clock3d-original-source
@@ -153,6 +166,8 @@ jobs:
             decoded/res/values/strings.xml
             decoded/res/values/arrays.xml
             report/
+            docs/MODE10_NATIVE_RUNTIME_REPORT.md
+            docs/MODE10FX_NATIVE_RUNTIME_REPORT.md
             deps/
             decoded-deps/
           retention-days: 30
