@@ -1,0 +1,57 @@
+import unittest
+from tools.export_m10_android_runtime import export_scene
+
+class RuntimeSceneExportTests(unittest.TestCase):
+    def test_exports_scalar_vector_and_rotation_tracks(self):
+        scene = {"file": "clock_weather_half.m10", "controls": [{
+            "control_name": "timeline.test", "native_class": "FxTimelineControl",
+            "class_guid": "guid", "bag_uuid": "uuid", "bag_truncated": False,
+            "bag_properties": {"Control Name": "timeline.test"},
+            "scene_properties": {
+                "Opacity": {"decoded_track": {"header_hex": "abcd",
+                    "samples": [{"frame": 0, "value": 0.0}, {"frame": 10, "value": 1.0}],
+                    "terminal": {"frame": 11, "terminal_word": 7}}},
+                "Position": {"decoded_track": {"samples": [
+                    {"frame": 0, "value_xyz": [0.0, 1.0, 2.0]},
+                    {"frame": 10, "value_xyz": [3.0, 4.0, 5.0]}],
+                    "terminal": {"frame": 11, "value_xy": [6.0, 7.0]}}},
+                "Rotation": {"decoded_track": {"samples": [
+                    {"frame": 0, "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]},
+                    {"frame": 10, "quaternion_xyzw": [0.0, 1.0, 0.0, 0.0]}],
+                    "terminal": {"frame": 11, "value_xyz": [0.0, 0.0, 0.0]}}},
+                "Name": {"decoded": "timeline.test"},
+                "Scale": {"payload_hex": "aabb"}
+            }
+        }]}
+        result = export_scene(scene)
+        props = result["controls"][0]["scene"]
+        self.assertEqual(props["Opacity"]["kind"], "scalar")
+        self.assertEqual(props["Opacity"]["keys"][0]["value"], [0.0])
+        self.assertEqual(props["Position"]["kind"], "vector3")
+        self.assertEqual(props["Rotation"]["kind"], "quaternion")
+        self.assertEqual(props["Opacity"]["terminal"]["terminal_word"], 7)
+        self.assertEqual(props["Name"]["value"], "timeline.test")
+        self.assertEqual(props["Scale"]["raw_hex"], "aabb")
+
+    def test_does_not_promote_incomplete_terminal_record_to_key(self):
+        scene = {"file": "scene.m10", "controls": [{
+            "scene_properties": {"Rotation": {"decoded_track": {
+                "samples": [{"frame": 0, "quaternion_xyzw": [0, 0, 0, 1]}],
+                "terminal": {"frame": 10, "value_xyz": [1, 2, 3]}}}}
+        }]}
+        result = export_scene(scene)
+        rotation = result["controls"][0]["scene"]["Rotation"]
+        self.assertEqual(len(rotation["keys"]), 1)
+        self.assertEqual(len(rotation["terminal"]["value_xyz"]), 3)
+
+    def test_rejects_bad_or_non_monotonic_keys_by_omitting_track(self):
+        scene = {"file": "scene.m10", "controls": [{
+            "scene_properties": {"Opacity": {"decoded_track": {
+                "samples": [{"frame": 10, "value": 0.5}, {"frame": 5, "value": 0.8}],
+                "terminal": {"frame": 20}}}}
+        }]}
+        result = export_scene(scene)
+        self.assertNotIn("Opacity", result["controls"][0]["scene"])
+
+if __name__ == "__main__":
+    unittest.main()
