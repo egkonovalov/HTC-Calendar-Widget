@@ -254,6 +254,15 @@ public final class HtcM10CanvasRenderer {
         }
         if (!Float.isFinite(minX) || !Float.isFinite(minY))
             return Bitmap.createBitmap(widthPx,heightPx,Bitmap.Config.ARGB_8888);
+        // Rosie attaches the 4x2 clock/weather M10 inside its 4x2 SceneContainer.
+        // The original root timeline Dimensions are the authored child viewport
+        // (530x344), while the Rosie SceneContainer is 530x414. Do not fit to
+        // visible child content or stretch it to the host container's extra 70 units.
+        float[] authoredViewport=rootSceneViewportBounds(scene,projectionFrames);
+        if(authoredViewport!=null) {
+            minX=authoredViewport[0]; minY=authoredViewport[1];
+            maxX=authoredViewport[2]; maxY=authoredViewport[3];
+        }
         float sourceWidth=Math.max(1f,maxX-minX), sourceHeight=Math.max(1f,maxY-minY);
         float margin=Math.max(4f,Math.min(widthPx,heightPx)*0.06f);
         float scale=Math.min((widthPx-2f*margin)/sourceWidth,
@@ -301,6 +310,34 @@ public final class HtcM10CanvasRenderer {
         canvas.drawBitmap(labels,0f,0f,null);
         labels.recycle();
         return output;
+    }
+
+    /** Returns the authored root-timeline viewport in world M10 coordinates, or null if absent. */
+    static float[] rootSceneViewportBounds(HtcM10SceneAssetLoader.Scene scene,
+            Map<String,HtcM10ControlFrame> frames) throws org.json.JSONException {
+        if(scene==null) return null;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if(control.parentOffset!=null || !control.isTimeline()) continue;
+            HtcM10SceneAssetLoader.Property property=control.property("Dimensions");
+            if(property==null || !(property.value instanceof org.json.JSONArray)) continue;
+            org.json.JSONArray dimensions=(org.json.JSONArray)property.value;
+            if(dimensions.length()<2) continue;
+            double width=dimensions.optDouble(0,Double.NaN);
+            double height=dimensions.optDouble(1,Double.NaN);
+            if(!Double.isFinite(width)||!Double.isFinite(height)||width<=0d||height<=0d) continue;
+            HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,control,frames);
+            HtcM10HierarchyTransform.Point a=world.map((float)-width/2f,(float)-height/2f,0f);
+            HtcM10HierarchyTransform.Point b=world.map((float)width/2f,(float)-height/2f,0f);
+            HtcM10HierarchyTransform.Point c=world.map((float)width/2f,(float)height/2f,0f);
+            HtcM10HierarchyTransform.Point d=world.map((float)-width/2f,(float)height/2f,0f);
+            return new float[]{
+                    Math.min(Math.min(a.x,b.x),Math.min(c.x,d.x)),
+                    Math.min(Math.min(a.y,b.y),Math.min(c.y,d.y)),
+                    Math.max(Math.max(a.x,b.x),Math.max(c.x,d.x)),
+                    Math.max(Math.max(a.y,b.y),Math.max(c.y,d.y))
+            };
+        }
+        return null;
     }
 
     static void mergeFrameOverrides(Map<String,HtcM10ControlFrame> target,
