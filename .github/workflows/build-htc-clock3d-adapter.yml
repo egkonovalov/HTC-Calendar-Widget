@@ -212,6 +212,19 @@ jobs:
           import json, pathlib
           base=pathlib.Path("app/src/main/assets")
           scene=json.loads((base/"htc_m10_weather/weather_m_01.m10.json").read_text())
+          parent=json.loads((base/"htc_m10/clock_weather_half.m10.json").read_text())
+          container=next((c for c in parent["controls"]
+                          if c["name"]=="scenecontainer.forecast_weather_sta"),None)
+          if container is None or container.get("native_class")!="FxSceneContainer":
+              raise SystemExit("Original forecast weather container is missing or has an unexpected class")
+          container_markers={m.get("name") for m in container.get("markers",[])
+                              if not m.get("truncated")}
+          if not {"In","Rest"}.issubset(container_markers):
+              raise SystemExit("Original forecast weather container is missing In/Rest markers")
+          if container.get("scene",{}).get("Position",{}).get("kind")!="vector3":
+              raise SystemExit("Forecast weather container Position track was not decoded")
+          if container.get("scene",{}).get("Scale",{}).get("kind")!="vector3":
+              raise SystemExit("Forecast weather container Scale track was not decoded")
           weather_scenes=list((base/"htc_m10_weather").glob("weather_m_*.m10.json"))
           if len(weather_scenes)!=44:
               raise SystemExit(f"Expected 44 same-release static weather scenes, got {len(weather_scenes)}")
@@ -220,6 +233,10 @@ jobs:
                              if c["name"]=="weather_m_01.pn"),None)
           if icon_control is None or len(icon_control.get("scene",{}).get("Vertices",{}).get("value",[]))!=4:
               raise SystemExit("weather_m_01 static icon quad was not exported")
+          opacity=icon_control.get("scene",{}).get("Opacity",{})
+          opacity_keys={k.get("frame"):k.get("value") for k in opacity.get("keys",[])}
+          if opacity.get("kind")!="scalar" or opacity_keys.get(30)!=[1.0]:
+              raise SystemExit("weather_m_01 loaded icon opacity frame was not recovered")
           texture_map=json.loads((base/"htc_textures/texture-map.json").read_text())
           icon_aliases=[key for key in texture_map if key.startswith("weather_m_") and key.endswith(".pn")]
           if len(icon_aliases)!=44:
