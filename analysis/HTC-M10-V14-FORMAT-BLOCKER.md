@@ -1,3 +1,5 @@
+> **УСТАРЕЛО: блокер снят.** Для M10 v14 восстановлен tag-first формат записей, рекурсивное дерево и частично пакеты свойств/трансформации. Актуальные результаты: `analysis/HTC-M10-V14-RECORD-TREE-RECOVERY.md` и `analysis/HTC-M10-V14-PROPERTY-BAG-RECOVERY.md`. Этот документ оставлен как историческая запись первоначального тупика; его выводы не описывают текущее состояние.
+
 # HTC M10 v14 format: decoder compatibility finding
 
 ## Result of applying the current decoder to the original APK assets
