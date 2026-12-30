@@ -108,6 +108,7 @@ jobs:
         run: |
           python3 tools/inspect_mode10fx_runtime.py
           python3 tools/inspect_mode10_native_runtime.py
+          python3 tools/inspect_mode10_graphics_runtime.py
 
       - name: Upload HTC source research reports
         if: always()
@@ -121,6 +122,7 @@ jobs:
             docs/REFERENCE_M10_COMPARISON.md
             docs/MODE10FX_NATIVE_RUNTIME_REPORT.md
             docs/MODE10_NATIVE_RUNTIME_REPORT.md
+            docs/MODE10_GRAPHICS_BACKEND_REPORT.md
             docs/ORIGINAL_DEX_ANALYSIS.md
             docs/ORIGINAL_LUNAR_UTILS_TRACE.md
             docs/ORIGINAL_MONTH_WIDGET_TRACE.md
