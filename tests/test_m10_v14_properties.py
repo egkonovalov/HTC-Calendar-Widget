@@ -54,6 +54,16 @@ class V14PropertyBagTests(unittest.TestCase):
         raw = struct.pack("<IIIII", STRING_MARKER, 1, 0, 30, len("tilt_P")) + name
         self.assertEqual(decode_markers(raw), [{"frame": 0, "type": 30, "name": "tilt_P"}])
 
+    def test_truncated_final_timeline_marker_is_preserved(self):
+        first = struct.pack("<III", 0, 30, 6) + "tilt_P".encode("utf-16le")
+        final = struct.pack("<III", 32, 30, 6) + "tilt".encode("utf-16le")
+        raw = struct.pack("<II", STRING_MARKER, 2) + first + final
+        self.assertEqual(decode_markers(raw), [
+            {"frame": 0, "type": 30, "name": "tilt_P"},
+            {"frame": 32, "type": 30, "name": "tilt",
+             "declared_chars": 6, "truncated": True},
+        ])
+
     def test_vector_track_header_samples_and_terminal(self):
         header = bytes.fromhex(
             "e9a3153e42000000e7308d7ce7299450"
