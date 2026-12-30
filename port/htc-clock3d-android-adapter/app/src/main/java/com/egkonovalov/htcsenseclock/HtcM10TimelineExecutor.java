@@ -165,7 +165,7 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             for (Map.Entry<String,HtcM10SceneAssetLoader.Property> property:control.properties.entrySet())
                 if (property.getValue().isAnimated()) easing.put(property.getKey(),FusionFxTimeMapFunction.fromNativeValue(0));
             try {
-                evaluated.put(control.name,HtcM10ControlFrame.evaluate(control,frame,easing));
+                evaluated.put(control.offset,HtcM10ControlFrame.evaluate(control,frame,easing));
             } catch (IllegalArgumentException ignored) {
                 // Truncated/incomplete tracks are intentionally not fabricated.
             }
