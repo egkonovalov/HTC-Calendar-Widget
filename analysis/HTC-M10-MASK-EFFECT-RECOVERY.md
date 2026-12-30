@@ -116,10 +116,10 @@ scenes. They remain unsupported general Fusion capabilities.
 
 ## Remaining work
 
-1. Connect the two decoded MaskVertices lists to native keyframe selection
-   (30.0 and 31.0) in the Android model.
-2. Port the Type-2 triangle-mesh point-in-mask test into the local-space
-   selection path and verify it against the source geometry.
+1. Wire `HtcM10MaskHitTester` into the scene's local-space selection
+   dispatch, including the inverse transform from widget coordinates.
+2. Verify the hit region against the original clock/weather interaction
+   targets and keep the keyframe update synchronized with scene playback.
 3. Preserve the non-Type-1 diagnostic/pass-through behavior in
    `Sprite::ClipToMask`; Type 2 does not clip sprite selection geometry.
 4. Keep Type-1 polygon/plane selection clipping as a separate capability for
