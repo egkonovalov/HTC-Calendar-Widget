@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Resolve M10 v2 dynamic-image names to exact same-basename HTC APK textures only."""
 from __future__ import annotations
-import argparse, hashlib, json, zipfile
+import argparse, hashlib, json, re, zipfile
 from pathlib import Path
 
 EXTENSIONS={".png",".pn",".jpg",".jpeg",".bmp",".webp"}
@@ -24,7 +24,7 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     map_path=args.output/"texture-map.json"
     texture_map=json.loads(map_path.read_text(encoding="utf-8")) if map_path.exists() else {}
-    resolved=[]; unresolved=[]; ambiguous=[]
+    resolved=[]; unresolved=[]; ambiguous=[]; near_matches=[]
     for folded,item in sorted(wanted.items()):
         name=item["name"]
         if name in texture_map:
@@ -46,7 +46,23 @@ def main():
                     payload=archive.read(entry)
                     matches.append((apk_path,entry,payload,hashlib.sha256(payload).hexdigest()))
         if not matches:
-            unresolved.append(name); continue
+            unresolved.append(name)
+            normalized=re.sub(r"[^a-z0-9]","",name.casefold())
+            candidates=[]
+            for apk_path in args.apk:
+                with zipfile.ZipFile(apk_path) as archive:
+                    for entry in archive.namelist():
+                        path=Path(entry)
+                        if path.suffix.casefold() not in EXTENSIONS:
+                            continue
+                        if not entry.startswith(("res/drawable/","res/drawable-hdpi/","res/drawable-xhdpi/",
+                                                 "res/drawable-mdpi/","assets/")):
+                            continue
+                        if re.sub(r"[^a-z0-9]","",path.stem.casefold())==normalized:
+                            candidates.append(f"{apk_path.name}:{entry}")
+            if candidates:
+                near_matches.append({"control":name,"candidates":sorted(set(candidates))})
+            continue
         hashes={item[3] for item in matches}
         if len(hashes)>1:
             ambiguous.append({"control":name,"candidates":[f"{x[0].name}:{x[1]}" for x in matches]})
@@ -70,11 +86,13 @@ def main():
         }
         resolved.append(name)
     map_path.write_text(json.dumps(texture_map,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    report={"dynamic_image_names":len(wanted),"resolved":resolved,"unresolved":unresolved,"ambiguous":ambiguous}
+    report={"dynamic_image_names":len(wanted),"resolved":resolved,"unresolved":unresolved,
+            "ambiguous":ambiguous,"near_matches":near_matches}
     (args.output/"m10-v2-texture-resolution.json").write_text(
         json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(f"v2_dynamic_image_names={len(wanted)} exact_resolved={len(resolved)} "
-          f"unresolved={len(unresolved)} ambiguous={len(ambiguous)}")
+          f"unresolved={len(unresolved)} ambiguous={len(ambiguous)} "
+          f"near_matches={len(near_matches)}")
     if ambiguous:
         print("ambiguous exact-basename matches were deliberately not selected")
 
