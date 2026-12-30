@@ -396,3 +396,34 @@ The Android adapter and JVM tests passed on commit
 source/build/test milestone, not a rendering test on the RugOne Xever 7.
 Native GL batching, masks/material state, clipping and the full effect path
 remain outside the current Canvas renderer.
+
+
+## Homogeneous frustum clipping integrated (2026-12-30)
+
+The Android renderer previously projected four quad corners independently and
+discarded the entire sprite if any corner crossed the near plane. Native GL
+clips primitives in homogeneous clip space instead; a partially visible quad
+must not disappear merely because one vertex is outside the view volume.
+
+The adapter now includes `HtcM10CameraClipper`, a six-plane
+Sutherland–Hodgman implementation over `[clipX, clipY, clipZ, clipW, u, v]`.
+It clips against left, right, bottom, top, near and far planes before
+perspective division, interpolating texture coordinates at each intersection.
+The resulting convex polygon is fan-triangulated; each triangle is mapped
+from its interpolated source UV coordinates to surface pixels and clipped on
+Canvas before drawing. This preserves partially visible geometry at the
+frustum boundaries rather than rejecting whole sprites.
+
+JVM tests cover fully-inside quads, side-plane clipping with UV interpolation,
+near-plane intersection, and complete rejection behind the near plane.
+The adapter also reads each Sprite's `AntiAliased` property and applies it to
+the bitmap filtering flag rather than forcing filtering for every texture.
+
+The test-and-build workflow for commit
+`572aac6d4393eaf81d1a15550dbf94f58b2d5092` completed successfully: JVM
+tests, Android debug assembly, and native runtime analysis all passed. The
+per-sprite filtering adjustment is being checked separately.
+
+This remains a Canvas compatibility implementation, not the original GL
+pipeline: stencil/mask operations, material state, shader/effect passes and
+depth-buffer behavior still require native recovery.
