@@ -120,3 +120,38 @@ that configures the Rosie widget camera with either projection helper.
 The correct next target is the writer/initializer for Timeline offsets
 0x338/0x33c and the workspace's root scene hierarchy. The renderer remains
 unchanged until that ownership path is recovered.
+
+## Confirmed camera-reference writer: Timeline::BuildUpdateTree
+
+The expanded symbol and memory-access trace now recovers the writer that the
+earlier exported-symbol-only scan missed.
+
+- `Timeline::BuildUpdateTree()` at `0x75b68` clears the current render-camera
+  reference at Timeline offset `0x338` when rebuilding the update tree.
+- It walks the Timeline's child-node collection and invokes a child virtual
+  lookup using a fixed string selected from a native string table (index 6).
+  When the lookup returns a camera-bearing object, the routine stores the
+  referenced object into `this + 0x338` and increments its reference count.
+- The writer is therefore part of Timeline tree construction, not
+  `FxScene::LoadInternal` and not the Camera constructor.
+- `Timeline::GetRenderCamera()` at `0x758a8` first checks the current
+  Timeline's `+0x338` reference. If absent, it walks `Node::GetParent()`
+  and checks each ancestor's `+0x338`. If no ancestor supplies a camera, it
+  checks the current Timeline's fallback reference at `+0x33c`.
+- The Timeline constructor initializes both references to null. This is
+  consistent with camera assignment being deferred until `BuildUpdateTree`.
+
+### What is now established, and what remains
+
+The native ownership model is no longer an unknown: the renderer camera is
+resolved from the Timeline tree, and the normal reference is populated by
+`BuildUpdateTree` after examining child nodes. The exact fixed lookup string
+(index 6) and the camera object's full construction/configuration path still
+need to be decoded before the Android adapter can reproduce this behavior.
+The reference at `+0x33c` is a separate fallback; it must not be treated as
+the ordinary widget camera without tracing its writers.
+
+Do not infer FOV, near/far clip, or widget projection from the constructor.
+The known direct `SetupDistance` caller remains the text-layout path, not
+the widget scene. The new native evidence resolves camera selection/ownership,
+but does not yet prove the widget's effective projection parameters.
