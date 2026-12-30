@@ -129,7 +129,7 @@ earlier exported-symbol-only scan missed.
 - `Timeline::BuildUpdateTree()` at `0x75b68` clears the current render-camera
   reference at Timeline offset `0x338` when rebuilding the update tree.
 - It walks the Timeline's child-node collection and invokes a child virtual
-  lookup using a fixed string selected from a native string table (index 6).
+  lookup using the fixed six-character key `Camera` from entry 0 of the native string table.
   When the lookup returns a camera-bearing object, the routine stores the
   referenced object into `this + 0x338` and increments its reference count.
 - The writer is therefore part of Timeline tree construction, not
@@ -145,9 +145,8 @@ earlier exported-symbol-only scan missed.
 
 The native ownership model is no longer an unknown: the renderer camera is
 resolved from the Timeline tree, and the normal reference is populated by
-`BuildUpdateTree` after examining child nodes. The exact fixed lookup string
-(index 6) and the camera object's full construction/configuration path still
-need to be decoded before the Android adapter can reproduce this behavior.
+`BuildUpdateTree` after examining child nodes. The camera object's full construction/configuration path still needs to be
+decoded before the Android adapter can reproduce its projection.
 The reference at `+0x33c` is a separate fallback; it must not be treated as
 the ordinary widget camera without tracing its writers.
 
@@ -174,3 +173,16 @@ The camera-selection algorithm is therefore recovered at the native
 ownership level. Remaining work is to trace how the `Camera` entry is
 authored/attached in the original host scene, how its instance is configured
 for the widget viewport, and how the native renderer consumes its projection.
+
+### Additional ancestor filter decoded: `Viewport`
+
+A separate PC-relative string reference in `Timeline::GetRenderCamera()`
+resolves to the eight-byte key `Viewport`. While walking parent nodes, the
+native routine queries this property on each ancestor; it only accepts that
+ancestor's `+0x338` camera reference when the `Viewport` lookup succeeds.
+The local `+0x33c` fallback is checked only after the ancestor walk.
+
+This means camera inheritance is viewport-gated, not an unconditional
+"first ancestor with a camera" search. The Android adapter now models this
+exact selection rule in `HtcM10CameraBinding`. This is ownership resolution
+only; the effective camera projection remains unresolved.
