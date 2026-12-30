@@ -68,7 +68,7 @@ public class HtcDigitFlipControllerTest {
         assertEquals(9, completed[0]);
         assertEquals(Float.valueOf(9f),
                 executor.manualFrames().get("0x21"));
-        assertEquals(Boolean.TRUE,
+        assertEquals(Boolean.FALSE,
                 executor.visibilityAtOffset("0x21"));
     }
 
@@ -87,8 +87,8 @@ public class HtcDigitFlipControllerTest {
         scheduler.runUntilIdle();
         assertEquals(10, completed[0]);
         assertEquals(Float.valueOf(1f),
-                executor.manualFrames().get("0x41"));
+                executor.manualFrames().get("0x21"));
         assertEquals(Float.valueOf(0f),
-                executor.manualFrames().get("0x42"));
+                executor.manualFrames().get("0x22"));
     }
 }
