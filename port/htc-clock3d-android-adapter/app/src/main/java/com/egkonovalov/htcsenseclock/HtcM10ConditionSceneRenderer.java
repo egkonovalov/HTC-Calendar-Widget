@@ -24,14 +24,21 @@ public final class HtcM10ConditionSceneRenderer {
 
     public static Bitmap render(AssetManager assets,HtcM10SceneAssetLoader.Scene conditionScene,
             Map<String,HtcM10ControlFrame> conditionFrames) throws IOException,JSONException {
-        if(assets==null||conditionScene==null)
-            throw new IllegalArgumentException("assets and condition scene are required");
+        if(assets==null) throw new IllegalArgumentException("assets are required");
+        return render(HtcM10TextureAssetLoader.open(assets),conditionScene,conditionFrames);
+    }
+
+    public static Bitmap render(HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            Map<String,HtcM10ControlFrame> conditionFrames) throws IOException,JSONException {
+        if(textures==null||conditionScene==null)
+            throw new IllegalArgumentException("texture loader and condition scene are required");
         Bitmap bitmap=Bitmap.createBitmap(SCENE_SIZE,SCENE_SIZE,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(bitmap);
         HtcM10CanvasRenderer.Style sceneStyle=new HtcM10CanvasRenderer.Style(
                 1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
-        HtcM10TextureRenderer.draw(canvas,assets,conditionScene,sceneStyle,
-                conditionFrames==null?Collections.emptyMap():conditionFrames);
+        HtcM10TextureRenderer.draw(canvas,textures,conditionScene,sceneStyle,
+                conditionFrames==null?Collections.emptyMap():conditionFrames,null);
         return bitmap;
     }
 
@@ -47,7 +54,19 @@ public final class HtcM10ConditionSceneRenderer {
             Map<String,HtcM10ControlFrame> parentFrames,
             Map<String,HtcM10ControlFrame> conditionFrames)
             throws IOException,JSONException {
-        if(canvas==null||assets==null||parentScene==null||conditionScene==null||parentStyle==null)
+        if(assets==null)return;
+        drawInto(canvas,HtcM10TextureAssetLoader.open(assets),parentScene,conditionScene,
+                parentStyle,parentFrames,conditionFrames);
+    }
+
+    public static void drawInto(Canvas canvas,HtcM10TextureAssetLoader textures,
+            HtcM10SceneAssetLoader.Scene parentScene,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            HtcM10CanvasRenderer.Style parentStyle,
+            Map<String,HtcM10ControlFrame> parentFrames,
+            Map<String,HtcM10ControlFrame> conditionFrames)
+            throws IOException,JSONException {
+        if(canvas==null||textures==null||parentScene==null||conditionScene==null||parentStyle==null)
             return;
         HtcM10SceneAssetLoader.Control container=parentScene.control(
                 "scenecontainer.forecast_weather_sta");
@@ -55,7 +74,7 @@ public final class HtcM10ConditionSceneRenderer {
         HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
                 parentScene,container,parentFrames);
         if(!world.visible||world.opacity<=0f)return;
-        Bitmap child=render(assets,conditionScene,conditionFrames);
+        Bitmap child=render(textures,conditionScene,conditionFrames);
         try {
             float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
             float[] target=new float[8];
