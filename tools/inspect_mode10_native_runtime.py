@@ -205,6 +205,8 @@ def inspect(item: dict) -> list[str]:
         helper = ""
         timeline_camera_lookup_helper = ""
         timeline_camera_lookup_table = ""
+        timeline_viewport_lookup = ""
+        camera_factory_callers = []
         texture_format_table = []
         native_trace_disassembly = []
         camera_callsite_disassembly = []
@@ -352,6 +354,33 @@ def inspect(item: dict) -> list[str]:
                 )
             except (RuntimeError, struct.error):
                 timeline_camera_lookup_table = "[table address could not be resolved]"
+            try:
+                viewport_literal = struct.unpack("<I", read_vaddr(data, sections, 0x7590c, 4))[0]
+                viewport_base = (viewport_literal + ((0x758be + 4) & ~3)) & 0xffffffff
+                viewport_raw = read_vaddr(data, sections, viewport_base, 8)
+                timeline_viewport_lookup = (
+                    f"literal=0x{viewport_literal:08x}; base=0x{viewport_base:08x}; "
+                    f"key={viewport_raw.decode('ascii', 'replace')}"
+                )
+            except (RuntimeError, struct.error):
+                timeline_viewport_lookup = "[Viewport lookup address could not be resolved]"
+            # Find direct call sites to the native Camera factory thunk and
+            # render-camera resolver. Preserve the containing function labels.
+            targets = {"0x58084": "Camera factory thunk",
+                       "0x758a8": "Timeline::GetRenderCamera"}
+            current_function = "[unknown function]"
+            for index, line in enumerate(lines):
+                label = re.match(r"^\\s*([0-9a-f]+) <(.+)>:$", line)
+                if label:
+                    current_function = f"{label.group(2)} (0x{label.group(1)})"
+                for address, description in targets.items():
+                    if re.search(r"\\bblx?\\s+" + re.escape(address) + r"\\b", line):
+                        start = max(0, index - 5)
+                        end = min(len(lines), index + 3)
+                        camera_factory_callers.append(
+                            f"### {description} called by {current_function}\\n"
+                            + "\\n".join(lines[start:end])
+                        )
         if item["name"] == "liblz.so":
             for symbol in [
                 "_ZN14DataCompressor10DecompressEPKhjRPhRj",
@@ -417,6 +446,12 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Timeline camera lookup static table (referenced by BuildUpdateTree)",
         timeline_camera_lookup_table,
+        "",
+        "### Timeline parent Viewport lookup used by GetRenderCamera",
+        timeline_viewport_lookup,
+        "",
+        "### Direct callers of Camera factory and GetRenderCamera",
+        "\\n\\n".join(camera_factory_callers),
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
