@@ -87,7 +87,7 @@ jobs:
           import json, pathlib, re
           base=pathlib.Path("app/src/main/assets")
           scene=json.loads((base/"htc_m10/clock_weather_half.m10.json").read_text())
-          digits=[c for c in scene["controls"] if re.fullmatch(r"[0-9]_top\\s*",c.get("name",""))]
+          digits=[c for c in scene["controls"] if re.fullmatch(r"[0-9]_top\s*",c.get("name",""))]
           if not digits:
               raise SystemExit("No original HTC digit image controls were exported")
           if any(len(c.get("scene",{}).get("Vertices",{}).get("value",[])) != 4 for c in digits):
