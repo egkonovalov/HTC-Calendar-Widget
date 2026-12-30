@@ -20,6 +20,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -87,7 +90,7 @@ public final class NewDesireWeatherProvider {
             JSONObject current=root.getJSONObject("current");
             JSONObject daily=root.getJSONObject("daily");
             int wmo=current.optInt("weather_code",-1);
-            boolean night=isNight(current,daily);
+            boolean night=isNight(root,daily);
             int icon=NewDesireWeatherIconMap.iconId(wmo,night);
             String temp=rounded(current.optDouble("temperature_2m",Double.NaN));
             JSONArray highs=daily.optJSONArray("temperature_2m_max");
@@ -111,11 +114,15 @@ public final class NewDesireWeatherProvider {
         LocationManager manager=(LocationManager)context.getSystemService(Context.LOCATION_SERVICE);
         if(manager==null)return null;
         Location best=null;
-        for(String provider:manager.getAllProviders()) {
+        // New Desire 0.1.23 checks these providers in this exact set and
+        // selects the newest fix rather than requesting a fresh location.
+        String[] providers={LocationManager.NETWORK_PROVIDER,
+                LocationManager.GPS_PROVIDER,LocationManager.PASSIVE_PROVIDER};
+        for(String provider:providers) {
             try {
                 Location candidate=manager.getLastKnownLocation(provider);
                 if(candidate!=null&&(best==null||candidate.getTime()>best.getTime()))best=candidate;
-            } catch(SecurityException ignored) {}
+            } catch(SecurityException | IllegalArgumentException ignored) {}
         }
         return best;
     }
@@ -137,17 +144,26 @@ public final class NewDesireWeatherProvider {
         return context.getString(R.string.my_location);
     }
 
-    private static boolean isNight(JSONObject current,JSONObject daily) {
-        JSONArray sunrise=daily.optJSONArray("sunrise"), sunset=daily.optJSONArray("sunset");
-        String now=current.optString("time","");
-        if(sunrise!=null&&sunset!=null&&sunrise.length()>0&&sunset.length()>0) {
-            String rise=sunrise.optString(0,""), set=sunset.optString(0,"");
-            if(now.length()>=16&&rise.length()>=16&&set.length()>=16) {
-                String clock=now.substring(11,16);
-                return clock.compareTo(rise.substring(11,16))<0||clock.compareTo(set.substring(11,16))>=0;
-            }
-        }
-        int hour=java.time.LocalTime.now().getHour();
+    private static boolean isNight(JSONObject root,JSONObject daily) {
+        int offsetSeconds=root.optInt("utc_offset_seconds",0);
+        LocalTime now=LocalDateTime.now(ZoneOffset.ofTotalSeconds(offsetSeconds)).toLocalTime();
+        LocalTime sunrise=parseLocalTime(daily.optJSONArray("sunrise"));
+        LocalTime sunset=parseLocalTime(daily.optJSONArray("sunset"));
+        return isNightAt(now,sunrise,sunset);
+    }
+
+    private static LocalTime parseLocalTime(JSONArray values) {
+        if(values==null||values.length()==0)return null;
+        try {
+            String value=values.getString(0);
+            return LocalDateTime.parse(value).toLocalTime();
+        } catch(Exception invalidTime) { return null; }
+    }
+
+    static boolean isNightAt(LocalTime now,LocalTime sunrise,LocalTime sunset) {
+        if(sunrise!=null&&sunset!=null)
+            return now.isBefore(sunrise)||!now.isBefore(sunset);
+        int hour=now.getHour();
         return hour<6||hour>=20;
     }
 
