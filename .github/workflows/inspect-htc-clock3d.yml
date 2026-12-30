@@ -74,7 +74,7 @@ jobs:
           curl -fL --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip -o jadx.zip
           unzip -q jadx.zip -d jadx
           chmod +x jadx/bin/jadx
-          for f in deps/*; do
+          for f in deps/*.apk deps/*.jar; do
             base="${f##*/}"
             out="decoded-deps/${base%.*}"
             jadx/bin/jadx --no-res -d "$out" "$f" > /tmp/jadx.log 2>&1 || { cat /tmp/jadx.log; exit 1; }
