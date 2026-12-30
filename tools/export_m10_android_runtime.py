@@ -14,8 +14,20 @@ def finite_values(values):
         isinstance(v, (int, float)) and math.isfinite(v) for v in values
     )
 
-def export_scene(scene):
+def export_scene(scene, tree_scene=None):
     controls = []
+    hierarchy = {}
+    def walk(nodes, parent=None):
+        for node in nodes or []:
+            offset = node.get("offset")
+            children = node.get("children", [])
+            hierarchy[offset] = {
+                "parent_offset": parent,
+                "child_offsets": [child.get("offset") for child in children if child.get("offset")],
+            }
+            walk(children, offset)
+    if tree_scene:
+        walk(tree_scene.get("tree", []))
     for control in scene.get("controls", []):
         props = {}
         for name, entry in control.get("scene_properties", {}).items():
@@ -93,8 +105,12 @@ def export_scene(scene):
                     }
                 elif "decoded" in entry:
                     playback[prop] = {"value": entry["decoded"]}
+        offset = control.get("offset")
+        links = hierarchy.get(offset, {})
         controls.append({
-            "offset": control.get("offset"),
+            "offset": offset,
+            "parent_offset": links.get("parent_offset"),
+            "child_offsets": links.get("child_offsets", []),
             "name": control.get("control_name") or "",
             "native_class": control.get("native_class") or "unmapped",
             "class_guid": control.get("class_guid"),
@@ -118,11 +134,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="JSON from decode_m10_v14_properties.py --json")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--tree-json", type=Path,
+                        help="optional M10 tree JSON from m10_v14_reader.py")
     args = parser.parse_args()
     scenes = json.loads(args.input.read_text(encoding="utf-8"))
+    tree_by_file = {}
+    if args.tree_json:
+        tree_by_file = {item.get("file"): item for item in
+                        json.loads(args.tree_json.read_text(encoding="utf-8"))}
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for scene in scenes:
-        model = export_scene(scene)
+        model = export_scene(scene, tree_by_file.get(scene.get("file")))
         if not model["scene"]:
             raise ValueError("scene is missing its source filename")
         destination = args.output_dir / (model["scene"] + ".json")
