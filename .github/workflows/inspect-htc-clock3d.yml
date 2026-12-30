@@ -200,7 +200,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y apktool
+          sudo apt-get install -y apktool aapt
           BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system"
           curl -fL --retry 3 "$BASE/framework/framework-res.apk" -o framework-res.apk
           curl -fL --retry 3 "$BASE/framework/com.htc.resources.apk" -o com.htc.resources.apk
@@ -217,6 +217,12 @@ jobs:
           find decoded-weather -type f -name '*.smali' | wc -l > embedded-htc-widget-source/weather/SMALI-COUNT.txt
           for dir in decoded-clock/smali*; do [ -d "$dir" ] && cp -a "$dir" embedded-htc-widget-source/clock/; done
           for dir in decoded-weather/smali*; do [ -d "$dir" ] && cp -a "$dir" embedded-htc-widget-source/weather/; done
+          mkdir -p embedded-htc-widget-source/clock/res embedded-htc-widget-source/weather/res
+          cp -a decoded-clock/res/. embedded-htc-widget-source/clock/res/
+          cp -a decoded-weather/res/. embedded-htc-widget-source/weather/res/
+          aapt dump resources source-apks/com.htc.clock3dwidget-v315059916.apk > embedded-htc-widget-source/clock/RESOURCE-TABLE.txt
+          aapt dump resources source-apks/com.htc.widget3d.weather-v417057806.apk > embedded-htc-widget-source/weather/RESOURCE-TABLE.txt
+          grep -inE 'clock_weather_panel|clock_weather_am|common_footer_update|common_panel|weather_arrow_widget|fall_snowflake|mirage_lightyellow' embedded-htc-widget-source/clock/RESOURCE-TABLE.txt embedded-htc-widget-source/weather/RESOURCE-TABLE.txt > embedded-htc-widget-source/RESOURCE-HITS.txt || true
           mkdir -p embedded-htc-widget-source/clock/assets embedded-htc-widget-source/weather/assets
           if [ -d decoded-clock/assets/Port ]; then cp -a decoded-clock/assets/Port embedded-htc-widget-source/clock/assets/; fi
           if [ -d decoded-weather/assets/Port ]; then cp -a decoded-weather/assets/Port embedded-htc-widget-source/weather/assets/; fi
