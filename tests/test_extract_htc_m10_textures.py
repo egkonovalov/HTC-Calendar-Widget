@@ -44,6 +44,24 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
             self.assertEqual((output / "clock_weather_panel.pn").read_bytes(), b"pn-texture")
             self.assertEqual(manifest["unresolved"], [])
 
+    def test_weather_m_scene_uses_matching_htc_medium_weather_icon_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            framework_apk = root / "com.htc.resources.apk"
+            scene = root / "weather_m_15.m10"
+            output = root / "out"
+            scene.write_bytes("weather_m_15.pn\\0".encode("utf-16le"))
+            with zipfile.ZipFile(framework_apk, "w") as archive:
+                archive.writestr(
+                    "res/drawable-hdpi/common_m_weather_15.png", b"htc-weather-15")
+            manifest = extract([framework_apk], [scene], output)
+            mapping = json.loads((output / "texture-map.json").read_text())
+            self.assertEqual(mapping["weather_m_15.pn"]["source_apk_entry"],
+                             "res/drawable-hdpi/common_m_weather_15.png")
+            self.assertEqual((output / "common_m_weather_15.png").read_bytes(),
+                             b"htc-weather-15")
+            self.assertEqual(manifest["unresolved"], [])
+
     def test_first_apk_wins_for_same_exact_resource_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
