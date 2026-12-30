@@ -53,6 +53,39 @@ public class HtcM10SceneAssetLoaderMaskTest {
         assertEquals(1f,mask.property("MaskVertices").decodedVector3List()[0][0],0f);
     }
 
+    @Test public void preservesTwoKeyframeVertexListsAndTheirTimes() throws Exception {
+        LinkedHashMap<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Keyframes",HtcM10SceneAssetLoader.Property.value(
+                new org.json.JSONArray("[30,31]")));
+        properties.put("MaskVertices",HtcM10SceneAssetLoader.Property.raw("header-bytes"));
+        properties.put("MaskNormals",HtcM10SceneAssetLoader.Property.raw(
+                "normals-bytes",new org.json.JSONArray("[[0,0,1],[0,1,0]]")));
+        properties.put("MaskPlanes",HtcM10SceneAssetLoader.Property.raw(
+                "planes-bytes",new org.json.JSONArray("[[0,1,0],[1,0,0]]")));
+        LinkedHashMap<String,java.util.List<HtcM10SceneAssetLoader.Property>> instances=
+                new LinkedHashMap<>();
+        java.util.List<HtcM10SceneAssetLoader.Property> frames=new ArrayList<>();
+        frames.add(HtcM10SceneAssetLoader.Property.raw(
+                "frame-30",new org.json.JSONArray("[[1,2,0],[3,4,0],[5,6,0]]")));
+        frames.add(HtcM10SceneAssetLoader.Property.raw(
+                "frame-31",new org.json.JSONArray("[[7,8,0],[9,10,0],[11,12,0]]")));
+        instances.put("MaskVertices",frames);
+        HtcM10SceneAssetLoader.Control mask=new HtcM10SceneAssetLoader.Control(
+                "0x100",null,new ArrayList<>(),"","unmapped",null,null,false,
+                new JSONObject(),new JSONObject(),new ArrayList<>(),properties,
+                instances,new ArrayList<>());
+        assertTrue(mask.isMask());
+        assertTrue(mask.hasDecodedMaskVertices());
+        assertTrue(mask.hasDecodedMaskGeometry());
+        assertArrayEquals(new float[]{30f,31f},mask.maskKeyframes(),0f);
+        java.util.List<float[][]> decoded=mask.maskVertexFrames();
+        assertEquals(2,decoded.size());
+        assertArrayEquals(new float[]{1f,2f,0f},decoded.get(0)[0],0f);
+        assertArrayEquals(new float[]{7f,8f,0f},decoded.get(1)[0],0f);
+        decoded.get(0)[0][0]=99f;
+        assertEquals(1f,mask.maskVertexFrames().get(0)[0][0],0f);
+    }
+
     @Test public void maskWithMissingRawPayloadIsNotReportedAsGeometryReady() {
         LinkedHashMap<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
         properties.put("Keyframes",HtcM10SceneAssetLoader.Property.raw("22474a0e"));
