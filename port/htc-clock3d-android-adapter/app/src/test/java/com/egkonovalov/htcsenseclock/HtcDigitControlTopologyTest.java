@@ -33,9 +33,12 @@ public class HtcDigitControlTopologyTest {
                 topology.layers().get(0).timelineOffsets.get("timeline.first"));
         assertTrue(topology.hasCompleteLayerSet());
     }
-    @Test public void doesNotMixHourAndMinuteLayers() {
-        HtcDigitControlTopology topology=HtcDigitControlTopology.inspect(scene(),"timeline.flip_ho");
-        assertTrue(topology.layers().isEmpty());
-        assertFalse(topology.hasCompleteLayerSet());
+    @Test public void refusesToInventHourLayersWhenOnlyMinuteLayersExist() {
+        try {
+            HtcDigitControlTopology.inspect(scene(),"timeline.flip_ho");
+            fail("missing hour layers must be rejected");
+        } catch(IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("timeline.bottom_0_ho"));
+        }
     }
 }
