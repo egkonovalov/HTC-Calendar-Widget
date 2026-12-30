@@ -1,0 +1,90 @@
+name: Inspect Widgets HTC release archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port branch
+        uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - name: Download release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" \
+            -o /tmp/Widgets-HTC.zip
+      - name: Install APK inspection tools
+        run: sudo apt-get update && sudo apt-get install -y aapt
+      - name: Inventory archive and embedded APKs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, subprocess, re
+          archive = pathlib.Path('/tmp/Widgets-HTC.zip')
+          out = pathlib.Path('analysis/Widgets-HTC-ARCHIVE-INVENTORY.md')
+          out.parent.mkdir(parents=True, exist_ok=True)
+          lines = ['# Инвентаризация Widgets+HTC.zip', '',
+                   f'- Размер: {archive.stat().st_size} байт',
+                   f'- SHA-256: {hashlib.sha256(archive.read_bytes()).hexdigest()}',
+                   '', '## Состав архива', '']
+          with zipfile.ZipFile(archive) as z:
+            infos = [i for i in z.infolist() if not i.is_dir()]
+            lines += [f'Всего файлов: {len(infos)}', '']
+            for i in infos:
+              lines.append(f'- `{i.filename}` — {i.file_size} байт')
+            lines += ['', '## APK и их метаданные', '']
+            apk_infos = [i for i in infos if i.filename.lower().endswith('.apk')]
+            if not apk_infos:
+              lines.append('APK непосредственно в архиве не обнаружены.')
+            for idx, info in enumerate(apk_infos):
+              target = pathlib.Path('/tmp') / f'embedded-{idx}.apk'
+              target.write_bytes(z.read(info))
+              lines += [f'### {info.filename}', '', f'- Размер: {info.file_size} байт']
+              p = subprocess.run(['aapt', 'dump', 'badging', str(target)], capture_output=True, text=True, timeout=30)
+              if p.returncode == 0:
+                for line in p.stdout.splitlines():
+                  if line.startswith(('package:', 'sdkVersion:', 'targetSdkVersion:', 'native-code:', 'application-label:')):
+                    lines.append(f'- `{line}`')
+              else:
+                lines.append('- Ошибка чтения манифеста: ' + (p.stderr.strip()[:500] or 'неизвестно'))
+              with zipfile.ZipFile(target) as apk:
+                names = apk.namelist()
+                libs = [n for n in names if n.startswith('lib/') and n.endswith('.so')]
+                m10 = [n for n in names if n.lower().endswith('.m10')]
+                assets = [n for n in names if n.startswith('assets/')]
+                dex = [n for n in names if re.fullmatch(r'classes(\d+)?\.dex', pathlib.PurePosixPath(n).name)]
+                lines.append(f'- DEX: {len(dex)}; native .so: {len(libs)}; M10: {len(m10)}; assets/: {len(assets)}')
+                for label, vals in [('Native libraries', libs), ('M10 scenes', m10)]:
+                  if vals:
+                    lines.append('- ' + label + ': ' + ', '.join(f'`{x}`' for x in vals[:100]))
+                interesting = [n for n in names if any(k in n.lower() for k in ('weather','clock','forecast','rosie','fusion','location'))]
+                if interesting:
+                  lines.append('- Ресурсы по ключевым словам: ' + ', '.join(f'`{x}`' for x in interesting[:150]))
+              lines.append('')
+          lines += ['## Вывод для порта', '',
+                    'Проверить реализацию часов/погоды, Weather/Location, Rosie/Fusion FX, M10-сцены, погодные ресурсы и нативные библиотеки.',
+                    'Sense4 Weather не подключается на этом этапе: сначала оценивается самостоятельный оригинальный HTC Clock/Weather.']
+          out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print(out.read_text(encoding='utf-8'))
+          PY
+      - name: Commit inventory report
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
+          git commit -m "Add inventory of Widgets HTC release archive" || echo "No report changes"
+          git push origin HEAD:port/new-desire-clock-weather
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgets-htc-archive-inventory
+          path: analysis/Widgets-HTC-ARCHIVE-INVENTORY.md
