@@ -34,30 +34,20 @@ public class HtcDigitFlipControllerTest {
     }
 
     private HtcM10SceneAssetLoader.Scene scene() {
-        List<HtcM10SceneAssetLoader.Control> controls = new ArrayList<>();
-        LinkedHashMap<String,HtcM10SceneAssetLoader.Control> byName = new LinkedHashMap<>();
-        HtcM10SceneAssetLoader.Control root =
-                control("root", null, "timeline.flip_minu", "FxTimelineControl");
-        controls.add(root);
-        byName.put(root.name, root);
-        for (int i = 0; i < 4; i++) {
-            for (String prefix : new String[]{"top_", "bottom_"}) {
-                String layer = prefix + i;
-                String offset = "L" + layer;
-                controls.add(control(offset, null, layer, "FxSceneContainer"));
-                for (String timeline : new String[]{"timeline.first",
-                        "timeline.second", "timeline.center"}) {
-                    controls.add(control(offset + "/" + timeline, offset,
-                            timeline, "FxTimelineControl"));
-                }
-                if (prefix.equals("bottom_")) {
-                    controls.add(control(offset + "/timeline.am_pm", offset,
-                            "timeline.am_pm", "FxTimelineControl"));
-                }
-            }
+        List<HtcM10SceneAssetLoader.Control> controls=new ArrayList<>();
+        LinkedHashMap<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
+        HtcM10SceneAssetLoader.Control root=control("0x10",null,"timeline.flip_minu","FxTimelineControl");
+        controls.add(root); byName.put(root.name,root);
+        String[] layers={"bottom_0","bottom_1","top_0","top_1"};
+        for(int i=0;i<layers.length;i++) {
+            long base=0x20+i*0x10;
+            HtcM10SceneAssetLoader.Control layer=control("0x"+Long.toHexString(base),null,
+                    "timeline."+layers[i]+"_minu","FxTimelineControl");
+            controls.add(layer); byName.putIfAbsent(layer.name,layer);
+            controls.add(control("0x"+Long.toHexString(base+1),null,"timeline.fir","FxTimelineControl"));
+            controls.add(control("0x"+Long.toHexString(base+2),null,"timeline.seco","FxTimelineControl"));
         }
-        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",
-                controls, byName);
+        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",controls,byName);
     }
 
     @Test public void oneStepFlipRunsThroughRootCompletionAndFinishes() {
@@ -77,9 +67,9 @@ public class HtcDigitFlipControllerTest {
         assertFalse(controller.isRunning());
         assertEquals(9, completed[0]);
         assertEquals(Float.valueOf(9f),
-                executor.manualFrames().get("Ltop_0/timeline.center"));
+                executor.manualFrames().get("0x21"));
         assertEquals(Boolean.TRUE,
-                executor.visibilityAtOffset("Lbottom_0/timeline.center"));
+                executor.visibilityAtOffset("0x21"));
     }
 
     @Test public void twoStepFlipWaitsForTwoRootCompletionEvents() {
@@ -97,8 +87,8 @@ public class HtcDigitFlipControllerTest {
         scheduler.runUntilIdle();
         assertEquals(10, completed[0]);
         assertEquals(Float.valueOf(1f),
-                executor.manualFrames().get("Ltop_0/timeline.first"));
+                executor.manualFrames().get("0x41"));
         assertEquals(Float.valueOf(0f),
-                executor.manualFrames().get("Ltop_0/timeline.second"));
+                executor.manualFrames().get("0x42"));
     }
 }
