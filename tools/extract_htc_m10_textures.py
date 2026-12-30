@@ -38,6 +38,8 @@ def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
         raw = path.read_bytes()
         for pattern, encoding in TEXTURE_PATTERNS:
             for match in pattern.finditer(raw):
+                if match.start() & 1:
+                    continue
                 try:
                     value = match.group().decode(encoding).rstrip("\x00").strip()
                 except UnicodeDecodeError:
