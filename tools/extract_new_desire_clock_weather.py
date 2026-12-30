@@ -81,29 +81,47 @@ if assets.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)
 
-# Preserve an explicit inventory of the original AClock scene binaries.
-# These M10 files are the source of truth for scene-node and nested-mask parsing.
+# Inventory the actual New Desire AClock JSON scenes and their PNG dependencies.
 import hashlib
 import json
 aclock_root = out / "resources" / "assets" / "aclock"
-m10_inventory = []
+scene_inventory = []
+all_textures = set()
+missing_textures = []
 if aclock_root.exists():
-    for scene_path in sorted(aclock_root.rglob("*.m10")):
-        raw = scene_path.read_bytes()
-        version = int.from_bytes(raw[4:8], "little") if raw[:4] == b"!01m" and len(raw) >= 8 else None
-        m10_inventory.append({
-            "path": str(scene_path.relative_to(out / "resources")).replace("\\\\", "/"),
-            "size": len(raw),
-            "version": version,
-            "sha256": hashlib.sha256(raw).hexdigest(),
+    for scene_path in sorted(aclock_root.glob("*.json")):
+        scene = json.loads(scene_path.read_text(encoding="utf-8"))
+        layers = scene.get("layers", [])
+        texture_names = sorted({str(layer.get("layer", "")) for layer in layers if layer.get("layer")})
+        all_textures.update(texture_names)
+        missing = [name for name in texture_names if not (aclock_root / name).is_file()]
+        missing_textures.extend(scene_path.name + ":" + name for name in missing)
+        scene_inventory.append({
+            "file": scene_path.name,
+            "scene": scene.get("scene", scene_path.stem),
+            "layers": len(layers),
+            "kinds": sorted({str(layer.get("kind", "unknown")) for layer in layers}),
+            "textures": texture_names,
+            "missing_textures": missing,
+            "tilt": scene.get("tilt"),
+            "sha256": hashlib.sha256(scene_path.read_bytes()).hexdigest(),
         })
-(out / "ACLOCK_M10_FILES.json").write_text(json.dumps(m10_inventory, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
-with (out / "ACLOCK_M10_INVENTORY.md").open("w", encoding="utf-8") as report:
-    report.write("# Original New Desire AClock M10 scene inventory" + chr(10) * 2)
-    report.write("Scene files: " + str(len(m10_inventory)) + chr(10) * 2)
-    report.write("| File | M10 version | Bytes | SHA-256 |" + chr(10) + "|---|---:|---:|---|" + chr(10))
-    for item in m10_inventory:
-        report.write("| " + item["path"] + " | " + str(item["version"]) + " | " + str(item["size"]) + " | " + item["sha256"] + " |" + chr(10))
+inventory = {"scene_count": len(scene_inventory), "layer_count": sum(x["layers"] for x in scene_inventory),
+             "unique_textures": len(all_textures), "missing_texture_count": len(missing_textures),
+             "scenes": scene_inventory, "missing_textures": missing_textures}
+(out / "ACLOCK_SCENE_ASSETS.json").write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
+with (out / "ACLOCK_SCENE_ASSETS.md").open("w", encoding="utf-8") as report:
+    report.write("# Original New Desire AClock scene assets" + chr(10) * 2)
+    report.write("Scenes: " + str(inventory["scene_count"]) + "; layers: " + str(inventory["layer_count"]) +
+                 "; unique textures: " + str(inventory["unique_textures"]) +
+                 "; missing textures: " + str(inventory["missing_texture_count"]) + chr(10) * 2)
+    report.write("| Scene | Layers | Tilt | Layer kinds | SHA-256 |" + chr(10) + "|---|---:|---:|---|---|" + chr(10))
+    for item in scene_inventory:
+        report.write("| " + item["file"] + " | " + str(item["layers"]) + " | " + str(item["tilt"]) +
+                     " | " + ", ".join(item["kinds"]) + " | " + item["sha256"] + " |" + chr(10))
+    if missing_textures:
+        report.write(chr(10) + "## Missing textures" + chr(10) + chr(10))
+        for item in missing_textures: report.write("- " + item + chr(10))
 
 with (out / "SOURCE_SUMMARY.txt").open("w", encoding="utf-8") as w:
     w.write("APK decode root: " + str(root) + NL)
