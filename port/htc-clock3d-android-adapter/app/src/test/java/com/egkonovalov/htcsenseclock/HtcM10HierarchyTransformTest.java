@@ -54,7 +54,7 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(0f,point.y,1e-5f);
         assertTrue(world.rotationResolved);
     }
-    @Test public void animatedXRotationCarriesDepthForQuadProjection() {
+    @Test public void animatedXRotationCarriesDepthForQuadProjection() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         float half=(float)Math.sqrt(.5);
         props.put("Rotation",HtcM10SceneAssetLoader.Property.track(
