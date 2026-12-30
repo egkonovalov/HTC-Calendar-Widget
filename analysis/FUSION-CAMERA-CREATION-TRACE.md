@@ -265,3 +265,29 @@ The camera class factory is still relevant: it proves the native runtime can
 instantiate Camera objects. It does not prove that this particular host
 creation path uses that factory. Do not yet wire constructor defaults or a
 perspective matrix into the Android renderer.
+
+### Exact native Camera constructor defaults
+
+The original `Camera::Camera()` constructor at `0x44ef8` initializes
+the registered camera property storage with these values:
+
+| Property | Constructor default |
+|---|---:|
+| Ortho | `false` |
+| HorizontalFOV | `0.0°` |
+| VerticalFOV | `45.0°` |
+| NearClip | `0.1` |
+| FarClip | `2.0` |
+| Viewport | `[0, 0, 800, 480]` |
+
+The float constants were decoded directly from the constructor's PC-relative
+literals: `0x42340000 = 45.0`, `0x3dcccccd ≈ 0.1`,
+`0x40000000 = 2.0`, `0x44480000 = 800.0`, and
+`0x43f00000 = 480.0`. The horizontal FOV and the first two viewport
+coordinates are initialized to zero.
+
+These exact constructor defaults are now represented by
+`HtcM10CameraDefaults.java` with JVM tests. They are metadata for a newly
+constructed native Camera, not proof of the effective projection used by
+the Rosie clock. In particular, the 800×480 default must not replace the
+known 530×344 widget scene viewport without finding the host-side override.
