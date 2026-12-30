@@ -46,8 +46,8 @@ jobs:
           done
           curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire+Launcher+0.1.23-ru_sign.apk" -o /tmp/NewDesireLauncher.apk
           echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  /tmp/NewDesireLauncher.apk" | sha256sum -c -
-          mkdir -p app/src/main/assets/Port app/src/main/assets/htc-v14
-          unzip -j -o /tmp/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/Port
+          mkdir -p /tmp/htc-m10-source/Port app/src/main/assets/htc-v14
+          unzip -j -o /tmp/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d /tmp/htc-m10-source/Port
           FRAMEWORK_BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/framework"
           curl -fL --retry 3 "$FRAMEWORK_BASE/com.htc.resources.apk" -o /tmp/com.htc.resources.apk
           echo "06c9597c2f7815efc385e7bbccf6893d62e31137967f84ed8da1f91a4f35a933  /tmp/com.htc.resources.apk" | sha256sum -c -
@@ -92,12 +92,12 @@ jobs:
                   (out/name).write_bytes(data)
                   print(name,len(data),member)
           PY
-          test "$(find app/src/main/assets/Port -name 's_*.m10' | wc -l)" -gt 0
+          test "$(find /tmp/htc-m10-source/Port -name 's_*.m10' | wc -l)" -gt 0
           test "$(find app/src/main/assets/htc-v14 -name '*.m10' | wc -l)" -eq 4
       - name: Decode original HTC M10 v2 weather condition scenes
         run: |
           set -euo pipefail
-          python3 ../../tools/decode_m10_v2_scene_nodes.py app/src/main/assets/Port \
+          python3 ../../tools/decode_m10_v2_scene_nodes.py /tmp/htc-m10-source/Port \
             --json /tmp/htc-m10-v2-weather-scenes.json \
             --report /tmp/htc-m10-v2-weather-scenes.md
           test -s /tmp/htc-m10-v2-weather-scenes.json
@@ -135,8 +135,8 @@ jobs:
           test "$(find app/src/main/assets/htc_m10_weather -name '*.json' | wc -l)" -eq 44
           python3 ../../tools/extract_htc_m10_textures.py \
             --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk /tmp/framework-res.apk /tmp/HtcWeatherWallpaper.apk /tmp/IdleScreen_Weather.apk /tmp/HtcWidget3DWeather.apk /tmp/Weather.apk /tmp/WeatherLiveWallpaper.apk /tmp/WeatherProvider.apk \
-            --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 app/src/main/assets/htc-v14-weather \
-            --output app/src/main/assets/htc_textures
+            --scenes app/src/main/assets/htc-v14 app/src/main/assets/htc-v14-weather \
+            --output /tmp/htc-m10-v2-textures
           python3 ../../tools/extract_m10_v2_named_textures.py \
             --scenes /tmp/htc-m10-v2-weather-scenes.json \
             --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk /tmp/framework-res.apk /tmp/HtcWeatherWallpaper.apk /tmp/IdleScreen_Weather.apk /tmp/HtcWidget3DWeather.apk /tmp/Weather.apk /tmp/WeatherLiveWallpaper.apk /tmp/WeatherProvider.apk \
@@ -193,11 +193,6 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           unzip -Z1 "$APK" > /tmp/apk-files.txt
           for entry in \
-            assets/Port/s_01.m10 \
-            assets/Port/s_15.m10 \
-            assets/Port/s_33.m10 \
-            assets/Port/s_41.m10 \
-            assets/Port/s_44.m10 \
             assets/htc-v14/clock_weather_half.m10 \
             assets/htc-v14/clock_weather_small.m10 \
             assets/htc-v14/weather_scene.m10 \
@@ -208,26 +203,15 @@ jobs:
             assets/htc_m10/weather_full.m10.json \
             assets/htc_m10_weather/weather_m_01.m10.json \
             assets/htc_m10_weather/weather_m_44.m10.json \
-            assets/htc_m10_v2/s_01.m10.json \
-            assets/htc_m10_v2/s_15.m10.json \
-            assets/htc_m10_v2/s_33.m10.json \
-            assets/htc_m10_v2/s_41.m10.json \
-            assets/htc_m10_v2/s_44.m10.json \
             assets/htc_textures/texture-map.json \
-            assets/htc_textures/m10-v2-texture-resolution.json \
-            assets/htc_textures/fall_snowflake.png \
-            assets/htc_textures/raindrop_01.png \
+            assets/htc_textures/common_m_weather_01.png \
             assets/htc_textures/common_digit_0.png; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
           python3 - <<'PY'
           import json, pathlib
           base=pathlib.Path("app/src/main/assets")
-          scene=json.loads((base/"htc_m10_v2/s_01.m10.json").read_text())
-          root=next((c for c in scene["controls"] if c["name"]=="s_01"),None)
-          markers={m.get("name") for m in (root or {}).get("markers",[]) if not m.get("truncated")}
-          if not {"In","Rest","Out"}.issubset(markers):
-              raise SystemExit("Animated HTC s_01 scene is missing its In/Rest/Out markers")
+          scene=json.loads((base/"htc_m10_weather/weather_m_01.m10.json").read_text())
           weather_scenes=list((base/"htc_m10_weather").glob("weather_m_*.m10.json"))
           if len(weather_scenes)!=44:
               raise SystemExit(f"Expected 44 same-release static weather scenes, got {len(weather_scenes)}")
@@ -239,22 +223,17 @@ jobs:
           texture_map=json.loads((base/"htc_textures/texture-map.json").read_text())
           if texture_map.get("weather_m_01.pn",{}).get("asset")!="htc_textures/common_m_weather_01.png":
               raise SystemExit("weather_m_01 does not resolve to its matching HTC medium icon")
-          sprites=[c for c in scene["controls"] if c["native_class"]=="FxDynamicImage"]
-          if not sprites:
-              raise SystemExit("M10 v2 condition scene export has no dynamic-image controls")
-          if not any(len(c.get("scene",{}).get("Vertices",{}).get("value",[]))==4 for c in sprites):
-              raise SystemExit("M10 v2 condition scene export has no decoded XYZ quad geometry")
-          resolution=json.loads((base/"htc_textures/m10-v2-texture-resolution.json").read_text())
-          condition_ids={1,33,2,34,3,35,7,38,11,37,12,39,26,18,40,22,44,19,43,20,15,41,16,42}
-          missing=[f"s_{value:02d}.m10.json" for value in sorted(condition_ids)
-                   if not (base/"htc_m10_v2"/f"s_{value:02d}.m10.json").is_file()]
-          if missing:
-              raise SystemExit("Missing New Desire mapped HTC condition scenes: "+", ".join(missing))
-          print(f"legacy_s_XX_sprites={len(sprites)} same_release_v14_weather_scenes={len(weather_scenes)} "
+          if len(icon_control.get("scene",{}).get("Vertices",{}).get("value",[]))!=4:
+              raise SystemExit("weather_m_01 static icon quad has no decoded XYZ geometry")
+          dimensions=next((c.get("scene",{}).get("Dimensions",{}).get("raw_hex")
+                           for c in scene["controls"]
+                           if c.get("scene",{}).get("Dimensions",{}).get("raw_hex")),None)
+          if dimensions!="22474a0e78000000":
+              raise SystemExit(f"Unexpected weather_m_01 scene dimensions: {dimensions}")
+          print(f"same_release_v14_weather_scenes={len(weather_scenes)} "
                 f"weather_icon_aliases={sum(1 for key in texture_map if key.startswith('weather_m_'))} "
-                f"exact_texture_matches={len(resolution['resolved'])} "
-                f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])} "
-                f"mapped_condition_scenes={len(condition_ids)}")
+                f"weather_m_01_source_dimensions=120");
+
           PY
       - uses: actions/upload-artifact@v4
         with:
