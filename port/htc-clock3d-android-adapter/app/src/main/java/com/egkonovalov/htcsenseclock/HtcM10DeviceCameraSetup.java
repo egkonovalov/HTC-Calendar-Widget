@@ -55,16 +55,15 @@ public final class HtcM10DeviceCameraSetup {
 
     /**
      * Camera::SetupMillimeter(..., true) sets TransformNode.Position to
-     * [width/2, height/2, tan(2 * atan(focalLengthPixels))].
+     * [width/2, height/2, height/2 / tan(halfVerticalFov)].
      */
     public float[] cameraPosition() {
         float halfFovRadians = (float) Math.atan(
                 (physicalHeightMm * 0.5f) / VIEWING_DISTANCE_MM);
         float focalLengthPixels = (heightPixels * 0.5f)
                 / (float) Math.tan(halfFovRadians);
-        float z = (float) Math.tan(2.0 * Math.atan(focalLengthPixels));
         return new float[] {
-                widthPixels * 0.5f, heightPixels * 0.5f, z
+                widthPixels * 0.5f, heightPixels * 0.5f, focalLengthPixels
         };
     }
     public boolean orthographic() { return false; }
