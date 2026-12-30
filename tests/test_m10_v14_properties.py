@@ -80,6 +80,8 @@ class V14PropertyBagTests(unittest.TestCase):
         )
 
     def test_v14_quad_vertices_layout(self):
+        # Literal marker recovered from clock_weather_half.m10, not the constant under test.
+        self.assertEqual(VERTEX_QUAD_MARKER, 0x44B49ADE)
         raw = struct.pack(
             "<I11f", VERTEX_QUAD_MARKER,
             0.0, 0.0, 0.0,
