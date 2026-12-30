@@ -29,8 +29,12 @@ STRING_FILTER = re.compile(
 )
 FOCUS_SYMBOLS = re.compile(
     r"CameraGL2|GraphicsDeviceGL2.*(Initialize|Get2DCamera|GetViewMatrix|GetProjectionMatrix|"
-    r"GetActiveCamera|PushCamera|PopCamera|SetViewport|GetViewportMatrix|GetModelViewMatrix)|"
-    r"TimelineGL2.*(InternalRender|RenderToFramebuffer|Render|PreRenderChildren|PostRenderChildren)",
+    r"GetActiveCamera|PushCamera|PopCamera|SetViewport|SetDepthTestEnabled|GetViewportMatrix|GetModelViewMatrix)|"
+    r"TimelineGL2.*(InternalRender|RenderToFramebuffer|Render|PreRenderChildren|PostRenderChildren)|"
+    r"SpriteGL2.*(InternalRender|GetShader|GetClippedVertices|RenderAntialias|GetTransformedExtents)|"
+    r"TextureGL2.*(PreRender|PostRender|GetGLTexture|CreateGLTexture)|"
+    r"ShaderProgramGL2.*(SetSampler|SetParameter)|SpriteBatcher.*(BeginBatch|EndBatch)|"
+    r"NinePatchSpriteGL2.*(InternalRender|GetClippedVertices)",
     re.I,
 )
 
