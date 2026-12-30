@@ -293,13 +293,13 @@ def inspect(item: dict) -> list[str]:
             # symbols: the writer may be a local/hidden native function.
             camera_slot_accesses = []
             slot_pattern = re.compile(
-                r"\\[(?:r\\d+|sp|ip|fp|sl)(?:,\\s*#(?:824|828|0x338|0x33c))?\\]"
-                r"|#(?:824|828|0x338|0x33c)\\b", re.I
+                r"\[(?:r\d+|sp|ip|fp|sl)(?:,\s*#(?:824|828|0x338|0x33c))?\]"
+                r"|#(?:824|828|0x338|0x33c)\b", re.I
             )
             for index, line in enumerate(lines):
                 if slot_pattern.search(line):
                     # Keep only actual memory instructions to reduce unrelated constants.
-                    if not re.search(r"\\b(?:ldr|str|ldm|stm|vldr|vstr)\\w*\\b", line):
+                    if not re.search(r"\b(?:ldr|str|ldm|stm|vldr|vstr)\w*\b", line):
                         continue
                     start = index
                     while start > 0 and not re.match(r"^[0-9a-f]+ <.*>:$", lines[start-1].strip()):
@@ -370,11 +370,11 @@ def inspect(item: dict) -> list[str]:
                        "0x758a8": "Timeline::GetRenderCamera"}
             current_function = "[unknown function]"
             for index, line in enumerate(lines):
-                label = re.match(r"^\\s*([0-9a-f]+) <(.+)>:$", line)
+                label = re.match(r"^\s*([0-9a-f]+) <(.+)>:$", line)
                 if label:
                     current_function = f"{label.group(2)} (0x{label.group(1)})"
                 for address, description in targets.items():
-                    if re.search(r"\\bblx?\\s+" + r"(?:0x)?" + re.escape(address.replace("0x", "")) + r"\\b", line):
+                    if re.search(r"\bblx?\s+" + r"(?:0x)?" + re.escape(address.replace("0x", "")) + r"\b", line):
                         start = max(0, index - 5)
                         end = min(len(lines), index + 3)
                         camera_factory_callers.append(
