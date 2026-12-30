@@ -61,14 +61,13 @@ The original `kn2` Canvas callback provides the actual per-layer behavior:
 
 The original renderer also has a separate text-overlay table outside the JSON. For `clock_08`, the recovered entry is an AM/PM label at (91.5, 52.4), centered, 20 scene pixels, omitted in 24-hour mode. The Android renderer now implements that default overlay as well as the ordered bitmap layers.
 
-## Current Android implementation
+## Separation from the HTC 3D ClockWeather port
 
-- `AClockRenderer.java` parses `aclock/clock_08.json`, loads and caches its PNGs, and draws the default face using the recovered transform and hand rules.
-- The AppWidget uses an `ImageView` bitmap for the analog face and keeps the date display separate.
-- The build workflow downloads the verified New Desire APK, checks its SHA-256, and stages the original `assets/aclock/` directory into the APK. The build artifact was inspected: it contains all 14 scene JSON files and the referenced PNG assets.
-- The host adapter compiled successfully in CI run #52768252118. This verifies packaging and compilation only; no visual/device runtime test has been claimed.
+This AClock subsystem is a separate analog clock-skin renderer inside New Desire Launcher. The APK's widget catalog separately lists HTC widgets such as `clockweather`, `clockDigital`, `clockDual`, and `weather4`; those entries are launcher catalog metadata and previews, not the HTC widget runtime implementation.
 
-Not yet complete: all text-overlay entries for the other clock styles, secondary time-zone selection for `clock_dual`, special `clock_ring` / `clock_spincycle` refinements, weather layout and provider integration, and on-device visual verification.
+The AClock renderer was briefly prototyped in the Android adapter to validate the JSON/PNG path, then removed from the HTC 3D widget host. It is **not** the target HTC Sense 3D flip-clock/weather widget and must not be presented as that port. The adapter build no longer stages AClock assets.
+
+The actual HTC 3D ClockWeather target remains the original HTC widget APK + M10 scenes + Fusion FX behavior. Use the New Desire APK only as a source of catalog metadata and its independently recovered weather pipeline; use the HTC widget APK and M10 assets for the clock/scene runtime.
 
 ## Weather relationship
 
