@@ -35,3 +35,26 @@ WeatherProvider использует authority `com.htc.provider.weather`; од�
 - В сборочном workflow добавлена упаковка оригинальных `.m10` из APK.
 
 Это host bootstrap, а не faithful port: weather data, Fusion FX rendering, flip animation и weather effects ещё не работают. Sense4 Weather не подключён.
+
+
+## Дополнительный аудит native runtime (2026-12-30)
+
+Артефакт CI `htc-clock3d-original-source` (run `52733736999`, SHA-256 архива `d125658835841cb49ea1e04a4e10b62ec869ec5211b1eaf561a8c6520d4bcbad`) содержит оригинальный APK, декомпилированные системные/HTC-зависимости и ELF-отчёты.
+
+### ABI и системные зависимости
+
+- Все извлечённые `libmode10*.so` — ELF32, ARM, little-endian, EABI5; это 32-битный ARM runtime. ARM64-библиотек в исследованном комплекте нет.
+- `libmode10fx.so` зависит не только от `libmode10.so`, но и от старых системных библиотек `libutils.so`, `libbinder.so`, `libskia.so`, `libandroid_runtime.so`, `libcutils.so`, `liblog.so`, `libdl.so`, а также libc/libm/libstdc++.
+- `libmode10.so` и связанные рендереры дополнительно требуют старые платформенные компоненты: `libui.so`, `libgui.so`, `libsurfaceflinger_client.so`, `libhardware.so`, `libmedia.so`, EGL/GLES, ICU и HTC-вспомогательные библиотеки.
+- Это не обычный изолированный JNI-модуль. Наличие 32-битной ABI само по себе не решает проблему: native runtime привязан к внутренним библиотекам Android старого поколения, которые не являются стабильным публичным NDK API и могут отсутствовать/быть недоступны приложению из linker namespace на Android 16. Простое копирование .so в APK не считается рабочим решением.
+
+### Погодные классы
+
+- Найдены и декомпилированы `com.htc.util.weather.WeatherLocation` и `WeatherUtility` в `HTCExtension.jar`.
+- Реализация `WeatherUtility` обращается к HTC ContentProvider по authority `com.htc.provider.weather`; модель `WeatherLocation` — DTO для кода, имени, страны/штата, координат и часового пояса.
+- Класс `LocationCtrl`, на который ссылается оригинальный widget, в исследованных декомпилированных зависимостях не найден. Его реализация остаётся неразрешённой; возможно, она находится в ещё не извлечённом системном пакете/службе HTC.
+- WeatherProvider использует ROM-specific базу/ресурсы (в частности, helper обращается к `/system/etc/WPDB.zip`). Значит, перенос одной Java-модели или установка старого Weather.apk не воспроизводит полный источник погоды.
+
+### Техническое решение по следующему этапу
+
+Не включать старые .so в Android adapter и не выдавать запуск native Fusion FX за подтверждённый. Сначала определить ABI устройства и доступность legacy platform libraries; затем провести минимальный изолированный JNI load-test на целевой Android 16. Если runtime не загружается из-за отсутствующих/запрещённых platform libraries, не пытаться обходить системный linker копированием системных .so: переходить к отдельному renderer-порту, сохраняя оригинальные сцены/таймлайны как спецификацию поведения. Погодный слой пока проектировать как отдельный совместимый адаптер; Sense4 Weather v0.2.2 подключать только после завершения самостоятельного порта часов/погоды на этапе 1.
