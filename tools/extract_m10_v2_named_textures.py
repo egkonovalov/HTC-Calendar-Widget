@@ -40,8 +40,7 @@ def main():
                     exact=(path.name.casefold()==folded) if requested.suffix else (path.stem.casefold()==folded)
                     if not exact:
                         continue
-                    if not entry.startswith(("res/drawable/","res/drawable-hdpi/","res/drawable-xhdpi/",
-                                             "res/drawable-mdpi/","assets/")):
+                    if not (entry.startswith("res/drawable") or entry.startswith("assets/")):
                         continue
                     payload=archive.read(entry)
                     matches.append((apk_path,entry,payload,hashlib.sha256(payload).hexdigest()))
@@ -55,8 +54,7 @@ def main():
                         path=Path(entry)
                         if path.suffix.casefold() not in EXTENSIONS:
                             continue
-                        if not entry.startswith(("res/drawable/","res/drawable-hdpi/","res/drawable-xhdpi/",
-                                                 "res/drawable-mdpi/","assets/")):
+                        if not (entry.startswith("res/drawable") or entry.startswith("assets/")):
                             continue
                         if re.sub(r"[^a-z0-9]","",path.stem.casefold())==normalized:
                             candidates.append(f"{apk_path.name}:{entry}")
