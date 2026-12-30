@@ -50,7 +50,7 @@ public final class HtcM10TextureRenderer {
         if (!transform.visible || transform.opacity <= 0f) return null;
         float[][] vertices = vertices(control);
         if (vertices == null) return null;
-        float[] pivot = pivot(control);
+        float[] pivot = pivot3(control);
         float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
         float maxX=Float.NEGATIVE_INFINITY, maxY=Float.NEGATIVE_INFINITY;
         for (float[] vertex : vertices) {
@@ -71,7 +71,6 @@ public final class HtcM10TextureRenderer {
         // animated opacity must not resize the widget while a tile flips.
         float[][] points=vertices(control);
         if(points==null) return null;
-        float[] pivot=pivot(control);
         float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
         float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
         for(float[] vertex:points) {
