@@ -418,6 +418,12 @@ def inspect(item: dict) -> list[str]:
             local_symbols = subprocess.run(["arm-linux-gnueabi-nm", "-anC", str(lib)],
                                             text=True, stdout=subprocess.PIPE,
                                             stderr=subprocess.STDOUT, check=False).stdout
+            text_symbol_inventory = [
+                line.strip() for line in local_symbols.splitlines()
+                if len(line.split(None, 2)) == 3
+                and line.split(None, 2)[1].lower() in ("t", "w")
+                and ("Text::" in line or "Font" in line)
+            ]
             text_methods = (
                 "Text::GetBaseFontSize()", "Text::GetLayoutSize()",
                 "Text::GetRenderRect()", "Text::GetBounds()",
@@ -832,6 +838,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### FontLibrary::FindFont direct address trace (0x4d360)",
         font_library_disassembly.strip(),
+        "",
+        "### Local Text and Font symbol inventory",
+        "\n".join(text_symbol_inventory),
         "",
         "### Local Text layout and render method traces",
         "\n\n".join(local_text_method_disassembly),
