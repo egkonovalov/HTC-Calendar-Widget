@@ -238,6 +238,22 @@ public final class HtcM10SceneAssetLoader {
             return new Property(null, track, terminal, header, null);
         }
         public boolean isAnimated() { return track != null; }
+
+        /** Returns a static numeric matrix (for example four M10 quad vertices), or null on mismatch. */
+        public float[][] staticFloatMatrix(int rows, int columns) throws JSONException {
+            if (track != null || !(value instanceof JSONArray)) return null;
+            JSONArray matrix = (JSONArray) value;
+            if (matrix.length() != rows) return null;
+            float[][] result = new float[rows][columns];
+            for (int row = 0; row < rows; row++) {
+                JSONArray vector = matrix.optJSONArray(row);
+                if (vector == null || vector.length() != columns) return null;
+                for (int column = 0; column < columns; column++)
+                    result[row][column] = finite((float) vector.getDouble(column));
+            }
+            return result;
+        }
+
         public float sampleScalar(float frame, FusionFxTimeMapFunction easing) {
             if (track == null) throw new IllegalStateException("property is not animated");
             return track.sampleScalar(frame, easing);
