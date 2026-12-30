@@ -66,6 +66,7 @@ final class WidgetRenderer {
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
                     manager,widgetId,scene,sink);
             sink.setRenderListener(session::publish);
+            session.applyWeatherLayout(weather);
             SESSIONS.put(widgetId,session);
             Bitmap bitmap=sink.render();
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
@@ -117,11 +118,23 @@ final class WidgetRenderer {
         final Context context; final AppWidgetManager manager; final int widgetId;
         final HtcM10ClockDigitRenderSink sink;
         final HtcClockDigitPlaybackController controller;
+        final HtcM10TimelineExecutor weatherLayout;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
-            controller=new HtcClockDigitPlaybackController(scene,new AndroidHandlerScheduler(),
+            AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
+            controller=new HtcClockDigitPlaybackController(scene,scheduler,
                     sink,sink.completedHour(),sink.completedMinute(),33L);
+            weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
+                    (name,frame,controls,completed,event)->sink.onTimelineFrame(
+                            name,frame,controls,completed,event),null,33L);
+        }
+        void applyWeatherLayout(WeatherSnapshot weather) {
+            String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
+                    weather.high,weather.low);
+            weatherLayout.playMarker(ClockWeatherControlNames.WEATHER_TYPE_TIMELINE,
+                    marker,FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+                    FusionFxTimeMapFunction.LINEAR);
         }
         void publish() {
             Bitmap bitmap=sink.render();
