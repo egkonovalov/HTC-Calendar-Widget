@@ -55,6 +55,14 @@ public final class HtcM10TextureRenderer {
             HtcM10SceneAssetLoader.Scene scene, HtcM10CanvasRenderer.Style style,
             Map<String,HtcM10ControlFrame> frameByControl)
             throws IOException, JSONException {
+        draw(canvas, assets, scene, style, frameByControl, null);
+    }
+
+    public static void draw(Canvas canvas, AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, HtcM10CanvasRenderer.Style style,
+            Map<String,HtcM10ControlFrame> frameByControl,
+            Map<String,Boolean> visibilityOverrides)
+            throws IOException, JSONException {
         if (canvas == null || assets == null || scene == null || style == null)
             throw new IllegalArgumentException("canvas, assets, scene and style are required");
         HtcM10TextureAssetLoader textures = HtcM10TextureAssetLoader.open(assets);
@@ -64,7 +72,8 @@ public final class HtcM10TextureRenderer {
             if (textures.resolveKey(control.name) == null) continue;
             HtcM10ControlFrame frame = frameFor(control, frameByControl);
             HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
-            if (!transform.visible || transform.opacity <= 0f) continue;
+            if (!transform.visible || transform.opacity <= 0f
+                    || hasHiddenAncestor(scene, control, visibilityOverrides)) continue;
             float[][] vertices=vertices(control);
             if (vertices == null) continue;
             float[] pivot=pivot(control);
@@ -97,6 +106,20 @@ public final class HtcM10TextureRenderer {
             canvas.drawBitmap(sprite.bitmap,null,sprite.destination,paint);
             canvas.restoreToCount(save);
         }
+    }
+
+    private static boolean hasHiddenAncestor(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control, Map<String,Boolean> overrides) {
+        if (overrides == null || overrides.isEmpty()) return false;
+        HtcM10SceneAssetLoader.Control current = control;
+        int guard = 0;
+        while (current != null && guard++ <= scene.controls.size()) {
+            Boolean visible = overrides.get(current.offset);
+            if (Boolean.FALSE.equals(visible)) return true;
+            current = current.parentOffset == null ? null
+                    : scene.controlAtOffset(current.parentOffset);
+        }
+        return false;
     }
 
     private static HtcM10ControlFrame frameFor(HtcM10SceneAssetLoader.Control control,
