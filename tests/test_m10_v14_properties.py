@@ -117,7 +117,7 @@ class V14PropertyBagTests(unittest.TestCase):
         self.assertIsNone(decode_diffuse_color(raw[:-4], 0x80))
         self.assertIsNone(decode_diffuse_color(raw, 0x100))
 
-    def test_mask_vector_list_uses_wrapper_word_as_final_float(self):
+    def test_simple_mask_vector_lists_use_wrapper_word_as_final_float(self):
         vectors = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
         payload = struct.pack("<6f", *vectors)
         wrapper_word = struct.unpack("<I", payload[-4:])[0]
@@ -126,10 +126,11 @@ class V14PropertyBagTests(unittest.TestCase):
             + struct.pack("<II", (len(payload) << 4) | 2, 0x7C989E34)
             + payload[:-4]
         )
-        self.assertEqual(
-            decode_mask_vector_list("MaskVertices", raw, wrapper_word),
-            [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
-        )
+        expected = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+        self.assertEqual(decode_mask_vector_list("MaskNormals", raw, wrapper_word), expected)
+        self.assertEqual(decode_mask_vector_list("MaskPlanes", raw, wrapper_word), expected)
+        # Vertices are a nested per-keyframe list, not one flat Vector3 array.
+        self.assertIsNone(decode_mask_vector_list("MaskVertices", raw, wrapper_word))
 
     def test_mask_vector_list_rejects_bad_nested_record(self):
         payload = struct.pack("<3f", 1.0, 2.0, 3.0)
