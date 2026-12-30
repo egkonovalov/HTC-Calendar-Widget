@@ -237,6 +237,14 @@ public final class HtcM10HierarchyTransform {
         }
         if(property.value instanceof org.json.JSONArray) {
             org.json.JSONArray e=(org.json.JSONArray)property.value;
+            if(e.length()==4) {
+                float[] q=new float[]{
+                    (float)e.optDouble(0,Double.NaN),(float)e.optDouble(1,Double.NaN),
+                    (float)e.optDouble(2,Double.NaN),(float)e.optDouble(3,Double.NaN)};
+                if(!Float.isFinite(q[0])||!Float.isFinite(q[1])
+                        ||!Float.isFinite(q[2])||!Float.isFinite(q[3])) return null;
+                return normalize(q);
+            }
             if(e.length()==3 && e.optDouble(0,0)==0 && e.optDouble(1,0)==0 && e.optDouble(2,0)==0)
                 return new float[]{0,0,0,1};
         }
