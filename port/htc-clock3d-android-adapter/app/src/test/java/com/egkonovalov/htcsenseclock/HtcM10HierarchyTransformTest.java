@@ -36,6 +36,10 @@ public class HtcM10HierarchyTransformTest {
         HtcM10HierarchyTransform.Point point=world.map(4,4,0);
         assertEquals(124f,point.x,0f);
         assertEquals(68f,point.y,0f);
+        HtcM10HierarchyTransform.Point local=world.unmap(point.x,point.y,point.z);
+        assertEquals(4f,local.x,1e-5f);
+        assertEquals(4f,local.y,1e-5f);
+        assertEquals(0f,local.z,1e-5f);
     }
     @Test public void animatedQuaternionRotatesLocalPoint() {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
