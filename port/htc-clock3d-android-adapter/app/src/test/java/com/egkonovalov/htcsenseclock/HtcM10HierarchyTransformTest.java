@@ -54,6 +54,23 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(0f,point.y,1e-5f);
         assertTrue(world.rotationResolved);
     }
+    @Test public void resolvesStaticXyzwQuaternionFromLegacyM10V2Scene() throws Exception {
+        float half=(float)Math.sqrt(.5);
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("Rotation",HtcM10SceneAssetLoader.Property.value(
+                new JSONArray("["+half+",0,0,"+half+"]")));
+        HtcM10SceneAssetLoader.Control item=control("v2","root",props);
+        HtcM10SceneAssetLoader.Control root=control("root",null,Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene("s_01.m10",
+                Arrays.asList(root,item),Collections.emptyMap());
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,item,
+                Collections.emptyMap());
+        HtcM10HierarchyTransform.Point point=world.map(0,1,0);
+        assertEquals(0f,point.y,1e-5f);
+        assertEquals(1f,point.z,1e-5f);
+        assertTrue(world.rotationResolved);
+    }
+
     @Test public void animatedXRotationCarriesDepthForQuadProjection() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         float half=(float)Math.sqrt(.5);
