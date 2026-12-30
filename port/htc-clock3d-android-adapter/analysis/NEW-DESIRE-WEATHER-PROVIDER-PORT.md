@@ -1,57 +1,50 @@
-# New Desire weather provider and HTC condition-scene port
+# New Desire weather provider and HTC clock weather scene
 
 ## Provider implementation
 
-The Android adapter uses the recovered New Desire Launcher 0.1.23 weather pipeline. It remains independent from Sense4 Weather and legacy HTC weather-provider APIs.
+The Android adapter uses the recovered New Desire Launcher 0.1.23 weather pipeline. Sense4 Weather is not connected.
 
 - Reads the newest available last-known location from Android location providers after coarse or fine location permission is granted.
 - Resolves a display city through Android Geocoder using the device locale, falling back to the localized “My location” string.
 - Requests Open-Meteo current, hourly and daily fields with `timezone=auto` and a five-day forecast, matching the recovered New Desire request field set.
 - Uses the provider's current WMO weather code and the recovered New Desire day/night icon-ID mapping.
-- Reads current temperature and today's daily high/low, rounds them to integer Celsius values and persists the latest snapshot.
+- Reads current temperature and today's daily high/low values, rounds them to integer Celsius values and persists the latest snapshot.
 - Determines day/night from the API's sunrise/sunset values, with the same 06:00/20:00 fallback window when those values are missing.
-- Keeps the last cached snapshot when a request fails and refreshes when the 30-minute cache expires. Minute ticks now check whether a refresh is due.
 - Connects city, condition, current temperature and high/low text to the orientation-specific M10 v14 text controls.
 - Applies the original `timeline.weather_type` `position_1`, `position_2` or `position_3` marker based on the longer high/low temperature string.
+- Checks weather freshness on minute ticks, refreshes after 30 minutes, and applies a 15-minute retry backoff after network/location failures. Failed refreshes do not reset the visible clock animation.
 
-## Correct animated condition-scene source
+## Correct clock-widget weather scene
 
-The New Desire WMO mapper returns AccuWeather condition IDs. The animated HTC condition scenes for those IDs are the original `Port/s_XX.m10` assets from `HtcWeather3DWidget.apk` (M10 v2):
+The clock widget's original M10 v14 scene contains a single weather container named `scenecontainer.forecast_weather_sta`. Its own markers are `In`, `Rest` and `Out`. The matching embedded `com.htc.widget3d.weather-v417057806.apk` from `Widgets+HTC.zip` contains 44 M10 v14 `weather_m_XX.m10` scenes.
 
-- The `s_XX` scenes contain the layered cloud, rain, lightning, snow, sun and moon controls.
-- Their root timelines expose the `In`, `Rest` and `Out` markers used by the condition animation.
-- The Android runtime decodes their parent offsets, XYZ quad vertices, UV orientation and dense/sparse transform tracks.
-- The condition scene is fitted into the recovered 480-unit `scenecontainer.forecast_weather_sta` quad in the M10 v14 clock/weather parent.
-- The `In` marker plays first. A playback-completion listener then starts the `Rest` marker in looping mode, so the weather effects continue after the entrance animation.
+- New Desire's WMO-to-icon mapping returns the AccuWeather condition ID; the same ID selects `weather_m_XX.m10`.
+- Each `weather_m_XX` scene is a 120-unit static icon scene. Its image control is named `weather_m_XX.pn`; the loading-state controller has its own `unloaded_*` and `loading_*` markers.
+- The icon's opacity track reaches full visibility at frame 30. The renderer samples the image control at that loaded frame.
+- The matching HTC medium icon resource family is `common_m_weather_XX.png`. The texture extractor maps the same condition ID from `weather_m_XX.pn` to `common_m_weather_XX.png`; this is an ID-and-size-family mapping, not a visual lookalike substitution.
+- The child scene's 120-unit quad is scaled into the parent's 480-unit container. The parent container's full M10 transform is applied.
+- The parent container plays its original `In` marker and then loops its `Rest` marker. The image itself remains static, as indicated by the parent control's `forecast_weather_sta` name.
 
-The Canvas bridge reuses decoded bitmaps and samples the original M10 transforms on animation frames. It does not yet reproduce native Fusion FX camera projection, perspective, material/depth sorting or every engine-specific effect.
+The older `Port/s_XX.m10` scenes from the separate legacy `HtcWeather3DWidget.apk` contain layered weather effects, but they are M10 v2 and do not match this v14 static clock-widget container. They are kept in CI analysis only and are not packaged or used by the clock runtime.
 
-## Same-release M10 v14 weather-scene investigation
+## Rendering and remaining limits
 
-The embedded `com.htc.widget3d.weather-v417057806.apk` from `Widgets+HTC.zip` contains 44 `weather_m_XX.m10` files. CI verified that all 44 use M10 v14, matching the clock/weather parent format.
-
-A structural inspection showed that these are not the animated condition scenes: each exported `weather_m_XX` file has only two controls, a `forecast_*` state timeline with loading-state markers and a `weather_m_XX.pn` image control. They are static forecast/loading thumbnails. They are retained in the build assets for reference and possible static-icon work, but the animated weather renderer deliberately continues to use the `s_XX` M10 v2 scenes. This avoids mistaking a same-version file for the correct runtime behavior.
+- M10 v14 parent scenes and all 44 matching weather icon scenes are decoded and exported to Android runtime JSON.
+- The Canvas renderer draws the weather image control using the recovered quad geometry, the 120-to-480 scene scale and the parent container transform.
+- The renderer is not native Fusion FX. Full native camera perspective, material/depth sorting and all engine-specific effects are not reproduced.
+- The weather icon in this clock widget is static; the animated `weather_scene.m10` used by the separate full weather widget is not being substituted into the clock's static forecast container.
+- The legacy v2 scene/texture extraction remains an analysis artifact only. It is not part of the installed widget's runtime assets.
 
 ## Texture coverage
 
-The latest completed all-source test before the current renderer changes reported:
-
-- M10 v14 parent/weather scene extraction: 131 scenes scanned, 121 requested texture names, 177 resolved resources including supplemental assets, 87 unresolved references.
-- M10 v2 condition scenes: 152 unique dynamic-image control names; 23 exact basename matches, 98 unresolved, zero ambiguous exact matches.
-- No lookalike artwork is substituted for unresolved names.
-
-The M10 v2 texture resolver intentionally requires exact names. Missing artwork remains a visible limitation, especially in some cloud, flare, fog and lightning effects.
+The latest completed all-source M10 v14 extraction before the current static-icon integration reported 121 requested texture names, 177 resolved resources including supplemental assets, and 87 unresolved references. The weather icon aliases are being added to that v14 map and are verified separately in CI. Missing non-icon artwork is not replaced with guessed images.
 
 ## Permission flow
 
 The launcher activity requests coarse/fine location permission. After the permission result it sends an update broadcast to the widget provider. The weather tap opens this permission entry point; it does not launch an unrelated HTC weather application.
 
-## Still not complete
+## Not yet device-verified
 
-- The condition-scene bridge combines M10 v2 weather animations with the M10 v14 parent container. The coordinate bridge and timeline sampling compile and are unit-tested, but visual parity with the original HTC engine has not been established.
-- Some M10 v2 textures remain unresolved; the renderer does not replace them with similar-looking images.
-- The renderer is a Canvas implementation, not native Fusion FX. Camera perspective, full depth/material behavior and all native weather effects remain incomplete.
-- The widget's process-restart and long-running animation behavior still needs device testing on Android 16.
-- No device-side test has been performed on the RugOne Xever 7. CI compilation and unit tests do not prove location permission, network behavior, widget lifecycle or visual correctness on the device.
-
-This is a substantial porting milestone, not a claim that the full HTC 3D clock/weather widget is complete.
+- CI compilation and JVM tests do not prove visual correctness on the RugOne Xever 7.
+- The weather icon, 3D digit flips, parent container transitions, location permission and Android 16 widget lifecycle still require an on-device test.
+- The current Canvas bridge is a functional host/rendering implementation, not a complete native Fusion FX recreation.
