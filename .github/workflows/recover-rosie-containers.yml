@@ -1,0 +1,73 @@
+name: Recover Rosie widget container scenes
+
+on:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+    paths:
+      - .github/workflows/recover-rosie-containers.yml
+      - tools/decode_m10_transform_properties.py
+      - tools/extract_m10_control_hierarchy.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - name: Install Android resource tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt
+      - name: Download matching HTC Rosie package
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/Rosie.apk \
+            -o /tmp/Rosie.apk
+          sha256sum /tmp/Rosie.apk
+      - name: Extract and decode all widget container M10 scenes
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rosie-scenes analysis/rosie-container-recovery
+          python3 - <<'PY'
+          import zipfile, pathlib
+          apk=zipfile.ZipFile('/tmp/Rosie.apk')
+          out=pathlib.Path('/tmp/rosie-scenes')
+          names=sorted(n for n in apk.namelist()
+                       if n.startswith('assets/Port/scenes/')
+                       and n.endswith('_container.m10'))
+          if len(names) != 16:
+              raise SystemExit(f'Expected 16 widget containers, got {len(names)}: {names}')
+          for name in names:
+              (out/pathlib.Path(name).name).write_bytes(apk.read(name))
+          print('\n'.join(names))
+          PY
+          aapt dump resources /tmp/Rosie.apk > analysis/rosie-container-recovery/rosie-resources.txt
+          python3 tools/decode_m10_transform_properties.py /tmp/rosie-scenes \
+            --json analysis/rosie-container-recovery/widget-containers.json \
+            --report analysis/rosie-container-recovery/widget-containers.md
+          python3 - <<'PY'
+          import re, pathlib
+          text=pathlib.Path('analysis/rosie-container-recovery/rosie-resources.txt').read_text(errors='replace')
+          lines=text.splitlines()
+          hits=[i for i,line in enumerate(lines) if 'widget_containers' in line]
+          if not hits:
+              raise SystemExit('widget_containers resource not found in Rosie resources.arsc')
+          out=[]
+          for i in hits:
+              out.extend(lines[max(0,i-3):min(len(lines),i+100)])
+          pathlib.Path('analysis/rosie-container-recovery/widget-containers-resource.txt').write_text('\n'.join(out)+'\n')
+          print('\n'.join(out))
+          PY
+      - name: Upload recovered Rosie scene data
+        uses: actions/upload-artifact@v4
+        with:
+          name: rosie-widget-container-recovery
+          path: analysis/rosie-container-recovery/
