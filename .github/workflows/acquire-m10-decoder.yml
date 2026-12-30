@@ -1,0 +1,94 @@
+name: Acquire HTC M10 decoder and inspect API
+
+on:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+    paths:
+      - ".github/workflows/acquire-m10-decoder.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  acquire:
+    runs-on: windows-latest
+    steps:
+      - name: Download Virtuous Ten Studio archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $urls = @(
+            "https://virtuous-ten-studio.software.informer.com/download/?cab0359=",
+            "https://virtuous-ten-studio.software.informer.com/download/"
+          )
+          New-Item -ItemType Directory -Force -Path tools | Out-Null
+          $ok = $false
+          foreach ($url in $urls) {
+            try {
+              Invoke-WebRequest -Uri $url -OutFile "tools/vts-download.bin" -MaximumRedirection 10 -Headers @{"User-Agent"="Mozilla/5.0"}
+              $size = (Get-Item "tools/vts-download.bin").Length
+              Write-Host "Downloaded $size bytes from $url"
+              if ($size -gt 1000000) { $ok = $true; break }
+            } catch { Write-Warning $_ }
+          }
+          if (-not $ok) {
+            Get-Content "tools/vts-download.bin" -TotalCount 10 -ErrorAction SilentlyContinue
+            throw "Could not obtain VTS archive from Software Informer"
+          }
+          Rename-Item "tools/vts-download.bin" "vts.rar"
+          7z x tools/vts.rar -otools/vts -y
+          Get-ChildItem tools/vts -Recurse | Select-Object FullName,Length | Out-File tools/vts-inventory.txt
+
+      - name: Download original HTC clock source artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path original | Out-Null
+          gh api repos/${{ github.repository }}/actions/artifacts/18232514781/zip --output original/source.zip
+          7z x original/source.zip -ooriginal/source -y
+
+      - name: Inspect decoder assemblies and source M10 files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dlls = Get-ChildItem tools/vts -Recurse -Include M10*.dll
+          if (-not $dlls) { throw "No M10 decoder assemblies found in VTS archive" }
+          $dlls | Select-Object FullName,Length | Format-Table -AutoSize
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($dll in $dlls) {
+            try {
+              $asm = [Reflection.Assembly]::LoadFrom($dll.FullName)
+              $out.Add("ASSEMBLY: $($asm.FullName)")
+              foreach ($type in $asm.GetExportedTypes()) {
+                $out.Add("TYPE: $($type.FullName)")
+                foreach ($m in $type.GetMethods([Reflection.BindingFlags]'Public,Instance,Static,DeclaredOnly')) {
+                  $args = ($m.GetParameters() | ForEach-Object { "$($_.ParameterType.Name) $($_.Name)" }) -join ", "
+                  $out.Add("  METHOD: $($m.ReturnType.Name) $($m.Name)($args)")
+                }
+                foreach ($c in $type.GetConstructors([Reflection.BindingFlags]'Public,Instance')) {
+                  $args = ($c.GetParameters() | ForEach-Object { "$($_.ParameterType.Name) $($_.Name)" }) -join ", "
+                  $out.Add("  CTOR: $($type.Name)($args)")
+                }
+              }
+            } catch { $out.Add("ERROR $($dll.FullName): $_") }
+          }
+          $out | Set-Content tools/m10-api.txt
+          Get-ChildItem original/source -Recurse -Filter *.m10 | Select-Object FullName,Length | Out-File tools/source-m10-inventory.txt
+
+      - name: Upload decoder and audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-m10-decoder-audit
+          path: |
+            tools/vts.rar
+            tools/vts/**
+            tools/m10-api.txt
+            tools/vts-inventory.txt
+            tools/source-m10-inventory.txt
+            original/source/HtcClock3DWidget.apk
+          if-no-files-found: error
