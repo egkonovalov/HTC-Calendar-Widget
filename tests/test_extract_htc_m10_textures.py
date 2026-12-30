@@ -37,7 +37,7 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             apk, scene, output = root / "widget.apk", root / "scene.m10", root / "out"
-            scene.write_bytes("clock_weather_panel.png\\0".encode("utf-16le"))
+            scene.write_bytes("clock_weather_panel.png\0".encode("utf-16le"))
             with zipfile.ZipFile(apk, "w") as archive:
                 archive.writestr("assets/clock_weather_panel.pn", b"pn-texture")
             manifest = extract([apk], [scene], output)
