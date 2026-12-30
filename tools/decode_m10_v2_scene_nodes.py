@@ -18,6 +18,10 @@ from tools.extract_m10_control_hierarchy import (
 from tools.decode_m10_transform_properties import read_property_entries
 
 FACTORY_TAG = 0x7C8D30E7
+FACTORY_HINTS = {
+    0x19930C9C: ("FxTimelineControl", "same factory ID as typed FxTimelineControl nodes"),
+    0x51A63A9C: ("FxDynamicImage", "inferred from image-name, Vertices, Size and texture-reference signature"),
+}
 IMAGE_STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
 
@@ -141,7 +145,7 @@ def render(results: list[dict], factory_map: dict[int, str]) -> str:
     lines = [
         "# HTC M10 v2 scene-node decode",
         "",
-        "This report includes named nodes that have property wrappers but no legacy property-bag record. Factory IDs are mapped only when a node with a known property-bag class in the same input set establishes an unambiguous mapping.",
+        "This report includes named nodes that have property wrappers but no legacy property-bag record. Property-bag mappings are evidence-based; additional factory hints are explicitly documented below and remain provisional where inferred from node signatures.",
         "",
         "## Factory ID map",
         "",
@@ -149,7 +153,8 @@ def render(results: list[dict], factory_map: dict[int, str]) -> str:
         "|---|---|",
     ]
     for fid, name in sorted(factory_map.items()):
-        lines.append(f"| 0x{fid:08x} | {name} |")
+        note = FACTORY_HINTS.get(fid, (name, "mapped from a typed property bag"))[1]
+        lines.append(f"| 0x{fid:08x} | {name} ({note}) |")
     for scene in results:
         lines += [
             "",
@@ -192,6 +197,8 @@ def main() -> None:
     if not paths:
         raise SystemExit("no M10 v2 scenes supplied")
     factory_map = build_factory_map(paths)
+    for fid, (native_class, _note) in FACTORY_HINTS.items():
+        factory_map.setdefault(fid, native_class)
     results = [inspect_scene(path, factory_map) for path in paths]
     report = render(results, factory_map)
     print(report)
