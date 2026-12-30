@@ -1,0 +1,199 @@
+package com.egkonovalov.htcsenseclock;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Java playback executor for the decoded M10 timeline model.
+ *
+ * This replaces the proprietary Fusion FX playback scheduler for the subset
+ * needed by the clock: absolute frame sampling, descendant propagation,
+ * stop/loop/ping-pong modes, marker lookup and completion callbacks.
+ * The caller supplies a scheduler and a frame sink so tests are deterministic
+ * and Android can choose an appropriate lifecycle-aware scheduler.
+ */
+public final class HtcM10TimelineExecutor implements FusionFxControlPort {
+    public interface Scheduler {
+        long nowMillis();
+        void postDelayed(Runnable task, long delayMillis);
+        void remove(Runnable task);
+    }
+    public interface FrameSink {
+        void onFrame(String rootTimeline, float frame,
+                     Map<String,HtcM10ControlFrame> controlFrames,
+                     boolean completed, boolean triggerEvent);
+    }
+    public interface PlaybackListener {
+        void onPlaybackComplete(String timelineName, boolean triggerEvent);
+    }
+
+    private final HtcM10SceneAssetLoader.Scene scene;
+    private final Scheduler scheduler;
+    private final FrameSink sink;
+    private final PlaybackListener listener;
+    private final long frameDurationMs;
+    private final Map<String,Float> manualFrames = new LinkedHashMap<>();
+    private final Map<String,CharSequence> texts = new LinkedHashMap<>();
+    private final Map<String,Boolean> visibility = new LinkedHashMap<>();
+    private final Map<String,Playback> active = new LinkedHashMap<>();
+
+    public HtcM10TimelineExecutor(HtcM10SceneAssetLoader.Scene scene,
+            Scheduler scheduler, FrameSink sink, PlaybackListener listener,
+            long frameDurationMs) {
+        if (scene == null || scheduler == null || sink == null)
+            throw new IllegalArgumentException("scene, scheduler and sink are required");
+        if (frameDurationMs <= 0) throw new IllegalArgumentException("frameDurationMs must be positive");
+        this.scene=scene; this.scheduler=scheduler; this.sink=sink;
+        this.listener=listener; this.frameDurationMs=frameDurationMs;
+    }
+
+    @Override public boolean hasControl(String name) {
+        return name != null && scene.control(name) != null;
+    }
+    @Override public void setText(String name, CharSequence text) {
+        if (hasControl(name)) texts.put(name, text);
+    }
+    @Override public void setVisible(String name, boolean visible) {
+        if (hasControl(name)) visibility.put(name, visible);
+    }
+    @Override public void setFrame(String name, float frame) {
+        if (!hasControl(name) || !Float.isFinite(frame)) return;
+        manualFrames.put(name, frame);
+        emit(name, frame, false, false);
+    }
+    @Override public void playMarker(String name, String marker,
+            FusionFxPlaybackMode mode, float speed, boolean trigger,
+            int delay, FusionFxTimeMapFunction map) {
+        HtcM10SceneAssetLoader.Control control=scene.timeline(name);
+        if (control == null || marker == null) return;
+        for (HtcM10SceneAssetLoader.Marker item:control.markers) {
+            if (!item.truncated && marker.equals(item.name)) {
+                playFrames(name, item.frame, item.frame, mode, speed, trigger, delay, map);
+                return;
+            }
+        }
+    }
+    @Override public void playFrames(String name, int start, int end,
+            FusionFxPlaybackMode mode, float speed, boolean trigger,
+            int delay, FusionFxTimeMapFunction map) {
+        if (scene.timeline(name) == null || mode == null || map == null
+                || !Float.isFinite(speed) || speed <= 0f || delay < 0) return;
+        stop(name);
+        Playback playback=new Playback(name,start,end,mode,speed,trigger,map);
+        active.put(name,playback);
+        if (start == end) {
+            emit(name, start, true, trigger);
+            finish(playback);
+            return;
+        }
+        playback.startedAt=scheduler.nowMillis()+delay*frameDurationMs;
+        playback.task=new Runnable() {
+            @Override public void run() { tick(playback); }
+        };
+        scheduler.postDelayed(playback.task, delay*frameDurationMs);
+    }
+    @Override public void playWithName(String name, String playbackName,
+            int start, int end, FusionFxPlaybackMode mode, float speed,
+            boolean trigger, int delay, FusionFxTimeMapFunction map) {
+        // Named playback definitions are not yet fully decoded. Refuse to
+        // invent a range; use explicit frame playback only.
+        if (playbackName == null || playbackName.isEmpty()) return;
+        playFrames(name,start,end,mode,speed,trigger,delay,map);
+    }
+    @Override public boolean isPlaying(String name) { return active.containsKey(name); }
+    @Override public void stop(String name) {
+        Playback playback=active.remove(name);
+        if (playback != null && playback.task != null) scheduler.remove(playback.task);
+    }
+
+    public CharSequence text(String controlName) { return texts.get(controlName); }
+    public Boolean visibility(String controlName) { return visibility.get(controlName); }
+    public Map<String,Float> manualFrames() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(manualFrames));
+    }
+
+    private void tick(Playback p) {
+        if (active.get(p.name) != p) return;
+        long elapsed=Math.max(0L,scheduler.nowMillis()-p.startedAt);
+        float distance=Math.abs(p.end-p.start);
+        float progress=Math.min(1f, elapsed*p.speed/(distance*frameDurationMs));
+        float eased=FusionFxTimeMap.apply(p.map,progress);
+        float frame=p.start+(p.end-p.start)*eased;
+        emit(p.name,frame,false,false);
+        if (progress >= 1f) {
+            if (p.mode == FusionFxPlaybackMode.LOOPING || p.mode == FusionFxPlaybackMode.PING_PONG) {
+                p.startedAt=scheduler.nowMillis();
+                p.reverse = p.mode == FusionFxPlaybackMode.PING_PONG ? !p.reverse : false;
+                if (p.mode == FusionFxPlaybackMode.PING_PONG) {
+                    int tmp=p.start; p.start=p.end; p.end=tmp;
+                }
+                p.task=new Runnable(){ @Override public void run(){ tick(p); } };
+                scheduler.postDelayed(p.task,frameDurationMs);
+            } else {
+                emit(p.name,p.end,true,p.trigger);
+                finish(p);
+            }
+        } else {
+            p.task=new Runnable(){ @Override public void run(){ tick(p); } };
+            scheduler.postDelayed(p.task,Math.min(frameDurationMs,Math.max(1L,(long)(frameDurationMs/progress))));
+        }
+    }
+
+    private void finish(Playback p) {
+        active.remove(p.name);
+        if (listener != null) listener.onPlaybackComplete(p.name,p.trigger);
+    }
+
+    private void emit(String rootName,float frame,boolean completed,boolean event) {
+        HtcM10SceneAssetLoader.Control root=scene.control(rootName);
+        if (root == null) return;
+        Map<String,HtcM10ControlFrame> evaluated=new LinkedHashMap<>();
+        for (HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if (!isDescendantOrSelf(control,root)) continue;
+            Map<String,FusionFxTimeMapFunction> easing=new LinkedHashMap<>();
+            for (Map.Entry<String,HtcM10SceneAssetLoader.Property> property:control.properties.entrySet())
+                if (property.getValue().isAnimated()) easing.put(property.getKey(),FusionFxTimeMapFunction.fromNativeValue(0));
+            try {
+                evaluated.put(control.name,HtcM10ControlFrame.evaluate(control,frame,easing));
+            } catch (IllegalArgumentException ignored) {
+                // Truncated/incomplete tracks are intentionally not fabricated.
+            }
+        }
+        sink.onFrame(rootName,frame,Collections.unmodifiableMap(evaluated),completed,event);
+    }
+
+    private boolean isDescendantOrSelf(HtcM10SceneAssetLoader.Control child,
+            HtcM10SceneAssetLoader.Control root) {
+        if (child.offset.equals(root.offset)) return true;
+        String parent=child.parentOffset;
+        int guard=0;
+        while (parent != null && guard++ <= scene.controls.size()) {
+            if (parent.equals(root.offset)) return true;
+            HtcM10SceneAssetLoader.Control ancestor=null;
+            for (HtcM10SceneAssetLoader.Control candidate:scene.controls)
+                if (candidate.offset.equals(parent)) { ancestor=candidate; break; }
+            parent=ancestor == null ? null : ancestor.parentOffset;
+        }
+        return false;
+    }
+
+    private static final class Playback {
+        final String name;
+        int start,end;
+        final FusionFxPlaybackMode mode;
+        final float speed;
+        final boolean trigger;
+        final FusionFxTimeMapFunction map;
+        long startedAt;
+        boolean reverse;
+        Runnable task;
+        Playback(String name,int start,int end,FusionFxPlaybackMode mode,float speed,
+                 boolean trigger,FusionFxTimeMapFunction map) {
+            this.name=name; this.start=start; this.end=end; this.mode=mode;
+            this.speed=speed; this.trigger=trigger; this.map=map;
+        }
+    }
+}
