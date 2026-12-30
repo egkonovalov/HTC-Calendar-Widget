@@ -3,6 +3,8 @@ package com.egkonovalov.htcsenseclock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /**
  * Resolves each of the four logical DigitControl slots to its paired top_i /
