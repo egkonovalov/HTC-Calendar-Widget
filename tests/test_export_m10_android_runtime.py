@@ -4,9 +4,10 @@ from tools.export_m10_android_runtime import export_scene
 class RuntimeSceneExportTests(unittest.TestCase):
     def test_exports_scalar_vector_and_rotation_tracks(self):
         scene = {"file": "clock_weather_half.m10", "controls": [{
-            "control_name": "timeline.test", "native_class": "FxTimelineControl",
+            "offset": "0x1234", "control_name": "timeline.test", "native_class": "FxTimelineControl",
             "class_guid": "guid", "bag_uuid": "uuid", "bag_truncated": False,
             "bag_properties": {"Control Name": "timeline.test"},
+            "scene_properties": {"Markers": {"decoded": [{"frame": 0, "type": 31, "name": "Build"}, {"frame": 30, "type": 11, "name": "Idle"}, {"frame": 40, "type": 21, "name": "Exit"}]}, "PlaybackMode": {"wrapper_tag": "0x3f800000"}},
             "scene_properties": {
                 "Opacity": {"decoded_track": {"header_hex": "abcd",
                     "samples": [{"frame": 0, "value": 0.0}, {"frame": 10, "value": 1.0}],
@@ -32,6 +33,9 @@ class RuntimeSceneExportTests(unittest.TestCase):
         self.assertEqual(props["Opacity"]["terminal"]["terminal_word"], 7)
         self.assertEqual(props["Name"]["value"], "timeline.test")
         self.assertEqual(props["Scale"]["raw_hex"], "aabb")
+        self.assertEqual(result["controls"][0]["offset"], "0x1234")
+        self.assertEqual([m["name"] for m in result["controls"][0]["markers"]], ["Build", "Idle", "Exit"])
+        self.assertEqual(result["controls"][0]["playback"]["PlaybackMode"]["wrapper_word"], 0x3f800000)
 
     def test_does_not_promote_incomplete_terminal_record_to_key(self):
         scene = {"file": "scene.m10", "controls": [{
