@@ -18,10 +18,16 @@ public final class HtcClockPlaybackScript {
      */
     public static boolean playDigitFlip(FusionFxControlPort port,
                                         String rootTimeline, int flipCount) {
-        if (port == null || rootTimeline == null || !port.hasControl(rootTimeline)) {
+        return playDigitFlip(port, rootTimeline, digitFlipSpeed(flipCount));
+    }
+
+    /** Executes a flip using the exact speed already selected by DigitControl. */
+    public static boolean playDigitFlip(FusionFxControlPort port,
+                                        String rootTimeline, float speed) {
+        if (port == null || rootTimeline == null || !port.hasControl(rootTimeline)
+                || !Float.isFinite(speed) || speed <= 0f) {
             return false;
         }
-        float speed = digitFlipSpeed(flipCount);
         port.playFrames(rootTimeline, 0, 0,
                 FusionFxPlaybackMode.STOP_AT_END, speed, false, 0,
                 FusionFxTimeMapFunction.LINEAR);
