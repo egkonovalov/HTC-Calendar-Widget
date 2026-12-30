@@ -67,6 +67,23 @@ public final class HtcDigitControlBinding {
         for (BoundSlot slot : slots) slot.applyTo(executor);
     }
 
+    /** Exact per-layer visibility for the currently selected old/new digit faces. */
+    public Map<String, Boolean> visibilityOverrides() {
+        Map<String, Boolean> result = new LinkedHashMap<>();
+        for (BoundSlot slot : slots) {
+            putVisibility(result, slot.top, slot.digits);
+            putVisibility(result, slot.bottom, slot.digits);
+        }
+        return Collections.unmodifiableMap(result);
+    }
+
+    private static void putVisibility(Map<String, Boolean> result,
+            TileTimelines timelines, HtcDigitLayoutState digits) {
+        result.put(timelines.first, digits.showDoubleDigits);
+        result.put(timelines.second, digits.showDoubleDigits);
+        result.put(timelines.center, digits.showCenterDigit);
+    }
+
     public List<BoundSlot> slots() { return slots; }
     public BoundSlot slot(int index) {
         if (index < 0 || index >= slots.size())
