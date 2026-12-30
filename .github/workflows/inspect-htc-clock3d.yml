@@ -73,6 +73,12 @@ jobs:
           echo "691d26292d7e5ac80a3198e3a7da9447f2e17c5a40b1eb5c1b071f22071f81d9  deps/HtcWeather3DWidget.apk" | sha256sum -c -
           unzip -j -o deps/HtcWeather3DWidget.apk 'assets/Port/*.m10' -d report/legacy-weather-scenes
           test "$(find report/legacy-weather-scenes -name 's_*.m10' | wc -l)" -gt 0
+          sudo -H apktool d -f deps/HtcWeather3DWidget.apk -o decoded-weather-widget
+          sudo chmod -R a+rX decoded-weather-widget
+          mkdir -p report/legacy-weather-res
+          cp -a decoded-weather-widget/res/. report/legacy-weather-res/
+          find decoded-weather-widget/res -type f | sort > report/legacy-weather-res-files.txt
+          grep -RinE 'fall_snowflake|raw8_Lens_Flare2|mirage_lightyellow|raindrop_01|fogLow|fogHigh' decoded-weather-widget/res > report/weather-texture-name-hits.txt || true
           python3 tools/decode_m10_transform_properties.py report/legacy-weather-scenes \
             --json report/legacy-weather-scenes-v2.json \
             --report report/legacy-weather-scenes-v2.md
