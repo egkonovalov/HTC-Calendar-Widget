@@ -77,7 +77,7 @@ jobs:
           for f in deps/*.apk deps/*.jar; do
             base="${f##*/}"
             out="decoded-deps/${base%.*}"
-            jadx/bin/jadx --no-res -d "$out" "$f" > /tmp/jadx.log 2>&1 || { cat /tmp/jadx.log; exit 1; }
+            jadx/bin/jadx --no-res -d "$out" "$f" > "/tmp/jadx-$base.log" 2>&1 || echo "$base: JADX returned non-zero; partial output retained" >> report/dependency-search/jadx-errors.txt
           done
           grep -RinE 'com\.htc\.clock\.util|LocationCtrl|LocationListener|WeatherUtility|WeatherLocation|FxScene|FxTimelineControl|class FxScene|class FxTimelineControl|\.m10|Fusion' decoded-deps > report/dependency-search/hits.txt || true
           find decoded-deps -type f | sort > report/dependency-search/files.txt
