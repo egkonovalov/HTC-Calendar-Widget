@@ -111,6 +111,16 @@ def decode_quad_vertices(raw: bytes):
     ]
 
 
+def decode_layer_wrapper_value(name: str, wrapper_tag: int):
+    """Decode the scalar stored in the M10 property wrapper tag for layer fields."""
+    if name == "Layer":
+        value = struct.unpack("<f", struct.pack("<I", wrapper_tag & 0xFFFFFFFF))[0]
+        return value if math.isfinite(value) else None
+    if name == "LayerParent":
+        return -1 if wrapper_tag == 0xFFFFFFFF else int(wrapper_tag)
+    return None
+
+
 def decode_marked_vector(raw: bytes, components: int):
     if len(raw) != 4 + components * 4 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
@@ -321,6 +331,10 @@ def inspect_scene(path: Path) -> dict[str, Any]:
             entry = {"wrapper_tag": "0x%08x" % wrapper["tag"],
                      "value_tag": "0x%08x" % value_node["tag"],
                      "payload_size": len(raw), "payload_hex": raw.hex()}
+            if name in ("Layer", "LayerParent"):
+                decoded = decode_layer_wrapper_value(name, wrapper["tag"])
+                if decoded is not None:
+                    entry["decoded"] = decoded
             if name == "Markers":
                 decoded = decode_markers(raw)
                 if decoded is not None:
