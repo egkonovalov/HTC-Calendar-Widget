@@ -11,6 +11,7 @@ on:
       - 'tools/m10_v14_reader.py'
       - 'tools/decode_m10_v14_properties.py'
       - 'tools/extract_htc_m10_textures.py'
+      - 'tools/inspect_mode10_native_runtime.py'
       - 'tests/test_m10_v14_properties.py'
       - 'tests/test_extract_htc_m10_textures.py'
       - 'tools/export_m10_android_runtime.py'
@@ -85,6 +86,15 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_extract_htc_m10_textures.py' -v
           python3 -m unittest discover -s tests -p 'test_export_m10_android_runtime.py' -v
           ls -lh port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10
+      - name: Trace native camera and depth render path
+        working-directory: .
+        run: python3 tools/inspect_mode10_native_runtime.py
+      - name: Upload native runtime analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-mode10-native-runtime-analysis
+          path: docs/MODE10_NATIVE_RUNTIME_REPORT.md
+          if-no-files-found: error
       - name: Run JVM unit tests
         run: gradle :app:testDebugUnitTest
       - name: Assemble Android debug APK
