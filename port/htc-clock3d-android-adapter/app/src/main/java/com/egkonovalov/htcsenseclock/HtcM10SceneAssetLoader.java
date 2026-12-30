@@ -60,6 +60,16 @@ public final class HtcM10SceneAssetLoader {
         String bagUuid = nullableString(item, "bag_uuid");
         boolean truncated = item.optBoolean("bag_truncated", false);
         JSONObject bag = item.optJSONObject("properties");
+        JSONObject playback = item.optJSONObject("playback");
+        JSONArray markerArray = item.optJSONArray("markers");
+        List<Marker> markers = new ArrayList<>();
+        if (markerArray != null) {
+            for (int i = 0; i < markerArray.length(); i++) {
+                JSONObject marker = markerArray.getJSONObject(i);
+                markers.add(new Marker(marker.optInt("frame", -1), marker.optInt("type", -1),
+                        marker.optString("name", ""), marker.optBoolean("truncated", false)));
+            }
+        }
         JSONObject sourceProperties = item.getJSONObject("scene");
         Map<String, Property> properties = new LinkedHashMap<>();
         java.util.Iterator<String> names = sourceProperties.keys();
@@ -67,8 +77,9 @@ public final class HtcM10SceneAssetLoader {
             String key = names.next();
             properties.put(key, parseProperty(sourceProperties.getJSONObject(key)));
         }
-        return new Control(name, nativeClass, guid, bagUuid, truncated,
-                bag == null ? new JSONObject() : bag, properties);
+        return new Control(item.optString("offset", ""), name, nativeClass, guid, bagUuid, truncated,
+                bag == null ? new JSONObject() : bag,
+                playback == null ? new JSONObject() : playback, markers, properties);
     }
 
     private static Property parseProperty(JSONObject item) throws JSONException {
@@ -135,22 +146,65 @@ public final class HtcM10SceneAssetLoader {
             this.byName = Collections.unmodifiableMap(new LinkedHashMap<>(byName));
         }
         public Control control(String name) { return byName.get(name); }
+        public Control timeline(String name) {
+            Control control = byName.get(name);
+            return control != null && control.isTimeline() ? control : null;
+        }
+        public List<Control> timelines() {
+            List<Control> result = new ArrayList<>();
+            for (Control control : controls) if (control.isTimeline()) result.add(control);
+            return Collections.unmodifiableList(result);
+        }
+    }
+
+    public static final class Marker {
+        public final int frame, type;
+        public final String name;
+        public final boolean truncated;
+        Marker(int frame, int type, String name, boolean truncated) {
+            this.frame = frame; this.type = type; this.name = name; this.truncated = truncated;
+        }
+        /** Name-based hint only; numeric marker type is not treated as a universal enum. */
+        public String actionHint() {
+            switch (name) {
+                case "Build": return "forecast_build";
+                case "Build_L": return "forecast_build_alternate";
+                case "Idle": return "forecast_idle";
+                case "Idle_L": return "forecast_idle_alternate";
+                case "Exit": case "Exit_L": return "forecast_exit";
+                case "Flip": return "clock_digit_flip";
+                case "tilt_P": return "clock_tilt_prepare";
+                case "tilt": return "clock_tilt";
+                case "single": return "digit_single";
+                case "doub": return "digit_double";
+                case "position_1": return "weather_label_layout_1";
+                case "position_2": return "weather_label_layout_2";
+                case "position_3": return "weather_label_layout_3";
+                case "both_on": return "weather_layers_enable";
+                case "bottom_off": return "weather_bottom_layer_disable";
+                default: return "unmapped";
+            }
+        }
     }
 
     public static final class Control {
-        public final String name, nativeClass, classGuid, bagUuid;
+        public final String offset, name, nativeClass, classGuid, bagUuid;
         public final boolean bagTruncated;
-        /** Original property-bag strings retained without semantic rewriting. */
-        public final JSONObject bagProperties;
+        /** Original property-bag strings and playback words retained without semantic rewriting. */
+        public final JSONObject bagProperties, playback;
+        public final List<Marker> markers;
         public final Map<String, Property> properties;
-        Control(String name, String nativeClass, String classGuid, String bagUuid,
-                boolean bagTruncated, JSONObject bagProperties, Map<String, Property> properties) {
-            this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
+        Control(String offset, String name, String nativeClass, String classGuid, String bagUuid,
+                boolean bagTruncated, JSONObject bagProperties, JSONObject playback,
+                List<Marker> markers, Map<String, Property> properties) {
+            this.offset = offset; this.name = name; this.nativeClass = nativeClass; this.classGuid = classGuid;
             this.bagUuid = bagUuid; this.bagTruncated = bagTruncated;
-            this.bagProperties = bagProperties;
+            this.bagProperties = bagProperties; this.playback = playback;
+            this.markers = Collections.unmodifiableList(new ArrayList<>(markers));
             this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(properties));
         }
         public Property property(String name) { return properties.get(name); }
+        public boolean isTimeline() { return "FxTimelineControl".equals(nativeClass); }
     }
 
     public static final class Property {
