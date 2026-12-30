@@ -274,6 +274,56 @@ def inspect(item: dict) -> list[str]:
                     start = max(0, index - 4)
                     end = min(len(lines), index + 5)
                     camera_callsite_disassembly.append("\\n".join(lines[start:end]))
+
+            # Timeline::GetRenderCamera resolves camera references stored on a
+            # Timeline and its ancestors. Trace every instruction touching the
+            # recovered reference slots (+0x338/+0x33c), not just exported
+            # symbols: the writer may be a local/hidden native function.
+            camera_slot_accesses = []
+            slot_pattern = re.compile(
+                r"\\[(?:r\\d+|sp|ip|fp|sl)(?:,\\s*#(?:824|828|0x338|0x33c))?\\]"
+                r"|#(?:824|828|0x338|0x33c)\\b", re.I
+            )
+            for index, line in enumerate(lines):
+                if slot_pattern.search(line):
+                    # Keep only actual memory instructions to reduce unrelated constants.
+                    if not re.search(r"\\b(?:ldr|str|ldm|stm|vldr|vstr)\\w*\\b", line):
+                        continue
+                    start = index
+                    while start > 0 and not re.match(r"^[0-9a-f]+ <.*>:$", lines[start-1].strip()):
+                        start -= 1
+                    end = min(len(lines), index + 2)
+                    camera_slot_accesses.append("\\n".join(lines[start:end]))
+
+            # Include all symbol-table visibility classes for Timeline camera
+            # methods. Hidden/local symbols are omitted by the old GLOBAL-only
+            # inventory but can still contain the reference writer.
+            timeline_camera_symbols = []
+            for line in symbols.splitlines():
+                entry = line.split()
+                if len(entry) < 8 or entry[-1] == "UND":
+                    continue
+                mangled = entry[-1]
+                if "Timeline" not in mangled and "GetRenderCamera" not in mangled:
+                    continue
+                demangled = subprocess.run(
+                    ["c++filt", mangled], text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, check=False
+                ).stdout.strip()
+                if not any(token in demangled for token in (
+                    "GetRenderCamera", "Timeline::", "Camera"
+                )):
+                    continue
+                try:
+                    address, size = int(entry[1], 16) & ~1, int(entry[2], 10)
+                except (ValueError, IndexError):
+                    continue
+                if not size or size > 0x4000:
+                    continue
+                timeline_camera_symbols.append(
+                    f"### {demangled} (0x{address:x}, {size} bytes)\\n"
+                    + disassemble(lib, address, size).strip()
+                )
             helper = disassemble(lib, 0x416e0, 0x80)
         if item["name"] == "liblz.so":
             for symbol in [
@@ -343,6 +393,12 @@ def inspect(item: dict) -> list[str]:
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
+        "",
+        "### Timeline camera methods (all symbol visibility classes)",
+        "\\n\\n".join(timeline_camera_symbols),
+        "",
+        "### Native memory accesses to Timeline camera reference slots (+0x338/+0x33c)",
+        "\\n\\n".join(camera_slot_accesses),
         "",
         "### Compression-related symbols",
         "\n".join(compression_symbols[:1000]),
