@@ -29,6 +29,6 @@ public final class HtcM10SceneHitTester {
             }
         }
         return HtcM10MaskHitTester.containsLocalPoint(
-                mask, frame, local.x, local.y, local.z);
+                mask, frame, local.x, local.y);
     }
 }
