@@ -136,7 +136,7 @@ public final class HtcM10SceneAssetLoader {
             return Property.track(track, item.optJSONObject("terminal"), item.optString("header_hex", null));
         }
         if (item.has("value")) return Property.value(item.get("value"));
-        if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"));
+        if (item.has("raw_hex")) return Property.raw(item.getString("raw_hex"), item.optJSONArray("decoded_vectors"));
         throw new JSONException("property has no recognized representation");
     }
 
@@ -255,13 +255,20 @@ public final class HtcM10SceneAssetLoader {
                     && properties.containsKey("MaskPlanes")
                     && properties.containsKey("Keyframes");
         }
-        /** Raw mask geometry is retained losslessly until its list encoding is decoded. */
+        /** Original mask bytes remain available even after the vector lists are decoded. */
         public boolean hasRawMaskGeometry() {
             if (!isMask()) return false;
             Property vertices=properties.get("MaskVertices");
             Property normals=properties.get("MaskNormals");
             Property planes=properties.get("MaskPlanes");
             return vertices.rawHex!=null && normals.rawHex!=null && planes.rawHex!=null;
+        }
+        /** True only when all three native mask vector lists were decoded and validated. */
+        public boolean hasDecodedMaskGeometry() {
+            if (!isMask()) return false;
+            return properties.get("MaskVertices").decodedVectors != null
+                    && properties.get("MaskNormals").decodedVectors != null
+                    && properties.get("MaskPlanes").decodedVectors != null;
         }
         /** Scene containers inherit timeline behavior in Fusion FX. */
         public boolean isTimeline() {
@@ -276,15 +283,38 @@ public final class HtcM10SceneAssetLoader {
         public final HtcM10DecodedTrack track;
         public final JSONObject terminalMetadata;
         public final String headerHex, rawHex;
+        public final float[][] decodedVectors;
         private Property(Object value, HtcM10DecodedTrack track, JSONObject terminal,
-                         String headerHex, String rawHex) {
+                         String headerHex, String rawHex, float[][] decodedVectors) {
             this.value = value; this.track = track; this.terminalMetadata = terminal;
             this.headerHex = headerHex; this.rawHex = rawHex;
+            this.decodedVectors = decodedVectors;
         }
-        static Property value(Object value) { return new Property(value, null, null, null, null); }
-        static Property raw(String hex) { return new Property(null, null, null, null, hex); }
+        static Property value(Object value) { return new Property(value, null, null, null, null, null); }
+        static Property raw(String hex) { return new Property(null, null, null, null, hex, null); }
+        static Property raw(String hex, JSONArray vectors) throws JSONException {
+            if (vectors == null) return raw(hex);
+            float[][] decoded = new float[vectors.length()][3];
+            for (int i = 0; i < vectors.length(); i++) {
+                JSONArray vector = vectors.optJSONArray(i);
+                if (vector == null || vector.length() != 3)
+                    throw new JSONException("mask vector must contain exactly three components");
+                for (int axis = 0; axis < 3; axis++)
+                    decoded[i][axis] = finite((float) vector.getDouble(axis));
+            }
+            if (decoded.length == 0)
+                throw new JSONException("mask vector list must not be empty");
+            return new Property(null, null, null, null, hex, decoded);
+        }
         static Property track(HtcM10DecodedTrack track, JSONObject terminal, String header) {
-            return new Property(null, track, terminal, header, null);
+            return new Property(null, track, terminal, header, null, null);
+        }
+        public float[][] decodedVector3List() {
+            if (decodedVectors == null) return null;
+            float[][] copy = new float[decodedVectors.length][3];
+            for (int i = 0; i < decodedVectors.length; i++)
+                System.arraycopy(decodedVectors[i], 0, copy[i], 0, 3);
+            return copy;
         }
         public boolean isAnimated() { return track != null; }
 
