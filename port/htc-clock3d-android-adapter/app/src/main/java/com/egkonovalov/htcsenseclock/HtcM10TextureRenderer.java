@@ -316,7 +316,11 @@ public final class HtcM10TextureRenderer {
         DepthContext depthSort=DepthContext.NONE;
         for(HtcM10SceneAssetLoader.Control ancestor:ancestry) {
             if (!"FxTimelineControl".equals(ancestor.nativeClass)) continue;
-            if (booleanProperty(ancestor,"DepthSort")) {
+            // GraphicsDevice::Render(Node*) opens a depth-sort scope only
+            // when the device has no active scope (device +0x80 == 0).
+            // Nested DepthSort timelines therefore remain inside the outer
+            // queue; they do not replace its owner or trigger an inner flush.
+            if (!depthSort.enabled && booleanProperty(ancestor,"DepthSort")) {
                 depthSort=new DepthContext(true,"sort:"+ancestor.offset,
                         intProperty(ancestor,"DepthSortLevel",0));
             }
