@@ -40,20 +40,20 @@ public class HtcM10MaskHitTesterTest {
 
     @Test public void choosesTriangleMeshByNativeKeyframeFloor() throws Exception {
         HtcM10SceneAssetLoader.Control mask = mask(0);
-        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 1f, 1f, 0f));
-        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30.9f, 1f, 1f, 0f));
-        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30.9f, 21f, 1f, 0f));
-        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 31f, 21f, 1f, 0f));
-        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 31f, 1f, 1f, 0f));
+        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 1f, 1f));
+        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30.9f, 1f, 1f));
+        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30.9f, 21f, 1f));
+        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 31f, 21f, 1f));
+        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 31f, 1f, 1f));
     }
 
     @Test public void acceptsTriangleEdgesAndRejectsPointsOutsideTheMesh() throws Exception {
         HtcM10SceneAssetLoader.Control mask = mask(0);
-        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 0f, 5f, 0f));
-        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 9f, 9f, 0f));
+        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 0f, 5f));
+        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 9f, 9f));
     }
 
     @Test public void doesNotApplyTypeTwoTriangleTestToTypeOneMasks() throws Exception {
-        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask(1), 30f, 1f, 1f, 0f));
+        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask(1), 30f, 1f, 1f));
     }
 }
