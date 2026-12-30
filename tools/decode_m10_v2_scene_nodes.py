@@ -27,6 +27,11 @@ IMAGE_STRING_RE = re.compile(rb"(?:[\x20-\x7e]\x00){3,}")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
 
 
+def should_include_node(name: str, properties: dict, native_class: str) -> bool:
+    """Keep named controls, timelines, and unnamed native Camera nodes."""
+    return bool(name) or "Markers" in properties or native_class == "Camera"
+
+
 def factory_id(data: bytes, node: dict) -> int | None:
     child = next((item for item in node["children"]
                   if item["tag"] == FACTORY_TAG and item["flags"] == 2 and item["size"] == 4), None)
@@ -77,9 +82,9 @@ def inspect_scene(path: Path, factory_map: dict[int, str]) -> dict:
         bag_props = bag["properties"] if bag else {}
         name = (bag_props.get("Control Name") or bag_props.get("Name")
                 or properties.get("Name") or "")
-        if not name and "Markers" not in properties and factory_map.get(fid) != "Camera":
-            continue
         native_class = bag["native_class"] if bag else factory_map.get(fid, "unmapped")
+        if not should_include_node(name, properties, native_class):
+            continue
         control = {
             "control_name": name,
             "native_class": native_class,
