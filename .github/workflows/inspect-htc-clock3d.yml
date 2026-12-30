@@ -62,6 +62,20 @@ jobs:
             --report report/clock-weather-4x1-transform.md
           cat report/clock-weather-transform.md
           cat report/clock-weather-4x1-transform.md
+      - name: Decode legacy s_XX condition scenes used by WeatherView
+        run: |
+          set -euo pipefail
+          mkdir -p report/legacy-weather-scenes
+          cp decoded/assets/Port/s_*.m10 report/legacy-weather-scenes/
+          test "$(find report/legacy-weather-scenes -name 's_*.m10' | wc -l)" -gt 0
+          python3 tools/decode_m10_transform_properties.py report/legacy-weather-scenes \
+            --json report/legacy-weather-scenes-v2.json \
+            --report report/legacy-weather-scenes-v2.md
+          python3 tools/analyze_htc_clock_weather_m10.py report/legacy-weather-scenes \
+            --json report/legacy-weather-scenes-inventory.json \
+            --report report/legacy-weather-scenes-inventory.md
+          cat report/legacy-weather-scenes-v2.md
+          cat report/legacy-weather-scenes-inventory.md
       - name: Inspect HTC Rosie, Fusion FX and weather/location dependencies
         run: |
           set -euo pipefail
