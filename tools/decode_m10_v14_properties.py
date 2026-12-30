@@ -4,7 +4,10 @@ from __future__ import annotations
 import argparse, json, math, struct, uuid
 from pathlib import Path
 from typing import Any
-from m10_v14_reader import inspect, flatten
+try:
+    from .m10_v14_reader import inspect, flatten
+except ImportError:
+    from m10_v14_reader import inspect, flatten
 
 PROPERTY_BAG_TAG = 0x7481DD6C
 STRING_MARKER = 0x0E4A4722
