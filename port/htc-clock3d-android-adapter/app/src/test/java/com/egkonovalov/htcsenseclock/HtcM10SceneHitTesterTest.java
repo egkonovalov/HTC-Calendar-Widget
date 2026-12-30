@@ -42,7 +42,7 @@ public class HtcM10SceneHitTesterTest {
         assertFalse(HtcM10SceneHitTester.containsScreenPoint(scene,mask,Collections.emptyMap(),
                 30f,camera,outside.x,outside.y));
         HtcM10SceneHitTester.Bounds bounds=HtcM10SceneHitTester.screenBoundsForMask(
-                scene,mask,Collections.emptyMap(),30f,camera,1f,0f,0f);
+                scene,mask,Collections.emptyMap(),camera,1f,0f,0f);
         assertNotNull(bounds);
         assertTrue(bounds.width()>0f);
         assertTrue(bounds.height()>0f);
