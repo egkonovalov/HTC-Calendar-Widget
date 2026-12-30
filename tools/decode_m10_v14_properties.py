@@ -348,6 +348,17 @@ def decode_markers(raw: bytes):
         markers.append(item)
     return markers if pos == len(raw) else None
 
+def decode_mask_keyframes(raw: bytes):
+    """Decode the mask's marked float32 keyframe list."""
+    if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
+        return None
+    payload = raw[4:]
+    if len(payload) % 4:
+        return None
+    values = list(struct.unpack("<" + "f" * (len(payload) // 4), payload))
+    return values if values and all(math.isfinite(value) for value in values) else None
+
+
 def inspect_scene(path: Path) -> dict[str, Any]:
     result = inspect(path)
     data = path.read_bytes()
