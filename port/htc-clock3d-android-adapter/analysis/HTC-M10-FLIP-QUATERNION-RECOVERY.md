@@ -26,7 +26,7 @@ The final records are incomplete terminal metadata, not full quaternion keys. Th
 
 The parent clock scene identifies `timeline.flip_minu`, `timeline.tile_flip_anim_minu`, `timeline.flip_ho`, and `timeline.tile_flip_anim_ho`. The minute/hour digit layer timelines have their own `timeline.top_1_*` and `timeline.bottom_1_*` transform tracks. The native HTC `DigitControl` source calls its nested flip animation and advances digit slots on root-timeline completion.
 
-This proves that flip motion is represented by independent timeline controls and quaternion curves. It does **not** yet prove the precise binding from each `til` / `tile_all_` control to each textured quad in the flattened Android export. In particular, `LayerParent` values on the digit surfaces vary by digit slot and must not be treated as a control offset or assumed transform-parent link.
+This proves that flip motion is represented by independent timeline controls and quaternion curves. The precise binding is now recovered from the v14 record tree and exported as explicit parent/child control links (see the structural-binding section below). `LayerParent` values on the digit surfaces still vary by digit slot and are not used as control-parent links.
 
 ## Recovered structural binding (runtime export)
 
