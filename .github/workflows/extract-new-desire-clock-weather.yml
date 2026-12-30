@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/extract-new-desire-clock-weather.yml"
       - "tools/extract_new_desire_clock_weather.py"
+      - "tools/analyze_new_desire_aclock.py"
 
 permissions:
   contents: read
@@ -36,6 +37,11 @@ jobs:
           echo "Extracted candidate classes: $(find clock-weather-extract/classes -type f -name '*.smali' | wc -l)"
           echo "Extracted resources: $(find clock-weather-extract/resources -type f | wc -l)"
           test -s clock-weather-extract/CLASS_INVENTORY.md
+      - name: Validate AClock JSON scenes and referenced textures
+        run: |
+          python3 tools/analyze_new_desire_aclock.py clock-weather-extract/resources/assets/aclock \
+            --json clock-weather-extract/ACLOCK_VALIDATION.json \
+            --report clock-weather-extract/ACLOCK_VALIDATION.md
       - name: Upload focused clock/weather source
         uses: actions/upload-artifact@v4
         with:
