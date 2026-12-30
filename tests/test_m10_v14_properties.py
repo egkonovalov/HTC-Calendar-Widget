@@ -3,7 +3,7 @@ import unittest
 import uuid
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, STRING_MARKER,
+    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, STRING_MARKER,
     property_id,
 )
 
@@ -48,6 +48,11 @@ class V14PropertyBagTests(unittest.TestCase):
     def test_marked_vector(self):
         raw = struct.pack("<I2f", STRING_MARKER, -50.0, -50.0)
         self.assertEqual(decode_marked_vector(raw, 2), [-50.0, -50.0])
+
+    def test_timeline_markers(self):
+        name = "tilt_P".encode("utf-16le")
+        raw = struct.pack("<IIIII", STRING_MARKER, 1, 0, 30, len("tilt_P")) + name
+        self.assertEqual(decode_markers(raw), [{"frame": 0, "type": 30, "name": "tilt_P"}])
 
 if __name__ == "__main__":
     unittest.main()
