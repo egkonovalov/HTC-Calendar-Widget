@@ -155,3 +155,22 @@ Do not infer FOV, near/far clip, or widget projection from the constructor.
 The known direct `SetupDistance` caller remains the text-layout path, not
 the widget scene. The new native evidence resolves camera selection/ownership,
 but does not yet prove the widget's effective projection parameters.
+
+### Fixed child lookup key decoded: `Camera`
+
+The static string table used by `Timeline::BuildUpdateTree` is now resolved
+from the Thumb PC-relative literal and the helper at `0x4153c`. The helper
+computes the native string hash; its call site passes length 6, and the
+resolved bytes at the lookup base are exactly `Camera`.
+
+This establishes the child lookup semantics more precisely: while building
+its update tree, a Timeline checks child nodes for the special `Camera`
+entry/property. When found, the referenced camera object is retained in
+`Timeline + 0x338`. This is the ordinary render-camera assignment path.
+`GetRenderCamera` then resolves that camera on the current Timeline or an
+ancestor, with `+0x33c` as the local fallback.
+
+The camera-selection algorithm is therefore recovered at the native
+ownership level. Remaining work is to trace how the `Camera` entry is
+authored/attached in the original host scene, how its instance is configured
+for the widget viewport, and how the native renderer consumes its projection.
