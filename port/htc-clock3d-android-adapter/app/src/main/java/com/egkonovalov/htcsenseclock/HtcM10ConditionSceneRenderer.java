@@ -1,0 +1,73 @@
+package com.egkonovalov.htcsenseclock;
+
+import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Map;
+
+import org.json.JSONException;
+
+/** Static M10 v2 condition-scene renderer fitted to the recovered 480x480 scene container. */
+public final class HtcM10ConditionSceneRenderer {
+    private static final int SCENE_SIZE=480;
+    private HtcM10ConditionSceneRenderer() {}
+
+    public static Bitmap render(AssetManager assets,HtcM10SceneAssetLoader.Scene conditionScene)
+            throws IOException,JSONException {
+        if(assets==null||conditionScene==null)
+            throw new IllegalArgumentException("assets and condition scene are required");
+        Bitmap bitmap=Bitmap.createBitmap(SCENE_SIZE,SCENE_SIZE,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        HtcM10CanvasRenderer.Style sceneStyle=new HtcM10CanvasRenderer.Style(
+                1f,0f,0f,12f,0xffffffff,android.graphics.Typeface.DEFAULT);
+        HtcM10TextureRenderer.draw(canvas,assets,conditionScene,sceneStyle,Collections.emptyMap());
+        return bitmap;
+    }
+
+    /**
+     * Draws the legacy condition scene into the exact v14 FxSceneContainer quad.
+     * The container's recovered Dimensions value is 480 scene units; its full
+     * parent transform (position, pivot, scale and ancestors) is applied.
+     */
+    public static void drawInto(Canvas canvas,AssetManager assets,
+            HtcM10SceneAssetLoader.Scene parentScene,
+            HtcM10SceneAssetLoader.Scene conditionScene,
+            HtcM10CanvasRenderer.Style parentStyle,
+            Map<String,HtcM10ControlFrame> parentFrames)
+            throws IOException,JSONException {
+        if(canvas==null||assets==null||parentScene==null||conditionScene==null||parentStyle==null)
+            return;
+        HtcM10SceneAssetLoader.Control container=parentScene.control(
+                "scenecontainer.forecast_weather_sta");
+        if(container==null)return;
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
+                parentScene,container,parentFrames);
+        if(!world.visible||world.opacity<=0f)return;
+        Bitmap child=render(assets,conditionScene);
+        try {
+            float[] source={0,0,SCENE_SIZE,0,SCENE_SIZE,SCENE_SIZE,0,SCENE_SIZE};
+            float[] target=new float[8];
+            float[][] corners={{0,0,0},{SCENE_SIZE,0,0},
+                    {SCENE_SIZE,SCENE_SIZE,0},{0,SCENE_SIZE,0}};
+            for(int i=0;i<4;i++) {
+                HtcM10HierarchyTransform.Point point=world.map(
+                        corners[i][0],corners[i][1],corners[i][2]);
+                target[i*2]=parentStyle.originX+point.x*parentStyle.pixelsPerM10Unit;
+                target[i*2+1]=parentStyle.originY+point.y*parentStyle.pixelsPerM10Unit;
+            }
+            Matrix matrix=new Matrix();
+            if(!matrix.setPolyToPoly(source,0,target,0,4))return;
+            int save=canvas.save();
+            canvas.concat(matrix);
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+            paint.setAlpha(Math.round(world.opacity*255f));
+            canvas.drawBitmap(child,0f,0f,paint);
+            canvas.restoreToCount(save);
+        } finally { child.recycle(); }
+    }
+}
