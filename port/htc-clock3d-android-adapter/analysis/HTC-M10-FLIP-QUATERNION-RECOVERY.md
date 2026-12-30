@@ -28,6 +28,29 @@ The parent clock scene identifies `timeline.flip_minu`, `timeline.tile_flip_anim
 
 This proves that flip motion is represented by independent timeline controls and quaternion curves. It does **not** yet prove the precise binding from each `til` / `tile_all_` control to each textured quad in the flattened Android export. In particular, `LayerParent` values on the digit surfaces vary by digit slot and must not be treated as a control offset or assumed transform-parent link.
 
+## Recovered structural binding (runtime export)
+
+The first runtime export had empty parent_offset fields because the v14 tree reader stores record offsets as integers while the property decoder stores control offsets as hexadecimal strings. The exporter now canonicalizes both forms and links each control to its nearest ancestor control, skipping non-control structural records. This restores the actual M10 hierarchy rather than inferring it from LayerParent.
+
+The decoded clock_weather_half.m10 tree now confirms these exact transform-control parents:
+
+| Transform offset | Name | Parent layer timeline |
+|---|---|---|
+| 0x474c | til | timeline.top_0_minu |
+| 0xd694 | til | timeline.top_1_minu |
+| 0x163c8 | til | timeline.bottom_0_minu |
+| 0x1fa6c | til | timeline.bottom_1_minu |
+| 0x29a30 | tile_all_ | timeline.top_0_ho |
+| 0x32af4 | tile_all_ | timeline.top_1_ho |
+| 0x3b9a4 | tile_all_ | timeline.bottom_0_ho |
+| 0x46204 | tile_all_ | timeline.bottom_1_ho |
+
+Each transform control has child timelines timeline.first and timeline.second. Each of those owns ten digit surface controls named 9_top through 0_top. The hour bottom layers also contain a timeline.am_ child. Thus the quaternion tracks are not floating, unbound controls: the record tree proves their transform ancestry over the digit surfaces. The repeated names are disambiguated by their unique source offsets and parent chain.
+
+The executor already samples all descendants of timeline.flip_minu / timeline.flip_ho at the playback frame. With the restored parent offsets, those sampled quaternion frames now reach the corresponding sprite surfaces through HtcM10HierarchyTransform.explicitChain. A dedicated unit test covers quaternion inheritance over an explicit parent chain.
+
+This establishes the timeline-to-surface structural binding. It does not yet establish the final camera projection or the exact Fusion FX material/texture-coordinate behavior.
+
 ## Renderer implications
 
 - Preserve and sample the quaternion tracks at the same timeline frame as the associated flip operation.
