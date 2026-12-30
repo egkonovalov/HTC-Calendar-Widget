@@ -116,10 +116,10 @@ scenes. They remain unsupported general Fusion capabilities.
 
 ## Remaining work
 
-1. Connect camera screen-to-scene unprojection to `HtcM10SceneHitTester`
-   in the interactive widget surface, then route taps through the native mask.
+1. Connect `containsScreenPoint` to the interactive widget surface's tap
+   dispatch and route clock/weather actions through the recovered hit region.
 2. Verify the hit region against the original clock/weather interaction
-   targets and keep keyframe updates synchronized with scene playback.
+   targets on the device and keep keyframe updates synchronized with playback.
 3. Preserve the non-Type-1 diagnostic/pass-through behavior in
    `Sprite::ClipToMask`; Type 2 does not clip sprite selection geometry.
 4. Keep Type-1 polygon/plane selection clipping as a separate capability for
@@ -199,6 +199,7 @@ node. The updated decoder preserves the header separately and exports the
 two frame lists in source order. Android now retains those lists and keyframe
 times in the scene model. `HtcM10MaskHitTester` selects the active list using
 the native floor-keyframe rule and applies the three projected edge-plane
-tests to each triangle in local XY space. `HtcM10SceneHitTester` resolves the
-mask's parent transform and inverse-maps scene-space points into that local
-space. Camera screen-to-scene unprojection remains a separate caller step.
+tests to each triangle in local XY space. `HtcM10SceneHitTester` now also
+unprojects a device pixel through the recovered camera ray, intersects the
+transformed parent-local mask plane, inverse-maps the intersection, and tests
+the selected triangle mesh.
