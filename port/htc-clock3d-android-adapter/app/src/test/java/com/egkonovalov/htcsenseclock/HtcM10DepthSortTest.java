@@ -21,6 +21,37 @@ public class HtcM10DepthSortTest {
         assertEquals(~Float.floatToRawIntBits(-900f), farKey);
     }
 
+    @Test public void nativeDepthKeyMatchesComplementedCameraZBitsAcrossNegativeDomain() {
+        float[] depths = { -0.1f, -900f, -100f, -Float.MAX_VALUE, -Float.MIN_VALUE };
+        int[] keys = new int[depths.length];
+        for (int i = 0; i < depths.length; i++) {
+            assertTrue("native queue accepts only negative camera Z", depths[i] < 0f);
+            keys[i] = HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(depths[i]);
+            assertEquals(~Float.floatToRawIntBits(depths[i]), keys[i]);
+        }
+        // Farther negative camera-space Z must have the smaller unsigned key.
+        assertTrue(Integer.compareUnsigned(
+                HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-900f),
+                HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-100f)) < 0);
+        assertTrue(Integer.compareUnsigned(
+                HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-Float.MAX_VALUE),
+                HtcM10NativeFloatRadixSort.cameraSpaceDepthKey(-Float.MIN_VALUE)) < 0);
+        // Both signed zero and positive Z fail the native strict-negative gate.
+        assertFalse(-0.0f < 0f);
+        assertFalse(0.0f < 0f);
+        assertFalse(0.1f < 0f);
+    }
+
+    @Test public void duplicateNativeDepthKeysKeepOriginalQueueOrder() {
+        List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
+                new HtcM10DepthSort.Entry<>("same-a", 0, 4, true, "timeline", 2, -12.5f),
+                new HtcM10DepthSort.Entry<>("far", 0, 1, true, "timeline", 2, -900f),
+                new HtcM10DepthSort.Entry<>("same-b", 0, 7, true, "timeline", 2, -12.5f),
+                new HtcM10DepthSort.Entry<>("near", 0, 9, true, "timeline", 2, -1f));
+        assertEquals(Arrays.asList("far", "same-a", "same-b", "near"),
+                HtcM10DepthSort.order(entries));
+    }
+
     @Test public void nonDepthSortedNodeFlushesQueueAndKeepsTraversalOrder() {
         List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
                 new HtcM10DepthSort.Entry<>("near-a", 0, 0, true, "timeline", 2, -100f),
