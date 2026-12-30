@@ -115,8 +115,7 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
     if any(raw[offset:offset+4]!=value for offset,value in signature.items()):
         return None
     count_word=struct.unpack_from("<I",raw,32)[0]
-    if not count_word&0x80000000:
-        return None
+    sparse=bool(count_word&0x80000000)
     count=count_word&0x7fffffff
     if count<1 or count>10000:
         return None
@@ -124,9 +123,9 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
     body=raw[44:]
     dense_size=count*component_bytes
     sparse_size=count*(8+component_bytes)
-    if len(body)==dense_size:
+    if not sparse and len(body)==dense_size:
         mode="dense"
-    elif len(body)==sparse_size:
+    elif sparse and len(body)==sparse_size:
         mode="sparse"
     else:
         return None
