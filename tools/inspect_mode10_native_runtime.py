@@ -485,8 +485,20 @@ def inspect(item: dict) -> list[str]:
                         relocation_address = int(fields[0], 16)
                     except ValueError:
                         continue
-                    if table_address <= relocation_address < table_address + table_size:
-                        matches.append(relocation_line.strip())
+                    if not (table_address <= relocation_address < table_address + table_size):
+                        continue
+                    try:
+                        pointer_bytes = read_vaddr(data, sections, relocation_address, 4)
+                        pointer = struct.unpack("<I", pointer_bytes)[0]
+                    except (RuntimeError, struct.error):
+                        pointer = 0
+                    target = pointer & ~1
+                    nearest = next((name for address, name in reversed(native_symbol_addresses)
+                                    if address <= target and target - address < 0x100), "unlabeled")
+                    detail = relocation_line.strip() + f" ; addend=0x{pointer:08x} ; {nearest}"
+                    if target:
+                        detail += "\\n" + disassemble(lib, target, 0x90).strip()
+                    matches.append(detail)
                 mask_vtable_relocations.append(
                     f"### {demangled} (0x{table_address:x}, {table_size} bytes)\\n"
                     + "\\n".join(matches)
