@@ -244,6 +244,17 @@ public final class HtcM10TextureRenderer {
         return property == null ? null : property.staticFloatMatrix(4,3);
     }
 
+    private static float[] pivot(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.properties.get("PivotPosition");
+        if (property == null || !(property.value instanceof JSONArray)) return new float[]{0f,0f};
+        JSONArray value=(JSONArray)property.value;
+        if (value.length()<2) return new float[]{0f,0f};
+        float x=(float)value.optDouble(0,Double.NaN);
+        float y=(float)value.optDouble(1,Double.NaN);
+        if (!Float.isFinite(x) || !Float.isFinite(y)) return new float[]{0f,0f};
+        return new float[]{x,y};
+    }
+
     private static float[] pivot3(HtcM10SceneAssetLoader.Control control) {
         HtcM10SceneAssetLoader.Property property=control.properties.get("PivotPosition");
         if (property == null || !(property.value instanceof JSONArray))
