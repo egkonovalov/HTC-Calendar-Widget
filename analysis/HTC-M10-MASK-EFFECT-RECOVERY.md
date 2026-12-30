@@ -120,8 +120,8 @@ scenes. They remain unsupported general Fusion capabilities.
    `MaskNormals`, and `MaskPlanes`, including the four-byte boundary
    discrepancy and nested-list framing.
 2. Map the native active-keyframe index to the correct inner Vector3 list.
-3. Preserve Type-0 diagnostic/pass-through behavior in the selection update
-   path; it does not require polygon clipping.
+3. Preserve the non-Type-1 diagnostic/pass-through behavior in
+   `Sprite::ClipToMask`; Type 2 does not clip sprite selection geometry.
 4. Implement Type-1 polygon/plane clipping of Sprite selection geometry.
 5. Implement Type-2 local-space point-in-mask hit testing only where the
    original scene interaction uses it.
@@ -153,11 +153,9 @@ The `Keyframes` value is exactly two float32 values: `30.0` and `31.0`.
 Native `Mask::InternalUpdate` binary-searches the keyframe array and stores
 the selected index at object offset `+0x8c`. The raw payload and native
 active-index behavior are now both known. What is not yet established is
-how the 21 vertices are partitioned/selected for those two keyframe values,
-or whether the two normals/planes represent a static clip region or a
-per-keyframe pair. Do not assume 7 vertices per frame or bind the arrays by
-simple proportional slicing until `GetMaskVertices` and `ClipToMask`
-have been traced through their list indexing.
+how the nested-list payload maps to the two per-keyframe inner Vector3 lists.
+Do not split the raw bytes proportionally or treat the entire property as one
+flat polygon until the list-property deserializer is recovered.
 
 This raw decode is source-artifact analysis, not a completed mask renderer.
 
@@ -187,14 +185,12 @@ stride; it is not a 16-byte vertex format. The selected per-keyframe
 vertex collection itself is a normal 3-float Vector3 list.
 
 The real exported source payload still does not pass the provisional flat
-vector decoder: each of the three nested records advertises four more payload
-bytes than are present in the wrapper bytes supplied to the exporter. The
-decoder consequently leaves the real values raw and does not mark the
-Android mask geometry as decoded. Synthetic fixtures that decode correctly
-are not evidence that the target scene's serialized nested-list framing has
-been recovered.
+vector decoder. The Android exporter therefore preserves the original bytes
+and does not mark the target mask geometry as decoded. Synthetic fixtures
+that decode correctly are not evidence that the target scene's nested-list
+framing has been recovered.
 
 The native property types and in-memory layout are now established. The
-remaining serialization gap is specifically the nested-list reader/writer
-format and the four-byte boundary discrepancy. Do not construct an Android
-mask from the provisional XYZ list until both are resolved.
+remaining serialization gap is the nested-list reader/writer format and the
+meaning of the four-byte size-word offset. Do not construct the Android
+hit-test mesh from a guessed split of the raw bytes.
