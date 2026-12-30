@@ -281,6 +281,13 @@ public final class HtcM10SceneAssetLoader {
             this.maskPropertyHeaders = Collections.unmodifiableList(new ArrayList<>(maskPropertyHeaders));
         }
         public Property property(String name) { return properties.get(name); }
+        /** Native Mask::Load converts serialized Type 0 (the default) to runtime Type 2. */
+        public int maskRuntimeType() {
+            Property type = properties.get("Type");
+            if (type == null || !(type.value instanceof Number)) return 2;
+            int serialized = ((Number) type.value).intValue();
+            return serialized == 0 ? 2 : serialized;
+        }
         /**
          * Masks are owned by TransformNode and are serialized as child records,
          * not registered in the ordinary mode10 class factory. Identify them
