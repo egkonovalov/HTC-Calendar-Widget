@@ -90,7 +90,7 @@ all_textures = set()
 missing_textures = []
 if aclock_root.exists():
     for scene_path in sorted(aclock_root.glob("*.json")):
-        scene = json.loads(scene_path.read_text(encoding="utf-8"))
+        scene = json.loads(scene_path.read_text(encoding="utf-8-sig"))
         layers = scene.get("layers", [])
         texture_names = sorted({str(layer.get("layer", "")) for layer in layers if layer.get("layer")})
         all_textures.update(texture_names)
