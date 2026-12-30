@@ -156,7 +156,7 @@ final class WidgetRenderer {
                     (name,frame,controls,completed,event)->sink.onConditionContainerFrame(controls),
                     (name,event)->onConditionContainerPlaybackComplete(name),33L);
             if(conditionScene!=null)
-                sink.onConditionTimelineFrame(
+                sink.setConditionSceneFrames(
                         HtcM10ConditionSceneRenderer.staticFrameOverrides(conditionScene,30f));
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
