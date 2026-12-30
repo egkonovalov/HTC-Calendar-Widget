@@ -26,6 +26,21 @@ A second audit of the decoded clock scene found that the original M10 property v
 
 The scalar/enum candidate is stored in the property wrapper word. The Android runtime exporter previously discarded that word for ordinary scene properties, retaining it only for a small playback-property subset. The exporter now preserves `wrapper_word` alongside each decoded or raw scene property without assigning a type or interpreting the value. A regression test covers all three depth properties and verifies the original raw child payload is retained.
 
+### Observed wrapper-word values in all four runtime scenes
+
+The regenerated Android runtime assets now retain the raw wrapper word. A scan of all four packaged scenes gives:
+
+| Property | Clock half | Clock small | Weather scene | Weather full |
+|---|---:|---:|---:|---:|
+| Controls carrying property | 48 | 48 | 12 | 5 |
+| `DepthSort` wrapper | `0xffffffff` on every occurrence | same | same | same |
+| `DepthSortLevel` wrapper | `0x00000000` on every occurrence | same | same | same |
+| `DepthTest` wrapper | multiple distinct words | multiple distinct words | multiple distinct words | multiple distinct words |
+
+The child payload for `DepthSort` is the one-byte `0x22` marker; `DepthTest` and `DepthSortLevel` carry the marked four-byte payload `22 47 4a 0e`. The `DepthTest` wrapper words vary and do not form an immediately safe float or boolean interpretation. The repeated `DepthSort=-1` and `DepthSortLevel=0` values are observations only; without the native property schema they are not enough to conclude whether depth sorting is disabled, inherited, or delegated to a parent.
+
+The same four scene exports contain no decoded `Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`, `Viewport`, `TextureCoords`, or `MaterialName` properties. Their absence from these scene property bags does not prove the renderer has no camera/material state; that state may be external to the M10 scene.
+
 This is evidence that depth handling is explicitly represented in the M10 scene, but it is not yet proof of the meaning of any particular wrapper value or of the native sort direction. The Canvas renderer still uses recovered `Layer` plus source order; depth testing/sorting must remain unimplemented until wrapper semantics are corroborated.
 
 ## Projection and texture-coordinate audit
