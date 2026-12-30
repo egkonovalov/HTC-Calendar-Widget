@@ -51,6 +51,11 @@ The second 32-bit word in each animated sample is validated as the exact frame d
 
 The forecast event boundaries (0/30/40/61/92/103) can be compared with its Position/Rotation/Scale/Opacity tracks. This provides a sound basis for segmenting those tracks into build, idle, and exit regions, but not yet for choosing interpolation functions.
 
+
+## Scene containers are timeline-capable
+
+The native Fusion FX Java API confirms that `FxSceneContainer` extends `FxTimelineControl`. The v14 `scenecontainer.forecast_weather_sta` therefore has its own playable `In` / `Rest` / `Out` markers and Position/Scale animation, in addition to hosting a nested weather condition scene. The graph builder and Android control model now include `FxSceneContainer` and `FxCellSceneContainer` wherever timeline-capable controls are enumerated.
+
 ## Remaining unknowns
 
 1. Numeric marker-type enum definitions and the exact dispatch semantics.
