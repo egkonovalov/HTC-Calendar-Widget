@@ -169,10 +169,11 @@ def decode_m10_v2_animation_track(name: str | None, raw: bytes):
 
 def decode_mask_vector_list(name: str, raw: bytes):
     """Decode the verified M10 mask vector-list record while retaining source bytes."""
-    if name not in {"MaskVertices", "MaskNormals", "MaskPlanes"} or len(raw) < 8:
+    if name not in {"MaskNormals", "MaskPlanes"} or len(raw) < 8:
         return None
-    # Property value starts with the 0x0e4a4722 wrapper, followed by a
-    # nested flags=2 record whose payload is a packed sequence of float32 XYZ.
+    # Normals and planes are simple List<Vector3> properties. MaskVertices
+    # is List<List<Vector3>> (one inner list per keyframe) and must never be
+    # accepted by this flat-list decoder.
     if raw[:4] != bytes.fromhex("22474a0e"):
         return None
     record_word, record_tag = struct.unpack_from("<II", raw, 4)
