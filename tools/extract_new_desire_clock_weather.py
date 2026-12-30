@@ -6,8 +6,8 @@ import re, shutil, sys
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
-terms = re.compile(r"weather|forecast|flip.?clock|clock.?widget|weather.?clock|clock|widget", re.I)
-string_line = re.compile(r"const-string(?:/jumbo)?\\s+[^,]+,\\s+(.+)$")
+NL = chr(10)
+terms = re.compile("weather|forecast|flip.?clock|clock.?widget|weather.?clock|clock|widget", re.I)
 
 manifest = root / "AndroidManifest.xml"
 if manifest.exists():
@@ -18,32 +18,30 @@ candidates = []
 for smali_root in smali_roots:
     for f in smali_root.rglob("*.smali"):
         try:
-            text = f.read_text(encoding="utf-8", errors="replace")
+            content = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        hits = sorted(set(m.group(0).lower() for m in terms.finditer(text)))
-        if not hits:
-            continue
-        if not any(("clock" in h or "weather" in h or "forecast" in h or "flip" in h) for h in hits):
+        hits = sorted(set(m.group(0).lower() for m in terms.finditer(content)))
+        if not hits or not any(("clock" in h or "weather" in h or "forecast" in h or "flip" in h) for h in hits):
             continue
         rel = f.relative_to(root)
         dest = out / "classes" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(f, dest)
         constants = []
-        for line_no, line in enumerate(text.splitlines(), 1):
-            if string_line.search(line) and terms.search(line):
+        for line_no, line in enumerate(content.splitlines(), 1):
+            if "const-string" in line and terms.search(line):
                 constants.append(f"{line_no}: {line.strip()[:240]}")
         candidates.append((str(rel), ",".join(hits), constants))
 
 with (out / "CLASS_INVENTORY.md").open("w", encoding="utf-8") as w:
-    w.write("# New Desire Launcher — clock/weather candidate classes\\n\\n")
-    w.write(f"Candidate smali classes extracted: {len(candidates)}\\n\\n")
+    w.write("# New Desire Launcher — clock/weather candidate classes" + NL * 2)
+    w.write(f"Candidate smali classes extracted: {len(candidates)}" + NL * 2)
     for rel, hits, constants in sorted(candidates):
-        w.write(f"## {rel}\\n\\n- Signals: {hits}\\n")
+        w.write(f"## {rel}" + NL * 2 + f"- Signals: {hits}" + NL)
         for c in constants[:100]:
-            w.write(f"- {c}\\n")
-        w.write("\\n")
+            w.write(f"- {c}" + NL)
+        w.write(NL)
 
 res = root / "res"
 if res.exists():
@@ -73,8 +71,8 @@ if assets.exists():
             shutil.copy2(f, dest)
 
 with (out / "SOURCE_SUMMARY.txt").open("w", encoding="utf-8") as w:
-    w.write("APK decode root: " + str(root) + "\\n")
-    w.write("Smali roots: " + ", ".join(str(x.name) for x in smali_roots) + "\\n")
-    w.write(f"Candidate classes: {len(candidates)}\\n")
+    w.write("APK decode root: " + str(root) + NL)
+    w.write("Smali roots: " + ", ".join(str(x.name) for x in smali_roots) + NL)
+    w.write(f"Candidate classes: {len(candidates)}" + NL)
     count = sum(1 for x in (out / "resources").rglob("*") if x.is_file()) if (out / "resources").exists() else 0
-    w.write(f"Extracted resource files: {count}\\n")
+    w.write(f"Extracted resource files: {count}" + NL)
