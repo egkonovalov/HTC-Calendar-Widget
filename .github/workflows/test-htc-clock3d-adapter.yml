@@ -86,6 +86,10 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_extract_htc_m10_textures.py' -v
           python3 -m unittest discover -s tests -p 'test_export_m10_android_runtime.py' -v
           ls -lh port/htc-clock3d-android-adapter/app/src/main/assets/htc_m10
+      - name: Install ARM native disassembly tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-arm-linux-gnueabi
       - name: Trace native camera and depth render path
         working-directory: .
         run: python3 tools/inspect_mode10_native_runtime.py
