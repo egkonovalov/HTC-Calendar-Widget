@@ -52,6 +52,22 @@ class RuntimeSceneExportTests(unittest.TestCase):
         self.assertEqual(by_name["root"]["child_offsets"], ["0x20"])
         self.assertEqual(by_name["child"]["parent_offset"], "0x10")
 
+    def test_exports_hierarchy_when_tree_offsets_are_numeric(self):
+        scene = {"file": "scene.m10", "controls": [
+            {"offset": "0x10", "control_name": "root", "scene_properties": {}},
+            {"offset": "0x20", "control_name": "child", "scene_properties": {}},
+            {"offset": "0x30", "control_name": "grandchild", "scene_properties": {}},
+        ]}
+        tree = {"tree": [{"offset": 16, "children": [
+            {"offset": 32, "children": [{"offset": 48, "children": []}]}
+        ]}]}
+        result = export_scene(scene, tree)
+        by_name = {control["name"]: control for control in result["controls"]}
+        self.assertEqual(by_name["root"]["child_offsets"], ["0x20"])
+        self.assertEqual(by_name["child"]["parent_offset"], "0x10")
+        self.assertEqual(by_name["child"]["child_offsets"], ["0x30"])
+        self.assertEqual(by_name["grandchild"]["parent_offset"], "0x20")
+
     def test_does_not_promote_incomplete_terminal_record_to_key(self):
         scene = {"file": "scene.m10", "controls": [{
             "scene_properties": {"Rotation": {"decoded_track": {
