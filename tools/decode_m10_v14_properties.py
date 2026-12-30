@@ -100,7 +100,7 @@ def decode_vector_track(raw: bytes):
     Layout validated in both clock scene variants:
       48-byte typed header;
       zero or more 20-byte samples: uint32 frame, uint32 frame_delta_to_next, float32 x/y/z;
-      16-byte terminal sample: uint32 frame, uint32 mode, float32 x/y.
+      16-byte terminal sample: uint32 frame, uint32 terminal_word, float32 x/y.
     The second word is preserved as an integer; its observed value is the frame distance to the next sample.
     """
     signature = [
@@ -133,13 +133,13 @@ def decode_vector_track(raw: bytes):
     return {
         "header_hex": raw[:48].hex(),
         "samples": samples,
-        "terminal": {"frame": terminal_frame, "mode_code": terminal_mode,
+        "terminal": {"frame": terminal_frame, "terminal_word": terminal_mode,
                      "value_xy": list(terminal_xy)},
     }
 
 def decode_scalar_track(raw: bytes):
     """Decode observed animated Opacity payloads: 48-byte header, 12-byte
-    samples (frame, mode_code, float32 value), then an 8-byte terminal pair.
+    samples (frame, frame_delta_to_next, float32 value), then an 8-byte terminal pair.
     The terminal pair is retained as metadata; it is not treated as a value.
     """
     signature = [
@@ -163,7 +163,7 @@ def decode_scalar_track(raw: bytes):
         value = struct.unpack_from("<f", raw, offset + 8)[0]
         if not math.isfinite(value):
             return None
-        samples.append({"frame": frame, "mode_code": mode, "value": value})
+        samples.append({"frame": frame, "frame_delta_to_next": mode, "value": value})
     terminal_offset = 48 + sample_count * 12
     terminal = struct.unpack_from("<II", raw, terminal_offset)
     return {
@@ -175,8 +175,8 @@ def decode_scalar_track(raw: bytes):
 def decode_rotation_track(raw: bytes):
     """Decode observed animated Rotation payloads.
 
-    Each 24-byte sample is frame, mode_code, quaternion x/y/z/w.
-    The final 20 bytes are frame, mode_code and three float32 values only;
+    Each 24-byte sample is frame, frame_delta_to_next, quaternion x/y/z/w.
+    The final 20 bytes are frame, terminal_word and three float32 values only;
     retain these as terminal metadata rather than inventing a fourth component.
     """
     signature = [
@@ -200,7 +200,7 @@ def decode_rotation_track(raw: bytes):
         quaternion = struct.unpack_from("<ffff", raw, offset + 8)
         if not all(math.isfinite(value) for value in quaternion):
             return None
-        samples.append({"frame": frame, "mode_code": mode,
+        samples.append({"frame": frame, "frame_delta_to_next": mode,
                         "quaternion_xyzw": list(quaternion)})
     terminal_offset = 48 + sample_count * 24
     terminal_frame, terminal_mode = struct.unpack_from("<II", raw, terminal_offset)
@@ -210,7 +210,7 @@ def decode_rotation_track(raw: bytes):
     return {
         "header_hex": raw[:48].hex(),
         "samples": samples,
-        "terminal": {"frame": terminal_frame, "mode_code": terminal_mode,
+        "terminal": {"frame": terminal_frame, "terminal_word": terminal_mode,
                      "value_xyz": list(terminal_values)},
     }
 
