@@ -27,6 +27,12 @@ STRING_FILTER = re.compile(
     r"matrix|gles|opengl|shader|framebuffer",
     re.I,
 )
+FOCUS_SYMBOLS = re.compile(
+    r"CameraGL2|GraphicsDeviceGL2.*(GetViewMatrix|GetProjectionMatrix|"
+    r"GetActiveCamera|PushCamera|SetViewport|GetViewportMatrix|GetModelViewMatrix)|"
+    r"TimelineGL2.*(InternalRender|Render|PreRenderChildren|PostRenderChildren)",
+    re.I,
+)
 
 
 def run(args: list[str], path: str) -> str:
@@ -71,7 +77,7 @@ def inspect_library(name: str) -> list[str]:
                 continue
             seen.add(address)
             symbol_inventory.append(line)
-            if len(selected) >= 180:
+            if len(selected) >= 180 and not FOCUS_SYMBOLS.search(symbol):
                 continue
             dis = subprocess.run(
                 ["arm-linux-gnueabi-objdump", "-d", "-C", "-M", "force-thumb",
