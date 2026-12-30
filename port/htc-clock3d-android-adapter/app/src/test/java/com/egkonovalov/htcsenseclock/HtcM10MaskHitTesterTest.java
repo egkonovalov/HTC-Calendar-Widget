@@ -51,7 +51,9 @@ public class HtcM10MaskHitTesterTest {
         HtcM10SceneAssetLoader.Control mask = mask(0);
         assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 0f, 5f, 0f));
         assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 9f, 9f, 0f));
-        assertFalse(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 1f, 1f, 1f));
+        // Native PointPlaneTest uses edge planes and therefore tests the
+        // projection along the triangle normal rather than requiring z == 0.
+        assertTrue(HtcM10MaskHitTester.containsLocalPoint(mask, 30f, 1f, 1f, 1f));
     }
 
     @Test public void doesNotApplyTypeTwoTriangleTestToTypeOneMasks() throws Exception {
