@@ -83,6 +83,22 @@ jobs:
             --apk /tmp/HtcClock3DWidget.apk /tmp/com.htc.resources.apk \
             --scenes app/src/main/assets/Port app/src/main/assets/htc-v14 \
             --output app/src/main/assets/htc_textures
+          python3 - <<'PY'
+          import json, pathlib, re
+          base=pathlib.Path("app/src/main/assets")
+          scene=json.loads((base/"htc_m10/clock_weather_half.m10.json").read_text())
+          digits=[c for c in scene["controls"] if re.fullmatch(r"[0-9]_top\\s*",c.get("name",""))]
+          if not digits:
+              raise SystemExit("No original HTC digit image controls were exported")
+          if any(len(c.get("scene",{}).get("Vertices",{}).get("value",[])) != 4 for c in digits):
+              raise SystemExit("Original digit quad vertices were not decoded")
+          texture_map=json.loads((base/"htc_textures/texture-map.json").read_text())
+          missing=[f"common_digit_{n}.png" for n in range(10)
+                   if f"common_digit_{n}.png" not in texture_map]
+          if missing:
+              raise SystemExit("Missing original digit textures: "+", ".join(missing))
+          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10")
+          PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
