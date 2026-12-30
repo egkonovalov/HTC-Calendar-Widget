@@ -129,3 +129,18 @@ The next native trace should include the static JNI entry for FxScene.create(FxS
 ### Widget container geometry clue
 
 FxWorkspace creates a widget container scene with FxScene.create(path, true) using an M10 path selected by layoutHelper.getM10PathByWH(spanX, spanY). Thus the native root scene receives a container whose dimensions are selected from the widget's grid span. The weather-clock widget's own subscene is then loaded under that container through the Widget.Host.createScene contract. This gives a concrete geometry input to investigate when tracing native camera setup.
+
+
+## Call-site verification in libmode10fx.so
+
+Instruction-level Thumb call scanning was run over the executable .text section (ELF32 little-endian ARM). This resolves an important ambiguity in the symbol list:
+
+- FxHost::SetupView is called from FxHost::RenderThread_UpdateViews (call site 0xabff6 -> 0xabd10). It is part of the render-thread per-view update path.
+- FxHost::RenderThread_SetupFrame is called from the render loop (0xac126 -> 0xa7fe8).
+- FxHost::ProjectToZDepth is called from FxDragControl::DragController::GetProjectedPoint (0xd725e -> 0xa77f0), not from SetupView or the main render pass. Therefore ProjectToZDepth is a pointer/drag-coordinate helper; it must not be treated as the main scene camera projection implementation.
+- FxHost::OnViewSurfaceChanged checks FxView::HasSurface and calls ClearViewSurface when the surface is no longer valid. It is a lifecycle notification, not a camera setup function.
+- FxHost::SetupView calls FxView::GetSurface and checks FxView::IsRendering, then performs graphics-device/property-manager setup. There is no direct call from SetupView to ProjectToZDepth or to the camera setup routines recovered in libmode10.so.
+
+### Revised conclusion
+
+The surface/view path and the camera projection path are distinct. The camera object is part of the M10 scene graph and its setup routines live in libmode10.so. The host's ProjectToZDepth symbol is used for drag interaction only. The remaining camera task is to recover how the M10 scene graph supplies/inherits its Camera node and which parent scene owns it; the Rosie wrapper scene/container hierarchy is now the most relevant lead. Do not implement ProjectToZDepth as the widget's render projection.
