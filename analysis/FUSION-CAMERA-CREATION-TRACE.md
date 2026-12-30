@@ -360,11 +360,11 @@ The vector components are:
 
 - `x = widthPixels / 2`;
 - `y = heightPixels / 2`;
-- `z = tan(2 × atan(focalLengthPixels))`, where
+- `z = focalLengthPixels`, where
   `focalLengthPixels = (heightPixels / 2) / tan(halfVerticalFov)`.
 
 Here `halfVerticalFov = atan((physicalHeightMm / 2) / 50)`. This is the
-native two-stage atan/tan calculation, not a guessed camera-distance value.
+native focal-length-in-pixels calculation, not a guessed camera-distance value.
 The Android adapter now reproduces the vector in
 `HtcM10DeviceCameraSetup.cameraPosition()` and tests the 800×480 and
 530×344 cases.
