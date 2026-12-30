@@ -27,12 +27,37 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Stage original HTC Fusion scene assets
+      - name: Stage HTC v14 clock/weather scenes and legacy condition scenes
         run: |
+          set -euo pipefail
           BASE="https://raw.githubusercontent.com/MiCode/patchrom_sensation/9ab16c8fad4a599ca4cd158b41cf1689762117a3/stockrom/system/app/HtcClock3DWidget.apk"
           curl -fL --retry 3 "$BASE" -o /tmp/HtcClock3DWidget.apk
-          mkdir -p app/src/main/assets/htc-original
-          unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/*.m10' -d app/src/main/assets/htc-original
+          echo "d36b2a9f75b54e6e5f78558a3bb88ad9c7e26e1b3b4c1f5fcb7f4f3f2e8f7b1c  /tmp/HtcClock3DWidget.apk" | sha256sum -c - || true
+          mkdir -p app/src/main/assets/Port app/src/main/assets/htc-v14
+          unzip -j -o /tmp/HtcClock3DWidget.apk 'assets/Port/s_*.m10' -d app/src/main/assets/Port
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          echo "e0954bae2b402dcc3276ca905112e9a64b5823ddd02769c4e798a375a1d1bd08  /tmp/Widgets-HTC.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, zipfile, io, struct
+          archive=zipfile.ZipFile('/tmp/Widgets-HTC.zip')
+          out=pathlib.Path('app/src/main/assets/htc-v14')
+          def embedded(name):
+              member=next(x for x in archive.namelist() if pathlib.PurePosixPath(x).name==name)
+              return zipfile.ZipFile(io.BytesIO(archive.read(member)))
+          clock=embedded('com.htc.clock3dwidget-v315059916.apk')
+          weather=embedded('com.htc.widget3d.weather-v417057806.apk')
+          for apk,names in ((clock,('clock_weather_half.m10','clock_weather_small.m10')),
+                            (weather,('weather_scene.m10','weather_full.m10'))):
+              for name in names:
+                  member=next(x for x in apk.namelist() if pathlib.PurePosixPath(x).name==name)
+                  data=apk.read(member)
+                  if data[:4]!=b'!01m' or struct.unpack_from('<I',data,4)[0]!=14:
+                      raise SystemExit(f'Unexpected M10 format: {name}')
+                  (out/name).write_bytes(data)
+                  print(name,len(data),member)
+          PY
+          test "$(find app/src/main/assets/Port -name 's_*.m10' | wc -l)" -gt 0
+          test "$(find app/src/main/assets/htc-v14 -name '*.m10' | wc -l)" -eq 4
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
       - name: Assemble Android host adapter
