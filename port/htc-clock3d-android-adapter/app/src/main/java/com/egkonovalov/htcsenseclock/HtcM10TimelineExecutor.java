@@ -150,11 +150,17 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         emit(p.name,frame,false,false);
         if (progress >= 1f) {
             if (p.mode == FusionFxPlaybackMode.LOOPING || p.mode == FusionFxPlaybackMode.PING_PONG) {
-                p.startedAt=scheduler.nowMillis();
-                p.reverse = p.mode == FusionFxPlaybackMode.PING_PONG ? !p.reverse : false;
-                if (p.mode == FusionFxPlaybackMode.PING_PONG) {
+                if (p.mode == FusionFxPlaybackMode.LOOPING) {
+                    // A looping Fusion timeline restarts from its first frame.
+                    // Emit that boundary explicitly; otherwise the next scheduled
+                    // sample begins one frame into the new cycle and the first
+                    // pose is skipped on every repeat.
+                    emit(p.name, p.start, false, false);
+                } else {
+                    p.reverse = !p.reverse;
                     int tmp=p.start; p.start=p.end; p.end=tmp;
                 }
+                p.startedAt=scheduler.nowMillis();
                 p.task=new Runnable(){ @Override public void run(){ tick(p); } };
                 scheduler.postDelayed(p.task,frameDurationMs);
             } else {
