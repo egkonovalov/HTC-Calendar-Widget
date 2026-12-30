@@ -34,20 +34,34 @@ public class HtcDigitFlipControllerTest {
     }
 
     private HtcM10SceneAssetLoader.Scene scene() {
-        List<HtcM10SceneAssetLoader.Control> controls=new ArrayList<>();
-        LinkedHashMap<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
-        HtcM10SceneAssetLoader.Control root=control("0x10",null,"timeline.flip_minu","FxTimelineControl");
-        controls.add(root); byName.put(root.name,root);
+        List<HtcM10SceneAssetLoader.Control> controls = new ArrayList<>();
+        LinkedHashMap<String,HtcM10SceneAssetLoader.Control> byName = new LinkedHashMap<>();
+        HtcM10SceneAssetLoader.Control root =
+                control("0x10", null, "timeline.flip_minu", "FxTimelineControl");
+        controls.add(root);
+        byName.put(root.name, root);
         String[] layers={"bottom_0","bottom_1","top_0","top_1"};
-        for(int i=0;i<layers.length;i++) {
-            long base=0x20+i*0x10;
-            HtcM10SceneAssetLoader.Control layer=control("0x"+Long.toHexString(base),null,
-                    "timeline."+layers[i]+"_minu","FxTimelineControl");
-            controls.add(layer); byName.putIfAbsent(layer.name,layer);
-            controls.add(control("0x"+Long.toHexString(base+1),null,"timeline.fir","FxTimelineControl"));
-            controls.add(control("0x"+Long.toHexString(base+2),null,"timeline.seco","FxTimelineControl"));
+        int offset=0x20;
+        for(String layer:layers) {
+            HtcM10SceneAssetLoader.Control layerRoot=control(
+                    "0x"+Integer.toHexString(offset),null,
+                    "timeline."+layer+"_minu","FxTimelineControl");
+            controls.add(layerRoot);byName.putIfAbsent(layerRoot.name,layerRoot);
+            int childOffset=offset+1;
+            for(String timeline:new String[]{"timeline.first","timeline.second","timeline.center"}) {
+                HtcM10SceneAssetLoader.Control child=control(
+                        "0x"+Integer.toHexString(childOffset++),layerRoot.offset,
+                        timeline,"FxTimelineControl");
+                controls.add(child);
+            }
+            if(layer.startsWith("bottom_")) {
+                controls.add(control("0x"+Integer.toHexString(childOffset),
+                        layerRoot.offset,"timeline.am_pm","FxTimelineControl"));
+            }
+            offset+=0x10;
         }
-        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",controls,byName);
+        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",
+                controls, byName);
     }
 
     @Test public void oneStepFlipRunsThroughRootCompletionAndFinishes() {
