@@ -4,6 +4,7 @@ import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Matrix;
 import android.graphics.RectF;
 
 import org.json.JSONArray;
@@ -78,17 +79,9 @@ public final class HtcM10TextureRenderer {
             float[][] vertices=vertices(control);
             if (vertices == null) continue;
             float[] pivot=pivot(control);
-            float minX=Float.POSITIVE_INFINITY, minY=Float.POSITIVE_INFINITY;
-            float maxX=Float.NEGATIVE_INFINITY, maxY=Float.NEGATIVE_INFINITY;
-            for (float[] vertex:vertices) {
-                minX=Math.min(minX,vertex[0]); maxX=Math.max(maxX,vertex[0]);
-                minY=Math.min(minY,vertex[1]); maxY=Math.max(maxY,vertex[1]);
-            }
-            if (!(maxX>minX) || !(maxY>minY)) continue;
             Bitmap bitmap=textures.bitmapFor(control.name);
             if (bitmap == null) continue;
-            sprites.add(new Sprite(control,bitmap,transform,pivot,
-                    new RectF(minX,minY,maxX,maxY),i));
+            sprites.add(new Sprite(control,bitmap,transform,pivot,vertices,i));
         }
         Collections.sort(sprites, Comparator
                 .comparingInt((Sprite item)->item.transform.layer)
@@ -100,14 +93,28 @@ public final class HtcM10TextureRenderer {
             canvas.scale(style.pixelsPerM10Unit,style.pixelsPerM10Unit);
             canvas.translate(style.originX/style.pixelsPerM10Unit,
                     style.originY/style.pixelsPerM10Unit);
-            canvas.translate(sprite.transform.x + sprite.pivot[0],
-                    sprite.transform.y + sprite.pivot[1]);
-            canvas.scale(sprite.transform.scaleX,sprite.transform.scaleY);
-            float[] q=sprite.transform.rotation;
-            if (Math.abs(q[0])<1e-5f && Math.abs(q[1])<1e-5f)
-                canvas.rotate((float)Math.toDegrees(2.0*Math.atan2(q[2],q[3])));
+            float[] source={
+                    0f,0f,
+                    sprite.bitmap.getWidth(),0f,
+                    sprite.bitmap.getWidth(),sprite.bitmap.getHeight(),
+                    0f,sprite.bitmap.getHeight()
+            };
+            float[] target=new float[8];
+            for(int corner=0;corner<4;corner++) {
+                float[] vertex=sprite.vertices[corner];
+                HtcM10HierarchyTransform.Point point=sprite.transform.map(
+                        vertex[0]-sprite.pivot[0],vertex[1]-sprite.pivot[1],vertex[2]);
+                target[corner*2]=sprite.transform.x+sprite.pivot[0]+point.x;
+                target[corner*2+1]=sprite.transform.y+sprite.pivot[1]+point.y;
+            }
+            Matrix textureToScene=new Matrix();
+            if(!textureToScene.setPolyToPoly(source,0,target,0,4)) {
+                canvas.restoreToCount(save);
+                continue;
+            }
+            canvas.concat(textureToScene);
             paint.setAlpha(Math.round(sprite.transform.opacity*255f));
-            canvas.drawBitmap(sprite.bitmap,null,sprite.destination,paint);
+            canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
             canvas.restoreToCount(save);
         }
     }
@@ -161,12 +168,12 @@ public final class HtcM10TextureRenderer {
         final Bitmap bitmap;
         final HtcM10HierarchyTransform.World transform;
         final float[] pivot;
-        final RectF destination;
+        final float[][] vertices;
         final int sourceOrder;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
-               HtcM10HierarchyTransform.World transform,float[] pivot,RectF destination,int sourceOrder) {
+               HtcM10HierarchyTransform.World transform,float[] pivot,float[][] vertices,int sourceOrder) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
-            this.pivot=pivot; this.destination=destination; this.sourceOrder=sourceOrder;
+            this.pivot=pivot; this.vertices=vertices; this.sourceOrder=sourceOrder;
         }
     }
 }
