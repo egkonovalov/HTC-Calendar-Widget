@@ -372,22 +372,6 @@ def inspect(item: dict) -> list[str]:
                     class_registration_names.extend(
                         extract_registered_names(result, data, sections)
                     )
-        elif item["name"] == "libfusionfx.so":
-            fx_timeline_disassembly = [
-                ("FxTimelineControl::Stop", 0xbc704, 0x138),
-                ("FxTimelineControl::PlayWithNameInternal", 0xbc83c, 0x3a4),
-                ("FxTimelineControl::PlayWithName", 0xbcbe0, 0x3e),
-                ("FxTimelineControl::PlayFrames", 0xbcc20, 0x54),
-                ("FxTimelineControl::PlayMarker(Marker const&)", 0xbcc74, 0x78),
-                ("FxTimelineControl::GetMarker", 0xbf2c4, 0x166),
-                ("FxTimelineControl::PlayMarker(StringEncoded)", 0xbfe8c, 0x110),
-                ("TimelineController::PlayWithName", 0xc8f54, 0xd8),
-            ]
-            disassembly.extend(
-                f"### {name} (0x{address:x})\n"
-                + disassemble(lib, address, size).strip()
-                for name, address, size in fx_timeline_disassembly
-            )
             # Resolve direct ARM/Thumb call sites for camera construction and setup.
             # This avoids guessing host defaults from property registration alone.
             full_disassembly = run(
@@ -693,6 +677,22 @@ def inspect(item: dict) -> list[str]:
                 result = disassemble(lib, address, size)
                 registered_names.extend((symbol, name)
                                          for name in extract_registered_names(result, data, sections))
+        elif item["name"] == "libfusionfx.so":
+            fx_timeline_disassembly = [
+                ("FxTimelineControl::Stop", 0xbc704, 0x138),
+                ("FxTimelineControl::PlayWithNameInternal", 0xbc83c, 0x3a4),
+                ("FxTimelineControl::PlayWithName", 0xbcbe0, 0x3e),
+                ("FxTimelineControl::PlayFrames", 0xbcc20, 0x54),
+                ("FxTimelineControl::PlayMarker(Marker const&)", 0xbcc74, 0x78),
+                ("FxTimelineControl::GetMarker", 0xbf2c4, 0x166),
+                ("FxTimelineControl::PlayMarker(StringEncoded)", 0xbfe8c, 0x110),
+                ("TimelineController::PlayWithName", 0xc8f54, 0xd8),
+            ]
+            disassembly.extend(
+                f"### {name} (0x{address:x})\\n"
+                + disassemble(lib, address, size).strip()
+                for name, address, size in fx_timeline_disassembly
+            )
     symbol_lines = [line for line in symbols.splitlines()
                     if "GLOBAL" in line or "WEAK" in line or "UND" in line]
     class_registration_table = []
