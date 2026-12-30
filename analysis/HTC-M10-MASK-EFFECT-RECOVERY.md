@@ -32,10 +32,14 @@ TransformNodes.
 
 This establishes a confirmed hit-selection path. The Sprite class also
 exports `ClipToMask(Mask const*)` and `ClipToMasks()`, so masks can participate
-in sprite-geometry clipping as well. The exact relationship between the
-TransformNode mask list, per-sprite clipping calls, and the active keyframe
-vertex set still needs to be traced before the Android renderer can reproduce
-that clipping correctly. `GraphicsDevice::Render(Node*)` separately checks
+in sprite-geometry clipping as well. The native clipper branches on the mask's Type field: Type 1 enters the
+polygon/plane clipping path, while `Mask::PointInMask()` enters its polygon
+hit-test path only for Type 2. The one mask in `clock_weather_half.m10` has
+serialized Type 0. The Type-0 branch in `Sprite::ClipToMask()` follows a
+separate diagnostic/fallback path and does not enter the Type-1 polygon clip
+loop. Thus the target scene's one mask is not evidence that the visible clock
+composition needs Type-1 polygon clipping, although the exact meaning of Type
+0 and its fallback behavior should be verified before removing it. `GraphicsDevice::Render(Node*)` separately checks
 `TransformNode::HasMask()` when deciding whether a queued depth-sort batch
 must be flushed; that is an additional render-order constraint.
 
