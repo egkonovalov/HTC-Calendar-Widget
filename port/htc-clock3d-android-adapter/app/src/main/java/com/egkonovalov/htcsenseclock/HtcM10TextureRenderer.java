@@ -2,6 +2,8 @@ package com.egkonovalov.htcsenseclock;
 
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.LightingColorFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Matrix;
@@ -149,7 +151,7 @@ public final class HtcM10TextureRenderer {
             sprites.add(new Sprite(control,bitmap,transform,vertices,
                     sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i,
                     depthContext.enabled,depthContext.group,depthContext.level,cameraDepth,
-                    booleanProperty(control,"AntiAliased")));
+                    booleanProperty(control,"AntiAliased"),diffuseColor(control)));
         }
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
@@ -208,7 +210,10 @@ public final class HtcM10TextureRenderer {
         Matrix textureToSurface=new Matrix();
         if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) return;
         paint.setFilterBitmap(sprite.antiAliased);
-        paint.setAlpha(Math.round(sprite.transform.opacity*255f));
+        int diffuse=sprite.diffuseColor;
+        paint.setColorFilter(new LightingColorFilter(
+                Color.rgb(Color.red(diffuse),Color.green(diffuse),Color.blue(diffuse)),0));
+        paint.setAlpha(Math.round(sprite.transform.opacity*Color.alpha(diffuse)));
         int save=canvas.save();
         canvas.clipPath(clipPath);
         canvas.concat(textureToSurface);
@@ -322,6 +327,24 @@ public final class HtcM10TextureRenderer {
         return depthSort;
     }
 
+    private static int diffuseColor(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.property("DiffuseColor");
+        if(property==null || !(property.value instanceof JSONArray)
+                || ((JSONArray)property.value).length()<4) return Color.WHITE;
+        JSONArray values=(JSONArray)property.value;
+        float red=(float)values.optDouble(0,1.0);
+        float green=(float)values.optDouble(1,1.0);
+        float blue=(float)values.optDouble(2,1.0);
+        float alpha=(float)values.optDouble(3,1.0);
+        return Color.argb(colorChannel(alpha),colorChannel(red),
+                colorChannel(green),colorChannel(blue));
+    }
+
+    private static int colorChannel(float value) {
+        if(!Float.isFinite(value)) return 255;
+        return Math.max(0,Math.min(255,Math.round(value*255f)));
+    }
+
     private static boolean booleanProperty(HtcM10SceneAssetLoader.Control control,
             String name) {
         HtcM10SceneAssetLoader.Property property=control.properties.get(name);
@@ -374,15 +397,17 @@ public final class HtcM10TextureRenderer {
         final int depthSortLevel;
         final float cameraDepth;
         final boolean antiAliased;
+        final int diffuseColor;
         Sprite(HtcM10SceneAssetLoader.Control control,Bitmap bitmap,
                HtcM10HierarchyTransform.World transform,float[][] vertices,
                float[] source,int sourceOrder,boolean depthSorted,String depthGroup,
-               int depthSortLevel,float cameraDepth,boolean antiAliased) {
+               int depthSortLevel,float cameraDepth,boolean antiAliased,int diffuseColor) {
             this.control=control; this.bitmap=bitmap; this.transform=transform;
             this.vertices=vertices; this.source=source; this.sourceOrder=sourceOrder;
             this.depthSorted=depthSorted; this.depthGroup=depthGroup;
             this.depthSortLevel=depthSortLevel; this.cameraDepth=cameraDepth;
             this.antiAliased=antiAliased;
+            this.diffuseColor=diffuseColor;
         }
     }
 }
