@@ -1,0 +1,46 @@
+package com.egkonovalov.htcsenseclock;
+
+import org.junit.Test;
+import java.util.Arrays;
+import java.util.List;
+import static org.junit.Assert.*;
+
+public class HtcM10DepthSortTest {
+    @Test public void depthQueueDrawsFarObjectsBeforeNearObjects() {
+        List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
+                new HtcM10DepthSort.Entry<>("near", 0, 0, true, "timeline", 2, -100f),
+                new HtcM10DepthSort.Entry<>("far", 0, 1, true, "timeline", 2, -900f),
+                new HtcM10DepthSort.Entry<>("middle", 0, 2, true, "timeline", 2, -400f));
+        assertEquals(Arrays.asList("far", "middle", "near"), HtcM10DepthSort.order(entries));
+    }
+
+    @Test public void nonDepthSortedNodeFlushesQueueAndKeepsTraversalOrder() {
+        List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
+                new HtcM10DepthSort.Entry<>("near-a", 0, 0, true, "timeline", 2, -100f),
+                new HtcM10DepthSort.Entry<>("far-a", 0, 1, true, "timeline", 2, -900f),
+                new HtcM10DepthSort.Entry<>("barrier", 0, 2, false, null, 0, -500f),
+                new HtcM10DepthSort.Entry<>("near-b", 0, 3, true, "timeline", 2, -50f),
+                new HtcM10DepthSort.Entry<>("far-b", 0, 4, true, "timeline", 2, -700f));
+        assertEquals(Arrays.asList("far-a", "near-a", "barrier", "far-b", "near-b"),
+                HtcM10DepthSort.order(entries));
+    }
+
+    @Test public void differentTimelineOrLevelFlushesCurrentQueue() {
+        List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
+                new HtcM10DepthSort.Entry<>("first-near", 0, 0, true, "a", 2, -10f),
+                new HtcM10DepthSort.Entry<>("first-far", 0, 1, true, "a", 2, -100f),
+                new HtcM10DepthSort.Entry<>("second-near", 0, 2, true, "b", 3, -20f),
+                new HtcM10DepthSort.Entry<>("second-far", 0, 3, true, "b", 3, -200f));
+        assertEquals(Arrays.asList("first-far", "first-near", "second-far", "second-near"),
+                HtcM10DepthSort.order(entries));
+    }
+
+    @Test public void layerOrderRemainsOuterOrdering() {
+        List<HtcM10DepthSort.Entry<String>> entries = Arrays.asList(
+                new HtcM10DepthSort.Entry<>("layer-2-near", 2, 0, true, "b", 1, -10f),
+                new HtcM10DepthSort.Entry<>("layer-1-far", 1, 1, true, "a", 1, -100f),
+                new HtcM10DepthSort.Entry<>("layer-2-far", 2, 2, true, "b", 1, -100f));
+        assertEquals(Arrays.asList("layer-1-far", "layer-2-far", "layer-2-near"),
+                HtcM10DepthSort.order(entries));
+    }
+}
