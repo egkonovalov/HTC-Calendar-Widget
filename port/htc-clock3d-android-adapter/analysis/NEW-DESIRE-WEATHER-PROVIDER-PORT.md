@@ -37,7 +37,7 @@ The older `Port/s_XX.m10` scenes from the separate legacy `HtcWeather3DWidget.ap
 
 ## Texture coverage
 
-The latest completed all-source M10 v14 extraction before the current static-icon integration reported 121 requested texture names, 177 resolved resources including supplemental assets, and 87 unresolved references. The weather icon aliases are being added to that v14 map and are verified separately in CI. Missing non-icon artwork is not replaced with guessed images.
+The latest completed all-source M10 v14 extraction before the static-icon aliases reported 121 requested texture names, 177 resolved resources including supplemental assets, and 87 unresolved references. The runtime now generates 44 same-ID aliases from `weather_m_XX.pn` to `common_m_weather_XX.png`; CI requires all 44 aliases and verifies the `weather_m_01` loaded-frame opacity. Missing non-icon artwork is not replaced with guessed images.
 
 ## Permission flow
 
