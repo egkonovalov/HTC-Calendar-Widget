@@ -177,7 +177,7 @@ public final class HtcM10CanvasRenderer {
                         &&visibilityOverrides.containsKey(digitTimeline))
                     expandedVisibility.put(control.offset,visibilityOverrides.get(digitTimeline));
                 try {
-                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(control,frame);
+                    HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(scene,control,frames);
                     if (bounds != null) {
                         minX=Math.min(minX,bounds.left); maxX=Math.max(maxX,bounds.right);
                         minY=Math.min(minY,bounds.top); maxY=Math.max(maxY,bounds.bottom);
