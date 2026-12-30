@@ -26,7 +26,7 @@ import java.util.Map;
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
  * that Timeline::BuildUpdateTree scans child nodes for the special "Camera"
  * reference and retains the result at +0x338. GetRenderCamera checks the
- * current Timeline, then ancestors only when they expose the "Viewport"
+ * current Timeline, then ancestors only when they expose the "Timeline"
  * property, then the local +0x33c fallback. This ownership algorithm is
  * ported in HtcM10CameraBinding; the concrete host camera instance and
  * effective projection values are still unresolved.
