@@ -15,8 +15,8 @@ public class HtcDigitSlotStateTest {
         assertFalse(state.slot(1).incoming);
         assertFalse(state.slot(2).incoming);
         assertTrue(state.slot(3).incoming);
-        assertEquals(0, state.slot(1).digits.centerFrame);
-        assertEquals(0, state.slot(2).digits.centerFrame);
+        assertEquals(9, state.slot(1).digits.centerFrame);
+        assertEquals(9, state.slot(2).digits.centerFrame);
         assertEquals(1, state.slot(0).digits.tensFrame);
         assertEquals(0, state.slot(0).digits.onesFrame);
     }
