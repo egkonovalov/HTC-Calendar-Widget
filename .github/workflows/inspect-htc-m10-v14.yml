@@ -1,0 +1,53 @@
+name: Inspect original HTC M10 v14 scenes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port branch
+        uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - name: Download original HTC archive and extract four scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          python3 - <<'PY'
+          import pathlib, zipfile, io
+          archive=zipfile.ZipFile('/tmp/Widgets-HTC.zip')
+          out=pathlib.Path('/tmp/m10-v14'); out.mkdir(parents=True,exist_ok=True)
+          wanted={
+            'clock_weather_half.m10':'com.htc.clock3dwidget-v315059916.apk',
+            'clock_weather_small.m10':'com.htc.clock3dwidget-v315059916.apk',
+            'weather_scene.m10':'com.htc.widget3d.weather-v417057806.apk',
+            'weather_full.m10':'com.htc.widget3d.weather-v417057806.apk',
+          }
+          for name,apk_name in wanted.items():
+            apk_member=next((x for x in archive.namelist() if pathlib.PurePosixPath(x).name==apk_name),None)
+            if apk_member is None: raise SystemExit(f'missing embedded APK: {apk_name}')
+            with zipfile.ZipFile(io.BytesIO(archive.read(apk_member))) as apk:
+              matches=[x for x in apk.namelist() if pathlib.PurePosixPath(x).name==name and x.endswith('.m10')]
+              if not matches: raise SystemExit(f'missing {name} in {apk_name}')
+              (out/name).write_bytes(apk.read(matches[0]))
+              print(f'{name}: {len((out/name).read_bytes())} bytes from {apk_name}:{matches[0]}')
+          PY
+      - name: Test and apply v14 forensic reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.test_m10_v14_forensics -v
+          python3 tools/m10_v14_forensics.py /tmp/m10-v14/*.m10 --json /tmp/m10-v14/forensics.json --report /tmp/m10-v14/forensics.md
+      - name: Upload forensic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-original-m10-v14-forensics
+          path: |
+            /tmp/m10-v14/forensics.json
+            /tmp/m10-v14/forensics.md
