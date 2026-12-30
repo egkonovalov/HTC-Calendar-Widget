@@ -348,3 +348,29 @@ The Android adapter now ports these exact projection/viewport inputs in
 clock scene's 530×344 viewport. The remaining camera detail is the pose
 created by the final `SetupMillimeter(..., true)` branch; until that transform
 is fully decoded, the adapter must not pretend the view matrix is known.
+
+### Camera position property from SetupMillimeter(..., true)
+
+The final boolean branch of `Camera::SetupMillimeter()` is no longer
+unresolved. It builds a three-component value and assigns it through the
+`TransformNode.Position` property at Camera offset `+0x7c`. The property
+registration confirms that `+0x7c` is `Position`.
+
+The vector components are:
+
+- `x = widthPixels / 2`;
+- `y = heightPixels / 2`;
+- `z = tan(2 × atan(focalLengthPixels))`, where
+  `focalLengthPixels = (heightPixels / 2) / tan(halfVerticalFov)`.
+
+Here `halfVerticalFov = atan((physicalHeightMm / 2) / 50)`. This is the
+native two-stage atan/tan calculation, not a guessed camera-distance value.
+The Android adapter now reproduces the vector in
+`HtcM10DeviceCameraSetup.cameraPosition()` and tests the 800×480 and
+530×344 cases.
+
+`CameraGL2::InternalUpdate()` first updates the TransformNode world matrix,
+then calculates and caches its inverse as the view matrix. The exact property
+vector is therefore known, but the final Android integration must still use
+the same matrix convention and camera-space handedness as the native
+TransformNode path; do not replace this with an unverified translation sign.
