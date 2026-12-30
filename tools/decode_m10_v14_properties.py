@@ -134,6 +134,14 @@ def decode_anti_aliased(wrapper_tag: int):
     return wrapper_tag != 0
 
 
+def decode_marked_string(raw: bytes):
+    if len(raw) < 4 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
+        return None
+    if (len(raw) - 4) % 2:
+        return None
+    return raw[4:].decode("utf-16le", errors="replace").rstrip("\\x00")
+
+
 def decode_marked_vector(raw: bytes, components: int):
     if len(raw) != 4 + components * 4 or struct.unpack_from("<I", raw)[0] != STRING_MARKER:
         return None
