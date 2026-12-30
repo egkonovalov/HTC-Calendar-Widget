@@ -41,6 +41,25 @@ public class HtcClockPlaybackScriptTest {
         ), port.calls);
     }
 
+    @Test public void digitLayoutMatchesOriginalSingleDoubleAnd24HourRules() {
+        HtcDigitLayoutState single = HtcDigitLayoutState.forNumber(7, 60);
+        assertEquals(0, single.tensFrame);
+        assertEquals(7, single.onesFrame);
+        assertTrue(single.showCenterDigit);
+        assertFalse(single.showDoubleDigits);
+
+        HtcDigitLayoutState doubleDigits = HtcDigitLayoutState.forNumber(23, 60);
+        assertEquals(2, doubleDigits.tensFrame);
+        assertEquals(3, doubleDigits.onesFrame);
+        assertTrue(doubleDigits.showDoubleDigits);
+        assertFalse(doubleDigits.showCenterDigit);
+
+        HtcDigitLayoutState hour = HtcDigitLayoutState.forNumber(3, 24);
+        assertEquals(0, hour.tensFrame);
+        assertEquals(3, hour.onesFrame);
+        assertTrue(hour.showDoubleDigits);
+    }
+
     @Test public void temperatureLayoutUsesLongestHighLowString() {
         assertEquals("position_1", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("8", "-2"));
         assertEquals("position_2", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("12", "-15"));
