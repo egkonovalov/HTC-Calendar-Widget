@@ -19,7 +19,7 @@ public final class HtcM10SceneHitTester {
         public float height(){return bottom-top;}
     }
 
-    /** Projects the union of decoded Type-2 mask vertices across keyframes into a conservative screen rectangle. */
+    /** Projects the union of decoded native mask vertices across keyframes into a conservative screen rectangle. */
     public static Bounds screenBoundsForMask(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control mask,Map<String,HtcM10ControlFrame> frames,
             HtcM10CameraMatrices camera,float pixelsPerM10Unit,
