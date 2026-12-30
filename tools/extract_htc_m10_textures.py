@@ -17,6 +17,11 @@ ALIASES = {
     "common_footer_update.pn": ("res/drawable-hdpi/common_update_footer.9.png", "footer resource alias; visual equivalence not yet proven"),
     "common_divider_double_dark.9.pn": ("res/drawable-hdpi/common_divider_double.9.png", "divider resource alias; dark variant equivalence not yet proven"),
 }
+for weather_id in (*range(1, 9), *range(11, 27), *range(29, 45), *range(51, 55)):
+    ALIASES[f"weather_m_{weather_id:02d}.pn"] = (
+        f"res/drawable-hdpi/common_m_weather_{weather_id:02d}.png",
+        "matching HTC weather condition ID in the medium icon resource family",
+    )
 SUPPLEMENTAL = (
     re.compile(r"common_digit_(?:[0-9]|colon)\.png$", re.I),
     re.compile(r"common_[ms]_weather_\d+\.png$", re.I),
