@@ -59,8 +59,8 @@ The native Fusion FX Java API confirms that `FxSceneContainer` extends `FxTimeli
 ## Remaining unknowns
 
 1. Numeric marker-type enum definitions and the exact dispatch semantics.
-2. Whether `PlaybackMode=1` means once, loop, ping-pong, or another mode.
-3. Whether `PlaybackState=30` is a state enum, a fixed runtime value, or another encoded parameter.
+2. `PlaybackMode=1` is confirmed as `FxPlaybackMode.LOOPING`; other observed modes are not present in these four scenes.
+3. `PlaybackState=30` numerically matches `FxTimeMapFunction.EASE_OUT_ELASTIC`, but its serialized property mapping remains unconfirmed.
 4. Units and meaning of `PlaybackSpeed`, `Duration`, and `TimelineDuration`.
 5. Interpolation rules (linear, eased, step, quaternion slerp) and event triggers.
 6. How native Fusion FX resolves nested timeline controls and invokes their children.
