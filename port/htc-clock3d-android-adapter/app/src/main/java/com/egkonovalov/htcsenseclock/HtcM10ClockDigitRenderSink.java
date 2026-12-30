@@ -1,0 +1,74 @@
+package com.egkonovalov.htcsenseclock;
+
+import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Joins the recovered DigitControl playback callbacks to the M10 textured
+ * scene renderer. The sink accumulates sampled frames by source offset and
+ * carries each old/new digit layer's visibility into the final Canvas pass.
+ */
+public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackController.Sink {
+    private final AssetManager assets;
+    private final HtcM10SceneAssetLoader.Scene scene;
+    private final int widthPx, heightPx;
+    private final float density;
+    private final boolean landscape;
+    private final Map<String,String> textByControl;
+    private final Map<String,HtcM10ControlFrame> frames = new LinkedHashMap<>();
+    private final Map<String,Boolean> visibility = new LinkedHashMap<>();
+    private int completedHour, completedMinute;
+
+    public HtcM10ClockDigitRenderSink(AssetManager assets,
+            HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
+            float density, boolean landscape, Map<String,String> textByControl,
+            int initialHour, int initialMinute) {
+        if (scene == null || widthPx <= 0 || heightPx <= 0
+                || !Float.isFinite(density) || density <= 0f)
+            throw new IllegalArgumentException("valid scene and viewport are required");
+        this.assets=assets; this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
+        this.density=density; this.landscape=landscape;
+        this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
+                textByControl == null ? Collections.emptyMap() : textByControl));
+        if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
+            throw new IllegalArgumentException("initial time must be 24-hour time");
+        completedHour=initialHour; completedMinute=initialMinute;
+    }
+
+    @Override public synchronized void onDigitStep(String component,
+            HtcDigitFlipSequence.Step step) {
+        HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState());
+        visibility.clear();
+        visibility.putAll(binding.visibilityOverrides());
+    }
+
+    @Override public synchronized void onTimelineFrame(String timeline, float frame,
+            Map<String,HtcM10ControlFrame> controls, boolean completed, boolean triggerEvent) {
+        if (controls != null) frames.putAll(controls);
+    }
+
+    @Override public synchronized void onDigitComplete(String component, int value) {
+        if ("hour".equals(component)) completedHour=value;
+        else if ("minute".equals(component)) completedMinute=value;
+    }
+
+    /** Renders the latest sampled original M10 pose, including digit texture frames. */
+    public synchronized Bitmap render() {
+        return HtcM10CanvasRenderer.renderClockWeatherScene(assets, scene,
+                widthPx, heightPx, density, landscape, textByControl,
+                new LinkedHashMap<>(frames), new LinkedHashMap<>(visibility));
+    }
+
+    public synchronized int completedHour() { return completedHour; }
+    public synchronized int completedMinute() { return completedMinute; }
+    public synchronized Map<String,HtcM10ControlFrame> sampledFrames() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(frames));
+    }
+    public synchronized Map<String,Boolean> visibilityOverrides() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(visibility));
+    }
+}
