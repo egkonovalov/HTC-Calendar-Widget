@@ -7,10 +7,9 @@ from tools.m10_v14_reader import DecodeError, inspect, parse_region
 
 class M10V14ReaderTests(unittest.TestCase):
     def test_tag_first_nested_records_and_utf16_string(self):
-        # Root container: tag 0x11111111, 8-byte payload containing a leaf.
         string_payload = (0x0E4A4722).to_bytes(4, "little") + "HTC".encode("utf-16le")
         leaf = (0x22222222).to_bytes(4, "little") + ((len(string_payload) << 4) | 2).to_bytes(4, "little") + string_payload
-        padded_leaf = leaf + b"\\x00" * ((-len(leaf)) % 4)
+        padded_leaf = leaf + b"\x00" * ((-len(leaf)) % 4)
         container = (0x11111111).to_bytes(4, "little") + ((len(padded_leaf) << 4) | 1).to_bytes(4, "little") + padded_leaf
         parsed = parse_region(container, 0, len(container))
         self.assertEqual(parsed[0]["tag"], 0x11111111)
@@ -36,7 +35,7 @@ class M10V14ReaderTests(unittest.TestCase):
     def test_rejects_wrong_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.m10"
-            path.write_bytes(b"!01m" + (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + b"\0" * 8)
+            path.write_bytes(b"!01m" + (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + b"\x00" * 8)
             with self.assertRaises(DecodeError):
                 inspect(path)
 
