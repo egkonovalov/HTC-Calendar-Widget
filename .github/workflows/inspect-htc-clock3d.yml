@@ -50,6 +50,18 @@ jobs:
             --json report/clock-weather-m10.json \
             --report report/clock-weather-m10.md
           cat report/clock-weather-m10.md
+      - name: Decode M10 transforms, hierarchy, markers and image ownership
+        run: |
+          python3 tools/decode_m10_transform_properties.py \
+            decoded/assets/Port/clock_weather.m10 \
+            --json report/clock-weather-transform.json \
+            --report report/clock-weather-transform.md
+          python3 tools/decode_m10_transform_properties.py \
+            decoded/assets/Port/Clock_Weather_4x1.m10 \
+            --json report/clock-weather-4x1-transform.json \
+            --report report/clock-weather-4x1-transform.md
+          cat report/clock-weather-transform.md
+          cat report/clock-weather-4x1-transform.md
       - name: Inspect HTC Rosie, Fusion FX and weather/location dependencies
         run: |
           set -euo pipefail
