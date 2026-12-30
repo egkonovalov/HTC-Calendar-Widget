@@ -24,17 +24,14 @@ import java.util.Map;
  * is orthographic; Fusion FX camera perspective and depth sorting remain open.
  *
  * Native investigation (analysis/FUSION-CAMERA-CREATION-TRACE.md) confirms
- * that Timeline::BuildUpdateTree scans child nodes for the special "Camera"
- * reference and retains the result at +0x338. GetRenderCamera checks the
- * current Timeline, then ancestors only when they expose the "Timeline"
- * property, then the local +0x33c fallback. This ownership algorithm is
- * ported in HtcM10CameraBinding; the concrete host camera instance and
- * effective projection values are still unresolved.
- * Keep this renderer orthographic until the inherited camera configuration
- * is recovered. Do not infer the active projection from Camera constructor
- * defaults or from FxHost::ProjectToZDepth, whose known call site is drag
- * projection rather than the main render pass.
- */
+ * normal on-screen rendering uses GraphicsDeviceGL2::GetActiveCamera():
+ * the top explicit camera-stack entry, or the default CameraGL2 stored at
+ * device +0x11c. GraphicsDeviceGL2::Initialize() creates that camera and
+ * calls Camera::SetupMillimeter(50, 36 * height / width, width, height, true).
+ * The Timeline ancestor lookup is used by the separate offscreen
+ * RenderToFramebuffer/snapshot path. Projection/viewport inputs are ported
+ * in HtcM10DeviceCameraSetup; the SetupMillimeter camera pose is unresolved.
+ * Do not add a guessed view matrix or local-Z depth sort. */
 public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
 
