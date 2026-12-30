@@ -91,7 +91,8 @@ and `value_tag`, including for animated properties. This retains scalar and
 enum-like text fields such as `HorzAlignment`, `VertAlignment`,
 `LineHeight`, `Ellipsis`, and shadow settings even where their semantics
 have not yet been decoded. No alignment behavior is inferred from those raw
-values yet.
+values yet. JVM tests cover layer ordering (including the clock scene's
+500/601 text layers) and hiding labels through visibility overrides.
 
 ## Next steps
 
