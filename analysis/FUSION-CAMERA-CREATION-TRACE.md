@@ -1,0 +1,90 @@
+# Fusion camera creation and scene binding trace
+
+Date: 2026-12-30
+Branch: `port/new-desire-clock-weather`
+
+## Verified native facts
+
+The native analysis artifact `HTC-Calendar-deep-source-research` from run
+`52822832621` completed both `inspect_mode10fx_runtime.py` and
+`inspect_mode10_native_runtime.py`.
+
+### Scene creation is not camera configuration
+
+The recovered Java host path is:
+
+`HostActivityBridge.createScene(path, visible)`
+→ `FxSceneLoader.create(path)`
+→ `FxScene.create(loader, visible)`
+→ native `FxScene::LoadInternal/Load`.
+
+The native symbol inventory confirms the loader-based JNI entry point
+`Java_com_htc_fusion_fx_FxScene_create__Lcom_htc_fusion_fx_FxSceneLoader_2Z`,
+the native `FxScene::LoadInternal`, `FxScene::Load`, `FxScene::Process`,
+and `FxScene::Render`. The recovered path establishes scene loading, but
+does not establish creation or assignment of a render camera in this method.
+Do not add camera setup to the Android scene-loader adapter based only on
+this evidence.
+
+### Camera object defaults
+
+The ARM native `libmode10.so` contains `Camera::Camera()` at 0x44ef8
+(size 284 bytes) and `Camera::RegisterProperties()` at 0x42bc8.
+The constructor initializes the six registered camera properties:
+`Ortho`, `HorizontalFOV`, `VerticalFOV`, `NearClip`, `FarClip`,
+and `Viewport`. It then registers those properties.
+
+The constructor's default values are object defaults, not proof of the
+effective widget camera. They must not be treated as the final clock scene
+projection until the owning camera and any subsequent setup calls are traced.
+In particular, `SetupDistance(width,height,distance)` and
+`SetupMillimeter(...)` are separate methods; the current call-site evidence
+does not identify either as the setup used by the Rosie clock widget.
+
+### Camera ownership and lookup
+
+`Timeline::GetRenderCamera()` walks the timeline's camera references and
+then parent nodes. This confirms that a scene may obtain its render camera
+through its runtime timeline/ancestor chain rather than from serialized
+Rosie widget wrapper properties. The 16 Rosie wrappers and the inspected
+clock scene do not serialize camera projection fields.
+
+The host-side chain recovered from Java is:
+`FxWorkspace` → `FxCellSceneContainer` → `ItemContainer` →
+`FxSceneContainer.setScene(widgetScene)`.
+This provides the relevant attachment point to investigate, but it does
+not yet prove which ancestor receives the camera.
+
+### ProjectToZDepth is not evidence of the main render projection
+
+`FxHost::ProjectToZDepth` is present in `libmode10fx.so`. Its recovered
+call site is the drag controller's projected-point helper. Therefore this
+routine is currently evidence for pointer/drag coordinate projection, not
+for the main scene render pass. It must not be copied as the sprite renderer's
+projection algorithm without further call-graph evidence.
+
+## Implementation decision
+
+No perspective transform or depth sort was wired into
+`HtcM10TextureRenderer` in this change. The current renderer remains an
+orthographic textured-quad renderer. Guessing a 45-degree projection from a
+camera constructor default, or using the drag-only `ProjectToZDepth` path,
+could distort the clock digits and weather scenes.
+
+## Next native trace required
+
+1. Recover the full disassembly and call references for
+   `FxScene::CreateInstance`, `FxScene::LoadInternal`, `FxScene::Process`,
+   and `FxScene::Render`.
+2. Recover `Timeline::GetRenderCamera` callers and the code that populates
+   the timeline camera references.
+3. Trace the runtime host's root timeline/scene attachment from
+   `FxWorkspace` / `FxCellSceneContainer` to the render timeline.
+4. Find all call sites of `Camera::SetupDistance` and
+   `Camera::SetupMillimeter` and identify the one used for the widget view.
+5. Only then implement the corresponding view/projection and depth ordering
+   in the Android renderer, with tests against the original 530x344 M10 scene
+   viewport.
+
+This report deliberately distinguishes proven facts from unresolved runtime
+ownership. No Sense4 Weather integration is involved in this stage.
