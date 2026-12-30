@@ -289,6 +289,7 @@ def inspect(item: dict) -> list[str]:
         render_node_disassembly = ""
         sprite_property_disassembly = ""
         font_library_disassembly = ""
+        local_text_method_disassembly = []
         camera_callsite_disassembly = []
         timeline_camera_callsite_disassembly = []
         timeline_camera_symbols = []
@@ -373,6 +374,29 @@ def inspect(item: dict) -> list[str]:
             sprite_property_disassembly = disassemble(lib, 0x61bc4, 0x180)
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
+            # Some Text layout methods are local symbols and absent from .dynsym.
+            local_symbols = run(["arm-linux-gnueabi-nm", "-anC", str(lib)])
+            text_methods = (
+                "Text::GetBaseFontSize()", "Text::GetLayoutSize()",
+                "Text::GetRenderRect()", "Text::GetBounds()",
+                "Text::CalcTextRenderRect()", "Text::OnSizeChanged(",
+                "Text::OnColorChanged(", "Text::InternalRender(",
+                "Text::Render("
+            )
+            for symbol_line in local_symbols.splitlines():
+                fields = symbol_line.split(None, 2)
+                if len(fields) != 3 or fields[1].lower() not in ("t", "w"):
+                    continue
+                if not any(method in fields[2] for method in text_methods):
+                    continue
+                try:
+                    address = int(fields[0], 16)
+                except ValueError:
+                    continue
+                local_text_method_disassembly.append(
+                    f"### {fields[2]} (0x{address:x})\\n"
+                    + disassemble(lib, address, 0x180).strip()
+                )
             lines = full_disassembly.splitlines()
             needles = ("Camera::Camera()", "Camera::SetupDistance", "Camera::SetupMillimeter")
             timeline_needles = ("Timeline::GetRenderCamera()", "Timeline::BuildUpdateTree()")
@@ -634,6 +658,9 @@ def inspect(item: dict) -> list[str]:
         "",
         "### FontLibrary::FindFont direct address trace (0x4d360)",
         font_library_disassembly.strip(),
+        "",
+        "### Local Text layout and render method traces",
+        "\\n\\n".join(local_text_method_disassembly),
         "",
         "### Direct camera constructor and projection-setup call sites",
         "\\n\\n".join(camera_callsite_disassembly),
