@@ -49,7 +49,7 @@ public class HtcDigitControlBindingTest {
         assertEquals(Float.valueOf(0f),b.frameOverrides().get("0x21"));
         assertEquals(Float.valueOf(9f),b.frameOverrides().get("0x22"));
         assertEquals(Boolean.FALSE,b.visibilityOverrides().get("0x21"));
-        assertEquals(Boolean.TRUE,b.visibilityOverrides().get("0x22"));
+        assertEquals(Boolean.FALSE,b.visibilityOverrides().get("0x22"));
     }
     @Test public void minuteAndHourGroupsResolveIndependently() {
         HtcDigitControlBinding minute=HtcDigitControlBinding.bind(scene(false),state(),"timeline.flip_minu");
