@@ -35,6 +35,8 @@ jobs:
           grep -RinE 'com\.htc\.|android\.appwidget|AppWidgetProvider|RemoteViews|PendingIntent|Weather|weather|flip|animation|forecast|location|content://|Intent\(' decoded/AndroidManifest.xml decoded/res decoded/smali* 2>/dev/null > report/key-references.txt || true
           find decoded -maxdepth 2 -type f | sort > report/top-level-files.txt
           find decoded/assets -type f 2>/dev/null | sort > report/assets.txt || true
+          mkdir -p report/legacy-assets
+          if [ -d decoded/assets/Port ]; then cp -a decoded/assets/Port/. report/legacy-assets/; fi
           cat > report/README.txt <<'EOF'
           Source: MiCode/patchrom_sensation stockrom/system/app/HtcClock3DWidget.apk
           Framework: matching Android framework-res.apk from the same ROM snapshot.
