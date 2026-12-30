@@ -18,7 +18,7 @@ public final class HtcM10MaskHitTester {
      * Mask::Load promotes to runtime Type 2.
      */
     public static boolean containsLocalPoint(HtcM10SceneAssetLoader.Control mask,
-                                             float frame, float x, float y, float z) {
+                                             float frame, float x, float y) {
         if (mask == null || !mask.isMask() || mask.maskRuntimeType() != 2) return false;
         List<float[][]> frames = mask.maskVertexFrames();
         if (frames.isEmpty()) return false;
@@ -27,7 +27,7 @@ public final class HtcM10MaskHitTester {
         float[][] vertices = frames.get(frameIndex);
         if (vertices.length < 3 || vertices.length % 3 != 0) return false;
         for (int i = 0; i < vertices.length; i += 3) {
-            if (containsTriangle(vertices[i], vertices[i + 1], vertices[i + 2], x, y, z))
+            if (containsTriangle(vertices[i], vertices[i + 1], vertices[i + 2], x, y))
                 return true;
         }
         return false;
