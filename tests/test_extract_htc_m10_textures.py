@@ -1,0 +1,50 @@
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from tools.extract_htc_m10_textures import extract
+
+
+class HtcM10TextureExtractionTests(unittest.TestCase):
+    def test_resolves_clock_assets_from_widget_apk_and_digit_supplementals_from_framework(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clock_apk = root / "HtcClock3DWidget.apk"
+            framework_apk = root / "com.htc.resources.apk"
+            scene = root / "clock_weather_half.m10"
+            output = root / "out"
+            scene.write_bytes(
+                "clock_weather_panel.png\0common_digit_0.png\0".encode("utf-16le")
+            )
+            with zipfile.ZipFile(clock_apk, "w") as archive:
+                archive.writestr("res/drawable-hdpi/clock_weather_panel.png", b"panel")
+            with zipfile.ZipFile(framework_apk, "w") as archive:
+                archive.writestr("res/drawable-hdpi/common_digit_0.png", b"digit")
+
+            manifest = extract([clock_apk, framework_apk], [scene], output)
+            mapping = json.loads((output / "texture-map.json").read_text())
+            self.assertEqual(mapping["clock_weather_panel.png"]["source_apk"],
+                             "HtcClock3DWidget.apk")
+            self.assertEqual(mapping["common_digit_0.png"]["source_apk"],
+                             "com.htc.resources.apk")
+            self.assertEqual((output / "clock_weather_panel.png").read_bytes(), b"panel")
+            self.assertEqual((output / "common_digit_0.png").read_bytes(), b"digit")
+            self.assertEqual(manifest["unresolved"], [])
+
+    def test_first_apk_wins_for_same_exact_resource_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second = root / "first.apk", root / "second.apk"
+            scene, output = root / "scene.m10", root / "out"
+            scene.write_bytes("icon.png\0".encode("utf-16le"))
+            for apk, value in ((first, b"first"), (second, b"second")):
+                with zipfile.ZipFile(apk, "w") as archive:
+                    archive.writestr("res/drawable-hdpi/icon.png", value)
+            extract([first, second], [scene], output)
+            self.assertEqual((output / "icon.png").read_bytes(), b"first")
+
+
+if __name__ == "__main__":
+    unittest.main()
