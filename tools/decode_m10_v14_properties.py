@@ -139,7 +139,7 @@ def decode_marked_string(raw: bytes):
         return None
     if (len(raw) - 4) % 2:
         return None
-    return raw[4:].decode("utf-16le", errors="replace").rstrip("\\x00")
+    return raw[4:].decode("utf-16le", errors="replace").rstrip(chr(0))
 
 
 def decode_marked_vector(raw: bytes, components: int):
