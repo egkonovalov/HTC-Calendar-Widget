@@ -14,12 +14,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * First Android Canvas bridge for recovered M10 text controls.
+ * Android Canvas bridge for recovered M10 text controls.
  *
- * Projection scale, origin, text size, and color are caller-owned because the
- * original M10 viewport and HTC font/material pipeline have not yet been
- * conclusively recovered. It deliberately renders no guessed textures,
- * rotations, perspective, or native Fusion FX effects.
+ * Text labels inherit the full M10 hierarchy, camera perspective, homogeneous
+ * frustum clipping, authored FontID family/size, and inherited opacity. Native
+ * font metrics, rich layout, shadows, and interleaving with sprite draw order
+ * remain separate compatibility tasks.
  */
 public final class HtcM10CanvasRenderer {
     private HtcM10CanvasRenderer() {}
@@ -105,7 +105,7 @@ public final class HtcM10CanvasRenderer {
         return renderClockWeatherScene(null,scene,widthPx,heightPx,density,landscape,textByControl);
     }
 
-    /** Render original HTC image quads first, then the scene's dynamic text labels. */
+    /** Render HTC image quads, then perspective-projected dynamic text labels. */
     public static Bitmap renderClockWeatherScene(android.content.res.AssetManager assets,
             HtcM10SceneAssetLoader.Scene scene, int widthPx, int heightPx,
             float density, boolean landscape, Map<String,String> textByControl) {
