@@ -99,7 +99,28 @@ jobs:
                    if f"common_digit_{n}.png" not in texture_map]
           if missing:
               raise SystemExit("Missing original digit textures: "+", ".join(missing))
-          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10")
+          by_offset={c["offset"]:c for c in scene["controls"]}
+          expected={
+              "0x474c":"timeline.top_0_minu", "0xd694":"timeline.top_1_minu",
+              "0x163c8":"timeline.bottom_0_minu", "0x1fa6c":"timeline.bottom_1_minu",
+              "0x29a30":"timeline.top_0_ho", "0x32af4":"timeline.top_1_ho",
+              "0x3b9a4":"timeline.bottom_0_ho", "0x46204":"timeline.bottom_1_ho",
+          }
+          for offset,parent_name in expected.items():
+              transform=by_offset.get(offset)
+              parent=by_offset.get(transform.get("parent_offset")) if transform else None
+              if parent is None or parent.get("name") != parent_name:
+                  raise SystemExit(f"Flip transform {offset} is not parented by {parent_name}")
+              child_timelines=[by_offset[o] for o in transform.get("child_offsets",[]) if o in by_offset]
+              for prefix in ("timeline.fir","timeline.seco"):
+                  child=next((c for c in child_timelines if c.get("name","").startswith(prefix)),None)
+                  if child is None:
+                      raise SystemExit(f"Flip transform {offset} is missing {prefix}")
+                  surfaces=[by_offset[o] for o in child.get("child_offsets",[]) if o in by_offset
+                            and re.fullmatch(r"[0-9]_(?:top|bottom)",by_offset[o].get("name","").strip())]
+                  if len(surfaces)!=10:
+                      raise SystemExit(f"Flip transform {offset} {prefix} has {len(surfaces)} digit surfaces, expected 10")
+          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)}")
           PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
