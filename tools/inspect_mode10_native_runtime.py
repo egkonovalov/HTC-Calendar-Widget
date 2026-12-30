@@ -205,7 +205,7 @@ def inspect(item: dict) -> list[str]:
         helper = ""
         timeline_camera_lookup_helper = ""
         timeline_camera_lookup_table = ""
-        timeline_viewport_lookup = ""
+        timeline_parent_lookup = ""
         camera_factory_callers = []
         texture_format_table = []
         native_trace_disassembly = []
@@ -358,17 +358,31 @@ def inspect(item: dict) -> list[str]:
                 viewport_literal = struct.unpack("<I", read_vaddr(data, sections, 0x7590c, 4))[0]
                 viewport_base = (viewport_literal + (0x758be + 4)) & 0xffffffff
                 viewport_raw = read_vaddr(data, sections, viewport_base, 16)
-                timeline_viewport_lookup = (
+                timeline_parent_lookup = (
                     f"literal=0x{viewport_literal:08x}; base=0x{viewport_base:08x}; "
                     f"key={viewport_raw.split(bytes([0]), 1)[0].decode('ascii', 'replace')}; raw={viewport_raw.hex()}"
                 )
             except (RuntimeError, struct.error):
-                timeline_viewport_lookup = "[Viewport lookup address could not be resolved]"
+                timeline_parent_lookup = "[Timeline lookup address could not be resolved]"
             # Find direct call sites to the native Camera factory thunk and
             # render-camera resolver. Preserve the containing function labels.
             targets = {"0x58084": "Camera factory thunk",
                        "0x758a8": "Timeline::GetRenderCamera"}
             current_function = "[unknown function]"
+            camera_factory_pointer_refs = []
+            # The factory is registered through ClassFactory/ClassContainer
+            # function pointers, so its references may be data relocations
+            # rather than direct BL instructions.
+            for section_name, section_base, section_offset, section_size in sections:
+                if section_name not in (".rodata", ".data", ".data.rel.ro", ".got"):
+                    continue
+                raw_section = data[section_offset:section_offset + section_size]
+                for offset in range(0, max(0, len(raw_section) - 3), 4):
+                    value = struct.unpack_from("<I", raw_section, offset)[0]
+                    if (value & ~1) == 0x58084:
+                        camera_factory_pointer_refs.append(
+                            f"{section_name}+0x{offset:x} (VA 0x{section_base + offset:x}) = 0x{value:08x}"
+                        )
             for index, line in enumerate(lines):
                 label = re.match(r"^\s*([0-9a-f]+) <(.+)>:$", line)
                 if label:
@@ -447,11 +461,14 @@ def inspect(item: dict) -> list[str]:
         "### Timeline camera lookup static table (referenced by BuildUpdateTree)",
         timeline_camera_lookup_table,
         "",
-        "### Timeline parent Viewport lookup used by GetRenderCamera",
-        timeline_viewport_lookup,
+        "### Timeline parent Timeline lookup used by GetRenderCamera",
+        timeline_parent_lookup,
         "",
         "### Direct callers of Camera factory and GetRenderCamera",
         "\\n\\n".join(camera_factory_callers),
+        "",
+        "### Static data references to Camera factory thunk",
+        "\\n".join(camera_factory_pointer_refs),
         "",
         "### Selected M10 parser/serializer disassembly",
         "\n\n".join(disassembly),
