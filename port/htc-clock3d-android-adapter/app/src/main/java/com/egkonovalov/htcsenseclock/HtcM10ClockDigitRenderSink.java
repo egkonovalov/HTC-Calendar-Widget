@@ -40,7 +40,12 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
                 || !Float.isFinite(density) || density <= 0f)
             throw new IllegalArgumentException("valid scene and viewport are required");
         this.assets=assets;
-        this.textureLoader=assets==null?null:HtcM10TextureAssetLoader.open(assets);
+        HtcM10TextureAssetLoader loadedTextures=null;
+        if(assets!=null) {
+            try { loadedTextures=HtcM10TextureAssetLoader.open(assets); }
+            catch(java.io.IOException missingTextureMap) { /* Keep text labels available. */ }
+        }
+        this.textureLoader=loadedTextures;
         this.scene=scene; this.widthPx=widthPx; this.heightPx=heightPx;
         this.density=density; this.landscape=landscape;
         this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
