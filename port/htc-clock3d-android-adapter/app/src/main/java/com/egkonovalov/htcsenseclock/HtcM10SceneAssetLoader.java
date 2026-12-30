@@ -42,14 +42,17 @@ public final class HtcM10SceneAssetLoader {
                 throw new JSONException("control count mismatch");
             List<Control> controls = new ArrayList<>();
             Map<String, Control> byName = new LinkedHashMap<>();
+            Map<String, Control> byOffset = new LinkedHashMap<>();
             for (int i = 0; i < sourceControls.length(); i++) {
                 JSONObject item = sourceControls.getJSONObject(i);
                 Control control = parseControl(item);
                 controls.add(control);
                 if (!control.name.isEmpty() && !byName.containsKey(control.name))
                     byName.put(control.name, control);
+                if (!control.offset.isEmpty() && !byOffset.containsKey(control.offset))
+                    byOffset.put(control.offset, control);
             }
-            return new Scene(sceneFile, controls, byName);
+            return new Scene(sceneFile, controls, byName, byOffset);
         }
     }
 
@@ -146,12 +149,27 @@ public final class HtcM10SceneAssetLoader {
         public final String fileName;
         public final List<Control> controls;
         private final Map<String, Control> byName;
+        private final Map<String, Control> byOffset;
         Scene(String fileName, List<Control> controls, Map<String, Control> byName) {
+            this(fileName, controls, byName, indexOffsets(controls));
+        }
+        Scene(String fileName, List<Control> controls, Map<String, Control> byName,
+              Map<String, Control> byOffset) {
             this.fileName = fileName;
             this.controls = Collections.unmodifiableList(new ArrayList<>(controls));
             this.byName = Collections.unmodifiableMap(new LinkedHashMap<>(byName));
+            this.byOffset = Collections.unmodifiableMap(new LinkedHashMap<>(byOffset));
+        }
+        private static Map<String, Control> indexOffsets(List<Control> controls) {
+            Map<String, Control> result = new LinkedHashMap<>();
+            for (Control control : controls)
+                if (!control.offset.isEmpty() && !result.containsKey(control.offset))
+                    result.put(control.offset, control);
+            return result;
         }
         public Control control(String name) { return byName.get(name); }
+        /** Offset is the stable identity: M10 scenes legitimately reuse names such as tile_all_. */
+        public Control controlAtOffset(String offset) { return byOffset.get(offset); }
         public Control timeline(String name) {
             Control control = byName.get(name);
             return control != null && control.isTimeline() ? control : null;
