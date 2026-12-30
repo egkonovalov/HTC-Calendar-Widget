@@ -206,6 +206,8 @@ jobs:
             assets/htc_m10/clock_weather_small.m10.json \
             assets/htc_m10/weather_scene.m10.json \
             assets/htc_m10/weather_full.m10.json \
+            assets/htc_m10_weather/weather_m_01.m10.json \
+            assets/htc_m10_weather/weather_m_44.m10.json \
             assets/htc_m10_v2/s_01.m10.json \
             assets/htc_m10_v2/s_15.m10.json \
             assets/htc_m10_v2/s_33.m10.json \
@@ -222,6 +224,13 @@ jobs:
           import json, pathlib
           base=pathlib.Path("app/src/main/assets")
           scene=json.loads((base/"htc_m10_v2/s_01.m10.json").read_text())
+          root=next((c for c in scene["controls"] if c["name"]=="s_01"),None)
+          markers={m.get("name") for m in (root or {}).get("markers",[]) if not m.get("truncated")}
+          if not {"In","Rest","Out"}.issubset(markers):
+              raise SystemExit("Animated HTC s_01 scene is missing its In/Rest/Out markers")
+          weather_scenes=list((base/"htc_m10_weather").glob("weather_m_*.m10.json"))
+          if len(weather_scenes)!=44:
+              raise SystemExit(f"Expected 44 same-release static weather scenes, got {len(weather_scenes)}")
           sprites=[c for c in scene["controls"] if c["native_class"]=="FxDynamicImage"]
           if not sprites:
               raise SystemExit("M10 v2 condition scene export has no dynamic-image controls")
@@ -233,7 +242,8 @@ jobs:
                    if not (base/"htc_m10_v2"/f"s_{value:02d}.m10.json").is_file()]
           if missing:
               raise SystemExit("Missing New Desire mapped HTC condition scenes: "+", ".join(missing))
-          print(f"v2_condition_sprites={len(sprites)} exact_texture_matches={len(resolution['resolved'])} "
+          print(f"animated_s_XX_sprites={len(sprites)} static_v14_weather_scenes={len(weather_scenes)} "
+                f"exact_texture_matches={len(resolution['resolved'])} "
                 f"unresolved={len(resolution['unresolved'])} ambiguous={len(resolution['ambiguous'])} "
                 f"mapped_condition_scenes={len(condition_ids)}")
           PY
