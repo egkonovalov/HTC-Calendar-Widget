@@ -14,11 +14,27 @@ The wrapper word is retained as the authoritative raw value. A float interpretat
 | `Frozen` | Always `0x00000000`; child payload one byte `0x22` | Preserve raw; zero is observed, but the field's runtime semantics are not proven. |
 | `TimelineInFrame` | Always `0x00000000`; child payload begins with marker `0x0e4a4722` | Raw integer 0 is consistent with a frame index. |
 | `FramesPerSecond` | Always `0x00000001`; child payload begins with marker `0x0e4a4722` | Raw integer 1, not float32 (which would be approximately 1.4e-45). |
-| `PlaybackMode` | Always `0x3f800000` | Float32 view is 1.0, but the mode enum meaning is unknown. Keep raw word too. |
+| `PlaybackMode` | Always `0x3f800000` | Float32 view is 1.0; the original `FxPlaybackMode` enum defines numeric 1 as `LOOPING`. Keep raw word too. |
 | `PlaybackState` | Always `0x41f00000` | Float32 view is 30.0; enum/state meaning remains unknown. Keep raw word too. |
 | `PlaybackSpeed` | Float32-representable values: clock 10–619; forecast 706–712; weather_full 1420 | Float32 view is useful for comparison, but units and meaning are unknown. Do not treat as a real-time speed multiplier. |
 | `TimelineDuration` | Zero in clock scenes; `0xc1880000` in four forecast timelines | Forecast raw value has float32 view -17.0. The negative value makes a naïve duration interpretation unsafe. |
 | `Duration` | Zero in clock scenes; forecast timelines `0x421c0000`, `0x42240000`, `0x422c0000`, `0x42340000` | Float32 views 39, 41, 43, 45. These do not equal the complete marker schedule ending at frame 103, so they are not simply total timeline frame lengths. |
+
+
+## Confirmed Fusion FX enum values
+
+The original `com.htc.fusion.fx.FxPlaybackMode` class defines:
+
+| Numeric value | Constant |
+|---:|---|
+| -1 | `NOT_SET` |
+| 0 | `STOP_AT_END` |
+| 1 | `LOOPING` |
+| 2 | `PING_PONG` |
+
+Therefore the observed `PlaybackMode` value 1 is now confirmed as `LOOPING`, rather than a guessed interpretation.
+
+The original `FxTimeMapFunction` class defines `EASE_OUT_ELASTIC = 30`. The observed `PlaybackState` float32 view of 30.0 numerically matches that constant, but the serialized property-to-enum relationship is not yet proven. The graph retains this only as a correlation candidate.
 
 ## Important correction
 
