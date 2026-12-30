@@ -870,7 +870,7 @@ def inspect(item: dict) -> list[str]:
         "\n".join(text_symbol_inventory),
         "",
         "### Native Text field access scan",
-        "\\n".join(text_field_accesses),
+        "\n".join(text_field_accesses),
         "",
         "### Local Text layout and render method traces",
         "\n\n".join(local_text_method_disassembly),
