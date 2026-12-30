@@ -121,7 +121,8 @@ public final class HtcM10TextureRenderer {
             float[] pivot=pivot(control);
             Bitmap bitmap=textures.bitmapFor(control.name);
             if (bitmap == null) continue;
-            sprites.add(new Sprite(control,bitmap,transform,vertices,i));
+            sprites.add(new Sprite(control,bitmap,transform,vertices,
+                    sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i));
         }
         Collections.sort(sprites, Comparator
                 .comparingInt((Sprite item)->item.transform.layer)
