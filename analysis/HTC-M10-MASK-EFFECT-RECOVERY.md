@@ -125,6 +125,13 @@ scenes. They remain unsupported general Fusion capabilities.
 4. Keep Type-1 polygon/plane selection clipping as a separate capability for
    scenes that actually use Type 1.
 
+
+## Type-2 hit-test winding parity (2026-12-31)
+
+The full native `Mask::PointInMask()` and `Math::PointPlaneTest()` traces establish the exact Type-2 predicate. For each triangle, native code constructs three edge planes and accepts the point only when all three `PointPlaneTest` calls pass; it then advances by three vertices and repeats for the remaining triangles. `PointPlaneTest` evaluates the plane-normal dot product and compares it with zero using a non-negative test. It is not an orientation-agnostic barycentric test.
+
+The two actual `MaskVertices` keyframe lists in `clock_weather_half.m10` contain 7 triangles each. All 14 source triangles have counter-clockwise XY winding and Z=0. `HtcM10MaskHitTester` now mirrors the native positive half-space rule (`cross(edge, point-edgeStart) >= 0`, with a small edge tolerance) instead of accepting either winding. A JVM regression test verifies that the original counter-clockwise order is accepted and the reversed order is rejected. This keeps the local XY shortcut tied to the verified planar source geometry; it is not a general arbitrary-3D mask implementation.
+
 The renderer's homogeneous six-plane frustum clipping is a separate camera
 primitive and does not substitute for native mask hit testing.
 
