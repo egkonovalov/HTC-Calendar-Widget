@@ -58,7 +58,7 @@ public final class HtcM10RenderTransform {
         Object value = property.value;
         if (!(value instanceof JSONArray)) return null;
         JSONArray array = (JSONArray) value;
-        if (array.length() != staticWidth)
+        if (array.length() < staticWidth || array.length() > animatedWidth)
             throw new IllegalArgumentException("unexpected static " + name + " width");
         return new float[]{finite((float) array.optDouble(0, Double.NaN)),
                 finite((float) array.optDouble(1, Double.NaN))};
