@@ -1,0 +1,63 @@
+package com.egkonovalov.htcsenseclock;
+
+import org.junit.Test;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import static org.junit.Assert.*;
+
+public class HtcClockPlaybackScriptTest {
+    private static final class RecordingPort implements FusionFxControlPort {
+        final List<String> calls = new ArrayList<>();
+        @Override public boolean hasControl(String name) { return name != null; }
+        @Override public void setText(String name, CharSequence text) {}
+        @Override public void setVisible(String name, boolean visible) {}
+        @Override public void setFrame(String name, float frame) {}
+        @Override public void playMarker(String name, String marker,
+                FusionFxPlaybackMode mode, float speed, boolean trigger,
+                int delay, FusionFxTimeMapFunction map) {
+            calls.add("marker:" + name + ":" + marker + ":" + mode + ":" + speed + ":" + trigger + ":" + map);
+        }
+        @Override public void playFrames(String name, int start, int end,
+                FusionFxPlaybackMode mode, float speed, boolean trigger,
+                int delay, FusionFxTimeMapFunction map) {
+            calls.add("frames:" + name + ":" + start + ":" + end + ":" + mode + ":" + speed + ":" + trigger + ":" + map);
+        }
+        @Override public void playWithName(String name, String playbackName,
+                int start, int end, FusionFxPlaybackMode mode, float speed,
+                boolean trigger, int delay, FusionFxTimeMapFunction map) {}
+        @Override public boolean isPlaying(String name) { return false; }
+        @Override public void stop(String name) {}
+    }
+
+    @Test public void digitFlipMatchesOriginalResetThenPlaySequence() {
+        RecordingPort port = new RecordingPort();
+        assertTrue(HtcClockPlaybackScript.playDigitFlip(port, "timeline.flip_minute", 2));
+        assertEquals(1.0f, HtcClockPlaybackScript.digitFlipSpeed(2), 0.0f);
+        assertEquals(0.5f, HtcClockPlaybackScript.digitFlipSpeed(1), 0.0f);
+        assertEquals(Arrays.asList(
+                "frames:timeline.flip_minute:0:0:STOP_AT_END:1.0:false:LINEAR",
+                "frames:timeline.flip_minute:0:10:STOP_AT_END:1.0:true:LINEAR"
+        ), port.calls);
+    }
+
+    @Test public void temperatureLayoutUsesLongestHighLowString() {
+        assertEquals("position_1", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("8°", "-2°"));
+        assertEquals("position_2", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("12°", "-5°"));
+        assertEquals("position_3", HtcClockPlaybackScript.weatherTemperatureLayoutMarker("100°", "-12°"));
+    }
+
+    @Test public void weatherConditionStartsInAndSunnyOverlayOnlyWhenNeeded() {
+        RecordingPort sunny = new RecordingPort();
+        assertTrue(HtcClockPlaybackScript.playWeatherCondition(
+                sunny, "timeline.s_01", "timeline.sunlight", true));
+        assertEquals(2, sunny.calls.size());
+        assertTrue(sunny.calls.get(0).contains(":In:"));
+        assertTrue(sunny.calls.get(1).contains(":weather_overlay_light:"));
+
+        RecordingPort cloudy = new RecordingPort();
+        assertTrue(HtcClockPlaybackScript.playWeatherCondition(
+                cloudy, "timeline.s_04", "timeline.sunlight", false));
+        assertEquals(1, cloudy.calls.size());
+    }
+}
