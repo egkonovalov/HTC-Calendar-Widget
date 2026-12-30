@@ -41,9 +41,10 @@ public final class HtcM10HierarchyTransform {
         while(current!=null) {
             if(guard++>scene.controls.size()) throw new IllegalArgumentException("cyclic M10 parent chain");
             chain.add(current);
-            current=current.parentOffset==null?null:scene.controlAtOffset(current.parentOffset);
-            if(chain.size()>1 && current==null)
-                throw new IllegalArgumentException("M10 parent offset does not resolve");
+            String parentOffset=current.parentOffset;
+            current=parentOffset==null?null:scene.controlAtOffset(parentOffset);
+            if(parentOffset!=null && current==null)
+                throw new IllegalArgumentException("M10 parent offset does not resolve: "+parentOffset);
         }
         Collections.reverse(chain);
         float x=0,y=0,z=0,sx=1,sy=1,opacity=1;
