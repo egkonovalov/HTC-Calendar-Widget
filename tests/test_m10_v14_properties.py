@@ -3,7 +3,7 @@ import unittest
 import uuid
 
 from tools.decode_m10_v14_properties import (
-    PROPERTY_ID_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, STRING_MARKER,
+    PROPERTY_ID_NAMES, NATIVE_TYPE_NAMES, decode_property_bag, decode_marked_vector, decode_markers, decode_vector_track, decode_scalar_track, decode_rotation_track, STRING_MARKER,
     property_id,
 )
 
@@ -39,6 +39,16 @@ class V14PropertyBagTests(unittest.TestCase):
         result = decode_property_bag(bytes(payload))
         self.assertIsNotNone(result)
         self.assertTrue(result["truncated"])
+
+    def test_scene_container_guids_from_native_registry(self):
+        self.assertEqual(
+            NATIVE_TYPE_NAMES["dfe642e7-c66f-4170-bd36-cb5153e60a5f"],
+            "FxSceneContainer",
+        )
+        self.assertEqual(
+            NATIVE_TYPE_NAMES["6e1188c0-8340-47d3-b6b9-2d4c059d1256"],
+            "FxCellSceneContainer",
+        )
 
     def test_known_property_hashes(self):
         self.assertEqual(PROPERTY_ID_NAMES[property_id("Position")], "Position")
