@@ -32,7 +32,7 @@ public class HtcClockPlaybackScriptTest {
 
     @Test public void digitFlipMatchesOriginalResetThenPlaySequence() {
         RecordingPort port = new RecordingPort();
-        assertTrue(HtcClockPlaybackScript.playDigitFlip(port, ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE, 2));
+        assertTrue(HtcClockPlaybackScript.playDigitFlip(port, ClockWeatherControlNames.MINUTE_FLIP_ANIMATION, 2));
         assertEquals(1.0f, HtcClockPlaybackScript.digitFlipSpeed(2), 0.0f);
         assertEquals(0.5f, HtcClockPlaybackScript.digitFlipSpeed(1), 0.0f);
         assertEquals(Arrays.asList(
@@ -45,16 +45,16 @@ public class HtcClockPlaybackScriptTest {
         RecordingPort minute = new RecordingPort();
         assertTrue(HtcClockPlaybackScript.playMinuteFlip(minute, 1));
         assertTrue(minute.calls.get(0).startsWith(
-                "frames:" + ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE + ":0:0:"));
+                "frames:" + ClockWeatherControlNames.MINUTE_FLIP_ANIMATION + ":0:0:"));
         assertTrue(minute.calls.get(1).startsWith(
-                "frames:" + ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE + ":0:10:"));
+                "frames:" + ClockWeatherControlNames.MINUTE_FLIP_ANIMATION + ":0:10:"));
 
         RecordingPort hour = new RecordingPort();
         assertTrue(HtcClockPlaybackScript.playHourFlip(hour, 2));
         assertTrue(hour.calls.get(0).startsWith(
-                "frames:" + ClockWeatherControlNames.HOUR_TILE_FLIP_TIMELINE + ":0:0:"));
+                "frames:" + ClockWeatherControlNames.HOUR_FLIP_ANIMATION + ":0:0:"));
         assertTrue(hour.calls.get(1).startsWith(
-                "frames:" + ClockWeatherControlNames.HOUR_TILE_FLIP_TIMELINE + ":0:10:"));
+                "frames:" + ClockWeatherControlNames.HOUR_FLIP_ANIMATION + ":0:10:"));
     }
 
     @Test public void digitLayoutMatchesOriginalSingleDoubleAnd24HourRules() {
