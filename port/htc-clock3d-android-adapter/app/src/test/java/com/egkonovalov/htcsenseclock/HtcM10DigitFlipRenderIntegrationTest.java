@@ -32,13 +32,13 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("original minute layer topology must be complete",
                 HtcDigitControlTopology.inspect(scene,ClockWeatherControlNames.MINUTE_FLIP_TIMELINE)
                         .hasCompleteLayerSet());
-        HtcDigitControlBinding.bind(scene,
+        bindWithContext(scene,
                 new HtcDigitFlipSequence.Step(34,34,0,1.0f,60).slotState(),
                 ClockWeatherControlNames.MINUTE_FLIP_TIMELINE);
         assertTrue("original hour layer topology must be complete",
                 HtcDigitControlTopology.inspect(scene,ClockWeatherControlNames.HOUR_FLIP_TIMELINE)
                         .hasCompleteLayerSet());
-        HtcDigitControlBinding.bind(scene,
+        bindWithContext(scene,
                 new HtcDigitFlipSequence.Step(12,12,0,1.0f,24).slotState(),
                 ClockWeatherControlNames.HOUR_FLIP_TIMELINE);
         HtcM10TextureAssetLoader.open(assets);
@@ -127,6 +127,16 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("hour mid-flip must alter the rendered M10 image",
                 differentPixels(initial,sink.render())>20);
         controller.stop();
+    }
+
+    private static void bindWithContext(HtcM10SceneAssetLoader.Scene scene,
+                                         HtcDigitSlotState state,String root) {
+        try {
+            HtcDigitControlBinding.bind(scene,state,root);
+        } catch (RuntimeException failure) {
+            throw new AssertionError("DigitControl bind failed for " + root + ": "
+                    + failure.getClass().getName() + ": " + failure.getMessage(),failure);
+        }
     }
 
     private static int nonTransparentPixels(Bitmap bitmap) {
