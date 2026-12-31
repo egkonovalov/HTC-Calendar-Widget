@@ -66,6 +66,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
                 assets,scene,530,344,1f,true,labels,12,34);
         assertEquals(3f,sink.digitFrameOverrides().get("0x4cf8"),0f);
         assertEquals(1f,sink.digitFrameOverrides().get("0x2a0d0"),0f);
+        assertEquals("0x4cf8",HtcM10CanvasRenderer.digitTimelineForControl(
+                scene,digitSprite,sink.digitFrameOverrides()));
         HtcM10HierarchyTransform.World initialWorld=HtcM10HierarchyTransform.resolve(
                 scene,digitSprite,sink.sampledFrames());
         assertTrue("original digit sprite must be visible",initialWorld.visible);
@@ -135,6 +137,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         Bitmap initial=sink.render();
         HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x2d488");
         assertNotNull("expected original hour digit sprite",sprite);
+        assertEquals("0x2a0d0",HtcM10CanvasRenderer.digitTimelineForControl(
+                scene,sprite,sink.digitFrameOverrides()));
         HtcM10HierarchyTransform.World before=HtcM10HierarchyTransform.resolve(
                 scene,sprite,sink.sampledFrames());
 
