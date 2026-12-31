@@ -473,6 +473,31 @@ def inspect(item: dict) -> list[str]:
                 "### Text::CalcTextRenderRect (0x6b030)\n"
                 + disassemble(lib, 0x6b030, 0x430).strip(),
             ])
+            # Text::InternalRender dispatches through the Text object's vtable at
+            # address-point offsets 0xac and 0xb0. Resolve these exact callbacks
+            # to identify the native glyph/text draw implementation.
+            text_vtable = next((line.split() for line in symbols.splitlines()
+                                if line.rstrip().endswith("_ZTVN6fusion6mode104TextE")), None)
+            if text_vtable and len(text_vtable) >= 8:
+                vtable_address = int(text_vtable[1], 16)
+                for slot_offset in (0xac, 0xb0):
+                    slot_address = vtable_address + 8 + slot_offset
+                    target = struct.unpack("<I", read_vaddr(data, sections, slot_address, 4))[0]
+                    target_address = target & ~1
+                    target_size = 0x180
+                    for line in symbols.splitlines():
+                        entry = line.split()
+                        if len(entry) >= 8 and entry[3] == "FUNC":
+                            try:
+                                if (int(entry[1], 16) & ~1) == target_address:
+                                    target_size = max(0x10, int(entry[2], 10))
+                                    break
+                            except (ValueError, IndexError):
+                                pass
+                    native_trace_disassembly.append(
+                        f"### Text vtable slot +0x{slot_offset:x} -> 0x{target_address:x} ({target_size} bytes)\n"
+                        + disassemble(lib, target_address, target_size).strip()
+                    )
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
             # Some Text layout methods are local symbols and absent from .dynsym.
