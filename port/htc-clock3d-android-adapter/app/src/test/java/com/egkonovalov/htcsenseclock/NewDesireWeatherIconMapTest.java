@@ -32,4 +32,11 @@ public class NewDesireWeatherIconMapTest {
             assertEquals("WMO "+codes[i]+" night="+night,expected[i],
                     NewDesireWeatherIconMap.iconId(codes[i],night));
     }
+
+    @Test public void selectsTheOriginalStaticClockIconSceneByIconId() {
+        assertEquals("weather_m_01.m10",NewDesireWeatherIconMap.sceneAssetName(0,false));
+        assertEquals("weather_m_33.m10",NewDesireWeatherIconMap.sceneAssetName(0,true));
+        assertEquals("weather_m_41.m10",NewDesireWeatherIconMap.sceneAssetName(95,false)==null
+                ? "" : NewDesireWeatherIconMap.sceneAssetName(95,false));
+    }
 }
