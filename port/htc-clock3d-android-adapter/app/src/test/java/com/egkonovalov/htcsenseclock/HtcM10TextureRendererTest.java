@@ -27,14 +27,14 @@ public class HtcM10TextureRendererTest {
                 HtcM10TextureRenderer.sourcePoints(control(props),100,200),0.001f);
     }
 
-    @Test public void decodesNativeRawM10BooleanDepthSortFlag() {
+    @Test public void decodesNativeRawM10BooleanDepthSortFlag() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("DepthSort",HtcM10SceneAssetLoader.Property.raw("22",null,
                 0xffffffffL,null));
         assertTrue(HtcM10TextureRenderer.booleanProperty(control(props),"DepthSort"));
     }
 
-    @Test public void rawM10FalseBooleanDoesNotEnableDepthSort() {
+    @Test public void rawM10FalseBooleanDoesNotEnableDepthSort() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("DepthSort",HtcM10SceneAssetLoader.Property.raw("22",null,0L,null));
         assertFalse(HtcM10TextureRenderer.booleanProperty(control(props),"DepthSort"));
