@@ -64,6 +64,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
+            cd port/htc-clock3d-android-adapter
             gradle :app:connectedDebugAndroidTest --stacktrace
       - name: Verify original Sense4 screen and HTC widget in APK
         working-directory: port/htc-clock3d-android-adapter
