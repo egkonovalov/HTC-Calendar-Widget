@@ -288,7 +288,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: htc-clock3d-jvm-test-report
-          path: app/build/test-results/testDebugUnitTest/*.xml
+          path: port/htc-clock3d-android-adapter/app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
