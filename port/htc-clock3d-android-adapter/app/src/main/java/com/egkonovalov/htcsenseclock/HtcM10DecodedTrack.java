@@ -52,6 +52,15 @@ public final class HtcM10DecodedTrack {
         return HtcM10FrameSampler.scalar(frames, scalars, frame, timeMap);
     }
 
+    /** Hold the preceding keyframe; used by original HTC digit-surface opacity tracks. */
+    public float sampleScalarStep(float frame) {
+        requireKind(Kind.SCALAR);
+        if(frames.length==0)return 0f;
+        int selected=0;
+        while(selected+1<frames.length&&frame>=frames[selected+1])selected++;
+        return scalars[selected];
+    }
+
     public float[] sampleVector3(float frame, FusionFxTimeMapFunction timeMap) {
         requireKind(Kind.VECTOR3);
         return HtcM10FrameSampler.vector3(frames, vectors, frame, timeMap);
