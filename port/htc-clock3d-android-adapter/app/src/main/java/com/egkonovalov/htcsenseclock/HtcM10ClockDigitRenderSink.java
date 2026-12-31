@@ -55,7 +55,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         this.fittedSceneStyle=HtcM10CanvasRenderer.fittedStyleForScene(
                 scene,widthPx,heightPx,density,landscape);
         this.sceneCamera=new HtcM10CameraMatrices(HtcM10DeviceCameraSetup.create(widthPx,heightPx));
-        this.weatherHitbox=scene.control("button.weather.hitbox");
+        this.weatherHitbox=scene.control(ClockWeatherControlNames.WEATHER_HITBOX);
         HtcM10SceneAssetLoader.Control foundMask=null;
         if(this.weatherHitbox!=null) for(HtcM10SceneAssetLoader.Control control:scene.controls)
             if(control.isMask()&&this.weatherHitbox.offset.equals(control.parentOffset)){foundMask=control;break;}
