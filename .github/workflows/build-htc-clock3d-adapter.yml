@@ -283,6 +283,13 @@ jobs:
           PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
+      - name: Upload detailed JVM test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock3d-jvm-test-report
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
       - name: Verify HTC M10 assets are packaged in the APK
