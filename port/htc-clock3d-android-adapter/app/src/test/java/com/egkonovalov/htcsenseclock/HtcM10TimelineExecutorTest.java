@@ -162,6 +162,39 @@ public class HtcM10TimelineExecutorTest {
         assertTrue(player.isPlaying(container.name));
     }
 
+
+    @Test public void finalMarkerUsesLastAnimatedDescendantFrame() {
+        HtcM10SceneAssetLoader.Marker rest=
+                new HtcM10SceneAssetLoader.Marker(10,1,"Rest",false);
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"scenecontainer.forecast_weather_sta",
+                "FxSceneContainer",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.singletonList(rest),Collections.emptyMap());
+        java.util.Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Opacity",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.scalar(new int[]{10,20,30},new float[]{0f,1f,1f}),
+                null,null));
+        HtcM10SceneAssetLoader.Control child=new HtcM10SceneAssetLoader.Control(
+                "0x20","0x10",Collections.emptyList(),"weather_icon",
+                "FxTextureControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),properties);
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,child);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        names.put(root.name,root); names.put(child.name,child);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,names);
+        FakeScheduler scheduler=new FakeScheduler();
+        List<Float> frames=new ArrayList<>();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,controlFrames,done,event)->frames.add(frame),null,10);
+        player.playMarker(root.name,"Rest",FusionFxPlaybackMode.LOOPING,1f,false,0,
+                FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(200);
+        assertTrue(player.isPlaying(root.name));
+        assertTrue(frames.stream().anyMatch(frame->frame>10f&&frame<=30f));
+        player.stop(root.name);
+    }
+
     @Test public void loopingPlaybackReemitsItsFirstFrameAtEachCycleBoundary(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
