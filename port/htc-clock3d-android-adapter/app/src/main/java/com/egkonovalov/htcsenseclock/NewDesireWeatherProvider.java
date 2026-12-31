@@ -80,11 +80,11 @@ public final class NewDesireWeatherProvider {
         });
     }
 
-    /** New Desire weather_settings update_minutes choices: 15, 30, 60, 120, 240; default 60. */
+    /** New Desire choices with this port's required 30-minute default. */
     static int updateIntervalMinutes(int value) {
         switch(value) {
             case 15: case 30: case 60: case 120: case 240: return value;
-            default: return 60;
+            default: return DEFAULT_UPDATE_INTERVAL_MINUTES;
         }
     }
 
