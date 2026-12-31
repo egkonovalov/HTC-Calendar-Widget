@@ -195,6 +195,38 @@ public class HtcM10TimelineExecutorTest {
         player.stop(root.name);
     }
 
+
+    @Test public void markerPlaybackCanTargetSecondTimelineWithDuplicateNameByOffset() {
+        HtcM10SceneAssetLoader.Control first=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"timeline.weather_type","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),
+                Collections.singletonList(new HtcM10SceneAssetLoader.Marker(2,1,"position_1",false)),
+                Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control second=new HtcM10SceneAssetLoader.Control(
+                "0x20",null,Collections.emptyList(),"timeline.weather_type","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),
+                java.util.Arrays.asList(
+                        new HtcM10SceneAssetLoader.Marker(12,1,"position_1",false),
+                        new HtcM10SceneAssetLoader.Marker(20,1,"position_2",false)),
+                Collections.emptyMap());
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(first,second);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        names.put(first.name,first);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,names);
+        FakeScheduler scheduler=new FakeScheduler();
+        List<Float> frames=new ArrayList<>();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,controlFrames,done,event)->frames.add(frame),null,10);
+        player.playMarkerAtOffset("0x20","position_1",FusionFxPlaybackMode.STOP_AT_END,
+                1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        assertEquals(12f,frames.get(0),0.001f);
+        assertTrue(player.isPlaying("0x20"));
+        scheduler.advanceTo(80);
+        assertEquals(20f,frames.get(frames.size()-1),0.001f);
+        assertFalse(player.isPlaying("0x20"));
+    }
+
     @Test public void loopingPlaybackReemitsItsFirstFrameAtEachCycleBoundary(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
