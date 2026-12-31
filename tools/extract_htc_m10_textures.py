@@ -63,6 +63,7 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
         ]
         extracted = {}
         unmatched = []
+        near_matches = []
         for requested in refs:
             candidates = []
             alias = ALIASES.get(requested)
@@ -108,6 +109,20 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
                     break
             if not chosen:
                 unmatched.append(requested)
+                requested_stem = Path(requested).stem.casefold()
+                candidates = []
+                for apk_path, archive, _lower_to_name in indexes:
+                    for entry in archive.namelist():
+                        path = Path(entry)
+                        if path.suffix.lower() not in IMAGE_SUFFIXES:
+                            continue
+                        if path.stem.casefold() == requested_stem:
+                            candidates.append(f"{apk_path.name}:{entry}")
+                if candidates:
+                    near_matches.append({
+                        "requested": requested,
+                        "exact_stem_candidates": sorted(set(candidates)),
+                    })
                 continue
             apk_path, archive, actual, reason = chosen
             data = archive.read(actual)
@@ -156,6 +171,7 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
             "requested_texture_names": refs,
             "resolved": extracted,
             "unresolved": unmatched,
+            "near_matches": near_matches,
             "supplemental_assets": supplemental,
         }
         (output / "texture-map.json").write_text(
@@ -180,6 +196,10 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
             lines.append(f"| {requested} | {info['source_apk_entry']} | {info['mapping_note']} |")
         for requested in unmatched:
             lines.append(f"| {requested} | — | not found; no alias guessed |")
+        if near_matches:
+            lines.extend(["", "## Exact-stem candidates requiring manual visual verification", ""])
+            for item in near_matches:
+                lines.append(f"- {item['requested']}: {', '.join(item['exact_stem_candidates'])}")
         (output / "texture-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         return manifest
     finally:
