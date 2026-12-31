@@ -46,7 +46,7 @@ public final class Sense4WeatherActivity extends Activity {
         refresh.setOnClickListener(v->Sense4WeatherProvider.refreshNow(this,s->showForecast(false)));
         Button units=new Button(this); units.setText("°C / °F"); content.addView(units);
         forecastContent=new LinearLayout(this); forecastContent.setOrientation(LinearLayout.VERTICAL); content.addView(forecastContent);
-        units.setOnClickListener(v->{android.content.SharedPreferences p=getSharedPreferences("weather_settings",0);
+        units.setOnClickListener(v->{android.content.SharedPreferences p=getSharedPreferences("weather",0);
             p.edit().putBoolean("fahrenheit",!p.getBoolean("fahrenheit",false)).apply(); showForecast(false);});
     }
     private void showForecast(boolean request) {
@@ -57,7 +57,7 @@ public final class Sense4WeatherActivity extends Activity {
             if(request)Sense4WeatherProvider.refreshOnOpen(this,s->showForecast(false));
             return;
         }
-        int i=f.todayIndex(); boolean fahrenheit=getSharedPreferences("weather_settings",0).getBoolean("fahrenheit",false);
+        int i=f.todayIndex(); boolean fahrenheit=getSharedPreferences("weather",0).getBoolean("fahrenheit",false);
         status.setText(Sense4WeatherProvider.city(this)+" · обновлено "+new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(f.fetchedAt)));
         add(text(Sense4WeatherProvider.degree(f.temperature,fahrenheit),56,true),8);
         add(text(Sense4WeatherProvider.condition(this,f.wmo,f.day),22,true),2);
