@@ -11,6 +11,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.junit.Assume;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,6 +70,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("original digit sprite must have opacity",initialWorld.opacity>0f);
 
         Bitmap initial=renderWithContext(sink,"initial clock frame");
+        writeDiagnosticBitmap("hour-initial.png",initial);
+        writeDiagnosticBitmap("minute-initial.png",initial);
         assertTrue("original clock M10 must draw visible textured content",
                 nonTransparentPixels(initial)>100);
 
@@ -136,9 +140,25 @@ public class HtcM10DigitFlipRenderIntegrationTest {
                 +Math.abs(before.rotation[3]-during.rotation[3]);
         assertTrue("sampled original hour flip track must rotate its digit sprite",
                 rotationDelta>0.01f);
+        Bitmap hourMid=renderWithContext(sink,"hour mid-flip frame");
+        writeDiagnosticBitmap("hour-mid-flip.png",hourMid);
         assertTrue("hour mid-flip must alter the rendered M10 image",
-                differentPixels(initial,renderWithContext(sink,"hour mid-flip frame"))>20);
+                differentPixels(initial,hourMid)>20);
         controller.stop();
+    }
+
+    private static void writeDiagnosticBitmap(String name,Bitmap bitmap) {
+        try {
+            File directory=new File("build/reports/clock-render-diagnostics");
+            if(!directory.exists()&&!directory.mkdirs()) throw new IOException("cannot create "+directory);
+            File file=new File(directory,name);
+            try(FileOutputStream output=new FileOutputStream(file)) {
+                if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,output))
+                    throw new IOException("PNG compression failed for "+name);
+            }
+        } catch(IOException failure) {
+            throw new AssertionError("cannot save render diagnostic "+name,failure);
+        }
     }
 
     private static Bitmap renderWithContext(HtcM10ClockDigitRenderSink sink,String phase) {
