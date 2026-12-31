@@ -32,6 +32,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: port/htc-clock3d-android-adapter
@@ -214,7 +215,7 @@ jobs:
           script: |
             cd port/htc-clock3d-android-adapter
             set +e
-            gradle :app:connectedDebugAndroidTest --stacktrace
+            timeout --signal=TERM --kill-after=30s 12m gradle :app:connectedDebugAndroidTest --stacktrace
             test_status=$?
             adb pull /sdcard/Android/data/com.egkonovalov.htcsenseclock/files/clock-render-diagnostics ./clock-render-diagnostics || true
             exit $test_status
