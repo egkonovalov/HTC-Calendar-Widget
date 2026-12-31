@@ -1,5 +1,5 @@
 name: Build HTC Sense Clock Android adapter
-# The JVM test suite includes M10 width endianness, multiline, Unicode-boundary, and ellipsis regression coverage.
+# The JVM test suite includes M10 width endianness, authored LineHeight, multiline, Unicode-boundary, and ellipsis regression coverage.
 on:
   workflow_dispatch:
   push:
