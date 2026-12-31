@@ -24,6 +24,17 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
         tickRegistered=true;
     }
 
+    /** Called by the original Sense4 app whenever its shared forecast cache changes. */
+    public static void refreshFromSense4(Context context) {
+        Context app=context.getApplicationContext();
+        AppWidgetManager manager=AppWidgetManager.getInstance(app);
+        int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(app,HtcSenseClockWidgetProvider.class));
+        if(ids.length==0)return;
+        ensureTickReceiver(app);
+        HtcClockTickReceiver.schedule(app);
+        WidgetRenderer.updateAll(app,manager,ids);
+    }
+
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         ensureTickReceiver(context);
         HtcClockTickReceiver.schedule(context.getApplicationContext());
