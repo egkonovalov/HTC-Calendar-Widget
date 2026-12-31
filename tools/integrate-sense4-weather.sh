@@ -27,6 +27,28 @@ src=src.replace(needle,needle+"\n\nimport com.egkonovalov.htcsenseclock.R;",1)
 pathlib.Path(sys.argv[2]).write_text(src,encoding="utf-8")
 PY
 done
+
+# Repair the small set of JADX 1.4.7 type/checked-exception reconstruction defects.
+python3 - "$DEST" <<'PYFIX'
+import pathlib,re,sys
+root=pathlib.Path(sys.argv[1])
+p=root/"WeatherActivity.java"
+s=p.read_text(encoding="utf-8")
+s=re.sub(r'\n\s*try\s*\{\s*\}\s*catch\s*\(IOException e\)\s*\{\s*failed\s*=\s*true;\s*\}\s*\n', '\n', s, count=1)
+s=re.sub(r'(?m)^(\s*)String json = OpenMeteo\.forecast\(c\.lat, c\.lon\);',
+         r'\1String json;\n\1try {\n\1    json = OpenMeteo.forecast(c.lat, c.lon);\n\1} catch (IOException e) {\n\1    failed = true;\n\1    continue;\n\1}', s, count=1)
+p.write_text(s,encoding="utf-8")
+p=root/"WeatherScene.java"
+s=p.read_text(encoding="utf-8")
+s=s.replace("int i3 = true;", "boolean i3 = true;")
+s=s.replace("int c2 = 0;", "boolean c2 = false;")
+p.write_text(s,encoding="utf-8")
+p=root/"MinuteClocks.java"
+s=p.read_text(encoding="utf-8")
+s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
+            "DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L).toString() : \"\";")
+p.write_text(s,encoding="utf-8")
+PYFIX
 python3 - "$TMP/decoded" "$APP/src/main" <<'PY'
 import pathlib,shutil,sys,xml.etree.ElementTree as ET
 decoded=pathlib.Path(sys.argv[1]); main=pathlib.Path(sys.argv[2])
