@@ -64,6 +64,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
                 nonTransparentPixels(digitTexture)>0);
         HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                 assets,scene,530,344,1f,true,labels,12,34);
+        assertEquals(3f,sink.digitFrameOverrides().get("0x4cf8"),0f);
+        assertEquals(1f,sink.digitFrameOverrides().get("0x2a0d0"),0f);
         HtcM10HierarchyTransform.World initialWorld=HtcM10HierarchyTransform.resolve(
                 scene,digitSprite,sink.sampledFrames());
         assertTrue("original digit sprite must be visible",initialWorld.visible);
