@@ -61,6 +61,42 @@ s=p.read_text(encoding="utf-8")
 s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
             "DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L).toString() : \"\";")
 p.write_text(s,encoding="utf-8")
+
+# Keep the HTC widget on the original Sense4 city list and per-city forecast files.
+p=root/"WeatherWidgets.java"
+s=p.read_text(encoding="utf-8")
+s=s.replace("import android.content.ComponentName;", "import android.content.ComponentName;\\nimport com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider;")
+old="""        if (flips > 0) {
+            MinuteClocks.updateAll(c);
+        }
+        schedule(c, total2 + flips > 0 || MinuteClocks.hasFeedWidgets(c));"""
+new="""        if (flips > 0) {
+            MinuteClocks.updateAll(c);
+        }
+        boolean hasHtcWidget = m.getAppWidgetIds(new ComponentName(c, HtcSenseClockWidgetProvider.class)).length > 0;
+        if (hasHtcWidget) HtcSenseClockWidgetProvider.refreshFromSense4(c);
+        schedule(c, total2 + flips > 0 || MinuteClocks.hasFeedWidgets(c) || hasHtcWidget);"""
+if old not in s: raise SystemExit("WeatherWidgets.updateAll patch target missing")
+s=s.replace(old,new,1)
+old="""        }
+        return out;
+    }
+
+    static void refreshSoon(Context c) {"""
+new="""        }
+        if (m.getAppWidgetIds(new ComponentName(c, HtcSenseClockWidgetProvider.class)).length > 0 && !cities.isEmpty()) {
+            Store store = new Store(c);
+            int index = Math.max(0, Math.min(store.prefs.getInt("index", 0), cities.size() - 1));
+            City selected = cities.get(index);
+            if (!out.contains(selected)) out.add(selected);
+        }
+        return out;
+    }
+
+    static void refreshSoon(Context c) {"""
+if old not in s: raise SystemExit("WeatherWidgets.widgetCities patch target missing")
+s=s.replace(old,new,1)
+p.write_text(s,encoding="utf-8")
 PYFIX
 python3 - "$TMP/decoded" "$APP/src/main" <<'PY'
 import pathlib,shutil,sys,xml.etree.ElementTree as ET
