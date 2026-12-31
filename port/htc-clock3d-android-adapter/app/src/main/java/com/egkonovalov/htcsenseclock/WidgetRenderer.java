@@ -113,10 +113,17 @@ final class WidgetRenderer {
     }
     static synchronized void onTimeTick(Context context) {
         int hour=java.time.LocalTime.now().getHour(), minute=java.time.LocalTime.now().getMinute();
-        for(AnimationSession session:SESSIONS.values())session.controller.onTimeChanged(hour,minute);
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
         int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(
                 context,HtcSenseClockWidgetProvider.class));
+        // A process restart clears the in-memory animation sessions. Recreate
+        // any missing session from the current wall clock instead of leaving
+        // the RemoteViews bitmap frozen until the next 30-minute widget update.
+        for(int id:ids) {
+            AnimationSession session=SESSIONS.get(id);
+            if(session==null) update(context,manager,id);
+            else session.controller.onTimeChanged(hour,minute);
+        }
         if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot -> {
             synchronized (WidgetRenderer.class) {
                 for(int id:ids) update(context,manager,id,snapshot);
