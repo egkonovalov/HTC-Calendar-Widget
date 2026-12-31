@@ -91,7 +91,7 @@ public class HtcClockDigitPlaybackControllerTest {
         assertEquals(10,controller.lastHour());
     }
 
-    @Test public void twelveHourModeUsesTwelveHourGlyphsAndAmPmState() {
+    @Test public void alwaysUsesTwentyFourHourGlyphsEvenWhenTwelveHourPreferenceIsPassed() {
         FakeScheduler scheduler=new FakeScheduler();
         List<String> steps=new ArrayList<>();
         List<Integer> amPm=new ArrayList<>();
@@ -106,17 +106,14 @@ public class HtcClockDigitPlaybackControllerTest {
             @Override public void onDigitComplete(String component,int value) {}
         },0,0,16,false);
 
-        assertEquals(12,HtcClockDigitPlaybackController.displayHour(0,false));
+        assertEquals(0,HtcClockDigitPlaybackController.displayHour(0,false));
         assertEquals(12,HtcClockDigitPlaybackController.displayHour(12,false));
-        assertEquals(1,HtcClockDigitPlaybackController.displayHour(13,false));
-        assertEquals(0,amPm.get(0).intValue());
+        assertEquals(13,HtcClockDigitPlaybackController.displayHour(13,false));
+        assertEquals(-1,amPm.get(0).intValue());
 
         controller.onTimeChanged(13,0);
-        assertEquals(1,amPm.get(1).intValue());
-        assertEquals("hour:12>1:0.5",steps.get(0));
-        controller.onTimeChanged(0,0);
-        assertEquals(0,amPm.get(2).intValue());
-        assertEquals("hour:1>12:0.5",steps.get(1));
+        assertEquals(-1,amPm.get(1).intValue());
+        assertEquals("hour:0>13:0.5",steps.get(0));
     }
 
     @Test public void hourAndMinuteUseSeparateOriginalRootTimelines() {
