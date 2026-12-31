@@ -21,9 +21,9 @@ public final class HtcDigitLayoutState {
         int current = Math.floorMod(number, maxNumber);
         int tens = current / 10;
         int ones = current % 10;
-        // The original special-cases 24-hour controls: always display both slots,
-        // including a leading zero. Other counters use the centered glyph for 0..9.
-        boolean useDouble = current >= 10 || maxNumber == 24;
+        // Original DigitControl.setDigit(): only 24-hour controls center 0..9.
+        // Other counters (notably minutes, maxNumber=60) always show two slots.
+        boolean useDouble = current >= 10 || maxNumber != 24;
         return new HtcDigitLayoutState(tens, ones, useDouble);
     }
 }
