@@ -240,6 +240,7 @@ public final class HtcM10SceneAssetLoader {
                 case "position_1": return "weather_label_layout_1";
                 case "position_2": return "weather_label_layout_2";
                 case "position_3": return "weather_label_layout_3";
+                case "position": return truncated ? "weather_label_layout_3" : "unmapped";
                 case "both_on": return "weather_layers_enable";
                 case "bottom_off": return "weather_bottom_layer_disable";
                 default: return "unmapped";
