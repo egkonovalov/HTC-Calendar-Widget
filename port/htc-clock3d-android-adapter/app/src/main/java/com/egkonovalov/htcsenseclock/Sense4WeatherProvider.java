@@ -12,7 +12,7 @@ public final class Sense4WeatherProvider {
     private Sense4WeatherProvider() {}
 
     public static Sense4Forecast cachedForecast(Context context) {
-        Sense4WidgetBridge.ForecastData data =
+        io.github.neptaligonzalez7.weather4.Sense4WidgetBridge.ForecastData data =
                 io.github.neptaligonzalez7.weather4.Sense4WidgetBridge.forecast(context);
         return data == null ? null : Sense4Forecast.parse(data.json, data.fetchedAt);
     }
