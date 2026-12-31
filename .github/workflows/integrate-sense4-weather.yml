@@ -51,6 +51,29 @@ jobs:
         run: bash tools/integrate-sense4-weather.sh /tmp/Sense4-Weather-v0.2.2.apk
       - name: Prepare original HTC M10 scenes, textures and animation assets
         run: bash tools/prepare_htc_m10_android_assets.sh
+      - name: Verify required original HTC clock-panel textures
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path("port/htc-clock3d-android-adapter/app/src/main/assets")
+          mapping=json.loads((root/"htc_textures/texture-map.json").read_text(encoding="utf-8"))
+          required=("clock_weather_panel.pn","clock_weather_panel_l.pn")
+          missing=[name for name in required if name not in mapping]
+          for name in required:
+              entry=mapping.get(name)
+              if entry:
+                  asset=root/entry["asset"].removeprefix("htc_textures/")
+                  if not asset.is_file() or asset.stat().st_size==0:
+                      missing.append(name+" (mapped file absent)")
+          if missing:
+              print("BLOCKED: original HTC clock background textures are not resolved:")
+              for name in missing: print(" - "+name)
+              report=root/"htc_textures/texture-report.md"
+              if report.exists(): print(report.read_text(encoding="utf-8"))
+              raise SystemExit(1)
+          print("Both original HTC clock-panel textures are present.")
+          PY
       - name: Build combined HTC Sense and Sense4 APK
         working-directory: port/htc-clock3d-android-adapter
         run: gradle :app:assembleDebug --no-daemon
@@ -90,6 +113,9 @@ jobs:
           path: |
             port/htc-clock3d-android-adapter/app/build/outputs/clock-render-diagnostics/
             port/htc-clock3d-android-adapter/app/build/outputs/logs/
+            port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/texture-report.md
+            port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/texture-manifest.json
+            port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/m10-v2-texture-resolution.json
           if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
