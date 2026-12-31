@@ -54,7 +54,7 @@ s=s.replace("Date d = link == null ? null : rfc822.parse(link);",
 s=re.sub(r'try\s*\{\s*time2\s*=\s*d\.getTime\(\);\s*time\s*=\s*time2;\s*\}\s*catch\s*\(ParseException e2\)\s*\{\s*time\s*=\s*0;\s*\}',
          'time2 = d.getTime();\n                            time = time2;', s, count=1)
 if "rfc822.parse(link)" not in s: raise SystemExit("RSS date parser patch failed")
-s=re.sub(r"try\s*\{\s*time2\\s*=\\s*d\\.getTime\\(\\);\\s*\\}\\s*catch\\s*\\(ParseException e2\\)\\s*\\{\\s*time\\s*=\\s*0;\\s*\\}", "time2 = d.getTime();", s, count=1)
+s=re.sub(r"try\s*\{\s*time2\s*=\s*d\.getTime\(\);\s*\}\s*catch\s*\(ParseException e2\)\s*\{\s*time\s*=\s*0;\s*\}", "time2 = d.getTime();", s, count=1)
 p.write_text(s,encoding="utf-8")
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
