@@ -98,6 +98,7 @@ final class WidgetRenderer {
                     names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
+            session.playForecastContainerIntro();
             session.applyWeatherLayout(weather);
             Bitmap bitmap=sink.render();
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
@@ -165,8 +166,10 @@ final class WidgetRenderer {
         final HtcM10ClockDigitRenderSink sink;
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
+        HtcM10TimelineExecutor forecastContainerTimeline;
         final HtcM10SceneAssetLoader.Scene conditionScene;
         final String weatherLayoutTimelineOffset;
+        final String forecastContainerOffset;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
                 HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset,
@@ -175,6 +178,9 @@ final class WidgetRenderer {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.conditionScene=conditionScene;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
+            HtcM10SceneAssetLoader.Control forecastContainer=
+                    scene.control(ClockWeatherControlNames.FORECAST_CONTAINER);
+            this.forecastContainerOffset=forecastContainer==null?null:forecastContainer.offset;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
                     sink,initialHour24,initialMinute,33L,twentyFourHour);
@@ -183,6 +189,24 @@ final class WidgetRenderer {
                             name,frame,controls,completed,event),null,33L);
             // The v14 weather_m_XX child is a static icon scene. Its loaded
             // frame is sampled once by HtcM10ConditionSceneRenderer above.
+            // The parent FxSceneContainer owns the In/Rest transition and its
+            // animated position/scale tracks; replay those on the parent scene.
+            forecastContainerTimeline=new HtcM10TimelineExecutor(scene,scheduler,
+                    (name,frame,controls,completed,event)-> {
+                        sink.onTimelineFrame(name,frame,controls,completed,event);
+                        if(completed&&forecastContainerOffset!=null
+                                &&forecastContainerOffset.equals(name)) {
+                            forecastContainerTimeline.playMarkerAtOffset(forecastContainerOffset,
+                                    "Rest",FusionFxPlaybackMode.LOOPING,1.0f,false,0,
+                                    FusionFxTimeMapFunction.LINEAR);
+                        }
+                    },null,33L);
+        }
+        void playForecastContainerIntro() {
+            if(conditionScene==null||forecastContainerOffset==null)return;
+            forecastContainerTimeline.playMarkerAtOffset(forecastContainerOffset,
+                    "In",FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+                    FusionFxTimeMapFunction.LINEAR);
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
@@ -195,7 +219,8 @@ final class WidgetRenderer {
         void stop() {
             controller.stop();
             weatherLayout.stop(weatherLayoutTimelineOffset);
-
+            if(forecastContainerTimeline!=null&&forecastContainerOffset!=null)
+                forecastContainerTimeline.stop(forecastContainerOffset);
         }
         void publish() {
             Bitmap bitmap=sink.render();
