@@ -32,13 +32,27 @@ public final class NewDesireWeatherProvider {
     private static final String PREFS="new_desire_weather";
     private static final String KEY_CITY="city", KEY_TEMP="temp", KEY_CONDITION="condition",
             KEY_HIGH="high", KEY_LOW="low", KEY_WMO="wmo", KEY_ICON="icon", KEY_NIGHT="night",
-            KEY_UPDATED="updated", KEY_ATTEMPT="attempt";
+            KEY_UPDATED="updated", KEY_ATTEMPT="attempt",
+            KEY_TEMP_C="temp_c",KEY_HIGH_C="high_c",KEY_LOW_C="low_c";
     private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
     private NewDesireWeatherProvider() {}
 
     public static WeatherSnapshot cached(Context context) {
         SharedPreferences p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
-        if (!p.contains(KEY_TEMP)) return WeatherSnapshot.unavailable();
+        if (!p.contains(KEY_TEMP_C) && !p.contains(KEY_TEMP)) return WeatherSnapshot.unavailable();
+        if(p.contains(KEY_TEMP_C)) {
+            boolean fahrenheit=context.getSharedPreferences("weather_settings",Context.MODE_PRIVATE)
+                    .getBoolean("fahrenheit",false);
+            Integer high=p.contains(KEY_HIGH_C)?p.getInt(KEY_HIGH_C,Integer.MIN_VALUE):null;
+            Integer low=p.contains(KEY_LOW_C)?p.getInt(KEY_LOW_C,Integer.MIN_VALUE):null;
+            if(high!=null&&high==Integer.MIN_VALUE)high=null;
+            if(low!=null&&low==Integer.MIN_VALUE)low=null;
+            return new WeatherSnapshot(p.getString(KEY_CITY,"—"),
+                    formatTemperature(p.getInt(KEY_TEMP_C,0),fahrenheit),
+                    p.getString(KEY_CONDITION,"—"),formatTemperature(high,fahrenheit),
+                    formatTemperature(low,fahrenheit),p.getInt(KEY_WMO,-1),
+                    p.getInt(KEY_ICON,0),p.getBoolean(KEY_NIGHT,false));
+        }
         return new WeatherSnapshot(p.getString(KEY_CITY,"—"),p.getString(KEY_TEMP,"—°"),
                 p.getString(KEY_CONDITION,"—"),p.getString(KEY_HIGH,"—"),
                 p.getString(KEY_LOW,"—"),p.getInt(KEY_WMO,-1),p.getInt(KEY_ICON,0),
@@ -102,17 +116,27 @@ public final class NewDesireWeatherProvider {
             int wmo=current.optInt("weather_code",-1);
             boolean night=isNight(root,daily);
             int icon=NewDesireWeatherIconMap.iconId(wmo,night);
-            String temp=rounded(current.optDouble("temperature_2m",Double.NaN));
+            Integer tempC=roundedInteger(current.optDouble("temperature_2m",Double.NaN));
             JSONArray highs=daily.optJSONArray("temperature_2m_max");
             JSONArray lows=daily.optJSONArray("temperature_2m_min");
-            String high=highs==null||highs.length()==0?"—":rounded(highs.optDouble(0,Double.NaN));
-            String low=lows==null||lows.length()==0?"—":rounded(lows.optDouble(0,Double.NaN));
+            Integer highC=highs==null||highs.length()==0?null:roundedInteger(highs.optDouble(0,Double.NaN));
+            Integer lowC=lows==null||lows.length()==0?null:roundedInteger(lows.optDouble(0,Double.NaN));
+            boolean fahrenheit=context.getSharedPreferences("weather_settings",Context.MODE_PRIVATE)
+                    .getBoolean("fahrenheit",false);
+            String temp=formatTemperature(tempC,fahrenheit);
+            String high=formatTemperature(highC,fahrenheit);
+            String low=formatTemperature(lowC,fahrenheit);
             WeatherSnapshot snapshot=new WeatherSnapshot(city,temp,NewDesireWeatherConditionText.forIcon(icon,Locale.getDefault()),high,low,wmo,icon,night);
-            context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+            SharedPreferences cache=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor=cache.edit()
                     .putString(KEY_CITY,snapshot.city).putString(KEY_TEMP,snapshot.temperature)
                     .putString(KEY_CONDITION,snapshot.condition).putString(KEY_HIGH,snapshot.high)
                     .putString(KEY_LOW,snapshot.low).putInt(KEY_WMO,wmo).putInt(KEY_ICON,icon)
-                    .putBoolean(KEY_NIGHT,night).putLong(KEY_UPDATED,System.currentTimeMillis()).apply();
+                    .putBoolean(KEY_NIGHT,night).putLong(KEY_UPDATED,System.currentTimeMillis());
+            if(tempC!=null)editor.putInt(KEY_TEMP_C,tempC);
+            if(highC!=null)editor.putInt(KEY_HIGH_C,highC);else editor.remove(KEY_HIGH_C);
+            if(lowC!=null)editor.putInt(KEY_LOW_C,lowC);else editor.remove(KEY_LOW_C);
+            editor.apply();
             return snapshot;
         } finally { connection.disconnect(); }
     }
@@ -177,8 +201,21 @@ public final class NewDesireWeatherProvider {
         return hour<6||hour>=20;
     }
 
-    private static String rounded(double value) {
-        return Double.isFinite(value)?String.valueOf(Math.round(value))+"°":"—°";
+    private static Integer roundedInteger(double value) {
+        return Double.isFinite(value)?(int)Math.round(value):null;
+    }
+
+    /** Original New Desire jr3.d: round Celsius first, then convert to Fahrenheit. */
+    static int displayTemperature(int celsius,boolean fahrenheit) {
+        return fahrenheit?(int)Math.round(((double)celsius*9.0d/5.0d)+32.0d):celsius;
+    }
+
+    private static String formatTemperature(Integer celsius,boolean fahrenheit) {
+        return celsius==null?"—°":formatTemperature(celsius.intValue(),fahrenheit);
+    }
+
+    private static String formatTemperature(int celsius,boolean fahrenheit) {
+        return displayTemperature(celsius,fahrenheit)+"°";
     }
 
 
