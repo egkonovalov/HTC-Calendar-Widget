@@ -376,4 +376,43 @@ public class HtcM10TimelineExecutorTest {
                 samples.get(0).containsKey("0x30"));
     }
 
+    @Test public void sampledDigitFlipFramesDriveTheRenderedSpriteWorldRotation() {
+        HtcM10SceneAssetLoader.Control outer=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.emptyList(),"timeline.flip_minu","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control playback=new HtcM10SceneAssetLoader.Control(
+                "0x20","0x10",Collections.emptyList(),"timeline.tile_flip_anim_minu","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        java.util.Map<String,HtcM10SceneAssetLoader.Property> flipProps=new LinkedHashMap<>();
+        flipProps.put("Rotation",HtcM10SceneAssetLoader.Property.track(
+                HtcM10DecodedTrack.quaternion(new int[]{0,10},
+                        new float[][]{{0f,0f,0f,1f},{1f,0f,0f,0f}}),null,null));
+        HtcM10SceneAssetLoader.Control flip=new HtcM10SceneAssetLoader.Control(
+                "0x30","0x20",Collections.emptyList(),"tile_all_","FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),flipProps);
+        HtcM10SceneAssetLoader.Control sprite=new HtcM10SceneAssetLoader.Control(
+                "0x40","0x30",Collections.emptyList(),"9_top","FxTextureControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(outer,playback,flip,sprite);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control control:controls) names.put(control.name,control);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,names);
+        FakeScheduler scheduler=new FakeScheduler();
+        final java.util.Map<String,HtcM10ControlFrame>[] sampled=new java.util.Map[]{Collections.emptyMap()};
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,frames,done,event)->sampled[0]=frames,null,10);
+        player.playFrames("0x20",0,10,FusionFxPlaybackMode.STOP_AT_END,
+                1f,true,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(50);
+        assertTrue("digit flip control must be sampled",sampled[0].containsKey("0x30"));
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
+                scene,sprite,sampled[0]);
+        assertEquals((float)Math.sqrt(.5),world.rotation[0],1e-4f);
+        assertEquals((float)Math.sqrt(.5),world.rotation[3],1e-4f);
+        HtcM10HierarchyTransform.Point midpoint=world.map(0f,1f,0f);
+        assertEquals(0f,midpoint.y,1e-4f);
+        assertEquals(1f,midpoint.z,1e-4f);
+    }
+
 }
