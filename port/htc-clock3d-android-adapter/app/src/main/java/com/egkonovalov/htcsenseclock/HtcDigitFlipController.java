@@ -14,6 +14,7 @@ public final class HtcDigitFlipController implements
     private final HtcM10SceneAssetLoader.Scene scene;
     private final HtcM10TimelineExecutor executor;
     private final String rootTimeline;
+    private final String playbackTimelineOffset;
     private final Listener listener;
     private final HtcDigitFlipSequence sequence;
 
@@ -28,6 +29,10 @@ public final class HtcDigitFlipController implements
         this.scene = scene;
         this.executor = executor;
         this.rootTimeline = rootTimeline;
+        this.playbackTimelineOffset=HtcDigitControlTopology.inspect(scene,rootTimeline)
+                .playbackTimelineOffset();
+        if(!executor.hasControl(playbackTimelineOffset))
+            throw new IllegalArgumentException("original tile flip animation timeline is missing");
         this.listener = listener;
         this.sequence = new HtcDigitFlipSequence(initialNumber, maxNumber, this);
         executor.addPlaybackListener(this);
@@ -45,14 +50,14 @@ public final class HtcDigitFlipController implements
         HtcDigitControlBinding binding =
                 HtcDigitControlBinding.bind(scene, step.slotState(), rootTimeline);
         binding.applyTo(executor);
-        if (!HtcClockPlaybackScript.playDigitFlip(executor, rootTimeline,
+        if (!HtcClockPlaybackScript.playDigitFlip(executor, playbackTimelineOffset,
                 step.playbackSpeed)) {
-            throw new IllegalStateException("could not start HTC root digit timeline: " + rootTimeline);
+            throw new IllegalStateException("could not start HTC tile flip animation: " + playbackTimelineOffset);
         }
     }
 
     @Override public void onPlaybackComplete(String timelineName, boolean triggerEvent) {
-        if (triggerEvent && rootTimeline.equals(timelineName)) {
+        if (triggerEvent && playbackTimelineOffset.equals(timelineName)) {
             sequence.onPlaybackComplete();
         }
     }
