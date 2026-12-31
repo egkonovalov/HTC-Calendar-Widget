@@ -53,7 +53,7 @@ public final class Sense4WeatherActivity extends Activity {
         Sense4Forecast f=Sense4WeatherProvider.cachedForecast(this);
         if(f==null) {
             status.setText("Нет сохранённого прогноза. Выполняется запрос…");
-            if(request)Sense4WeatherProvider.refreshNow(this,s->showForecast(false));
+            if(request)Sense4WeatherProvider.refreshOnOpen(this,s->showForecast(false));
             return;
         }
         int i=f.todayIndex(); boolean fahrenheit=getSharedPreferences("weather_settings",0).getBoolean("fahrenheit",false);
