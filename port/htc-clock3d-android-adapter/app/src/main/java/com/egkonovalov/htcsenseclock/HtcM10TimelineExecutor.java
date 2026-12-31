@@ -52,7 +52,7 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
     }
 
     @Override public boolean hasControl(String name) {
-        return name != null && scene.control(name) != null;
+        return name!=null&&(scene.control(name)!=null||scene.controlAtOffset(name)!=null);
     }
     @Override public void setText(String name, CharSequence text) {
         if (hasControl(name)) texts.put(name, text);
