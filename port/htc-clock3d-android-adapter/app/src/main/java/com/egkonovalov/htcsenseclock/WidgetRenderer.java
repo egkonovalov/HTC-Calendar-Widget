@@ -153,6 +153,8 @@ final class WidgetRenderer {
             views.setViewVisibility(R.id.clock,android.view.View.GONE);
         } catch(IOException|JSONException|RuntimeException sceneUnavailable) {
             Log.e(TAG, "Original HTC M10 scene could not be loaded/rendered; using visible clock fallback", sceneUnavailable);
+            AnimationSession failedSession=SESSIONS.remove(widgetId);
+            if(failedSession!=null) failedSession.stop();
             views.setViewVisibility(R.id.m10_scene,android.view.View.GONE);
             views.setViewVisibility(R.id.clock,android.view.View.VISIBLE);
             views.setViewVisibility(R.id.date,android.view.View.VISIBLE);
