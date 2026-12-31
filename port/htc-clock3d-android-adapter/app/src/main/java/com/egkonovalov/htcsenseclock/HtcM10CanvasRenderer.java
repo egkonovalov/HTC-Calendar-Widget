@@ -313,10 +313,14 @@ public final class HtcM10CanvasRenderer {
             if("FxTextLabel".equals(control.nativeClass)&&control.name.endsWith(suffix)) {
                 HtcM10ControlFrame frame=projectionFrames.get(control.offset);
                 if(frame==null)continue;
-                HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
-                if(transform.hasPosition&&transform.visible) {
-                    minX=Math.min(minX,transform.x);maxX=Math.max(maxX,transform.x);
-                    minY=Math.min(minY,transform.y);maxY=Math.max(maxY,transform.y);
+                try {
+                    HtcM10RenderTransform transform=HtcM10RenderTransform.resolve(control,frame);
+                    if(transform.hasPosition&&transform.visible) {
+                        minX=Math.min(minX,transform.x);maxX=Math.max(maxX,transform.x);
+                        minY=Math.min(minY,transform.y);maxY=Math.max(maxY,transform.y);
+                    }
+                } catch(IllegalArgumentException malformedLabelTransform) {
+                    // A malformed optional text label must not abort the textured clock scene.
                 }
             } else if(HtcM10TextureNameResolver.looksLikeTextureControl(control.name)) {
                 try {
