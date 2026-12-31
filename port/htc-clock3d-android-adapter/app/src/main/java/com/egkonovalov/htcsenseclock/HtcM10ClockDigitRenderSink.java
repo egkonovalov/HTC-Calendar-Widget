@@ -60,8 +60,8 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         HtcM10SceneAssetLoader.Control foundMask=null;
         if(this.weatherHitbox!=null) for(HtcM10SceneAssetLoader.Control control:scene.controls)
             if(control.isMask()&&this.weatherHitbox.offset.equals(control.parentOffset)){foundMask=control;break;}
-        this.weatherMask=foundMask;        this.textByControl=Collections.unmodifiableMap(new LinkedHashMap<>(
-                textByControl == null ? Collections.emptyMap() : textByControl));
+        this.weatherMask=foundMask;        this.textByControl=new LinkedHashMap<>(
+                textByControl == null ? Collections.emptyMap() : textByControl);
         if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
             throw new IllegalArgumentException("initial time must be 24-hour time");
         completedHour=initialHour; completedMinute=initialMinute;
