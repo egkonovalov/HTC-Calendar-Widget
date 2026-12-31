@@ -62,6 +62,29 @@ s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMilli
             "DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L).toString() : \"\";")
 p.write_text(s,encoding="utf-8")
 
+# JADX cannot reconstruct WeatherActivity.stale(); replace its throwing stub with
+# the original 30-minute cache-age check so onResume() never crashes.
+p=root/"WeatherActivity.java"
+s=p.read_text(encoding="utf-8")
+pattern=r"(?s)    private boolean stale\(\)\s*\{.*?\n    \}\n\n    private void firstRun\(\)"
+replacement="""    private boolean stale() {
+        long now = System.currentTimeMillis();
+        for (City city : this.cities) {
+            Forecast forecast = this.forecasts.get(city.key());
+            if (forecast == null || now - forecast.fetchedAt > 1800000L) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void firstRun()"""
+s2,n=re.subn(pattern,lambda m: replacement,s,count=1)
+if n != 1: raise SystemExit("WeatherActivity.stale() decompiler stub was not replaced")
+if "throw new UnsupportedOperationException(\\"Method not decompiled: io.github.neptaligonzalez7.weather4.WeatherActivity.stale()" in s2:
+    raise SystemExit("WeatherActivity.stale() still contains throwing stub")
+p.write_text(s2,encoding="utf-8")
+
 # Keep the HTC widget on the original Sense4 city list and per-city forecast files.
 p=root/"WeatherWidgets.java"
 s=p.read_text(encoding="utf-8")
