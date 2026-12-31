@@ -604,8 +604,15 @@ public final class HtcM10CanvasRenderer {
             while(!remaining.isEmpty()&&!truncated) {
                 if(result.size()>=limit) { truncated=true; break; }
                 int count=paint.breakText(remaining,true,width,null);
-                if(count<=0) count=1;
-                if(count<remaining.length()&&!Character.isWhitespace(remaining.charAt(count))) { int boundary=remaining.lastIndexOf(' ',count-1); if(boundary>0) count=boundary; }
+                if(count<=0) count=Character.charCount(remaining.codePointAt(0));
+                // Paint counts UTF-16 code units; never leave a surrogate pair split.
+                if(count>0&&count<remaining.length()
+                        &&Character.isHighSurrogate(remaining.charAt(count-1))
+                        &&Character.isLowSurrogate(remaining.charAt(count))) count--;
+                if(count<remaining.length()&&!Character.isWhitespace(remaining.charAt(count))) {
+                    int boundary=remaining.lastIndexOf(' ',count-1);
+                    if(boundary>0) count=boundary;
+                }
                 String line=remaining.substring(0,count).trim();
                 if(line.isEmpty()) line=remaining.substring(0,count);
                 result.add(line); remaining=remaining.substring(count).trim();
