@@ -11,6 +11,7 @@ public final class HtcClockDigitPlaybackController {
     public interface Sink {
         void onDigitStep(String component, HtcDigitFlipSequence.Step step);
         default void onDigitFlipStart(String component,HtcDigitFlipSequence.Step step) {}
+        default void onAmPmChanged(int amPm) {}
         void onTimelineFrame(String timeline, float frame,
                 java.util.Map<String,HtcM10ControlFrame> controls,
                 boolean completed, boolean triggerEvent);
@@ -20,16 +21,24 @@ public final class HtcClockDigitPlaybackController {
     private final HtcDigitFlipRuntime minute;
     private final HtcDigitFlipRuntime hour;
     private final Sink sink;
+    private final boolean twentyFourHour;
     private int lastHour, lastMinute;
 
     public HtcClockDigitPlaybackController(HtcM10SceneAssetLoader.Scene scene,
             HtcM10TimelineExecutor.Scheduler scheduler, Sink sink,
             int initialHour, int initialMinute, long frameDurationMs) {
+        this(scene,scheduler,sink,initialHour,initialMinute,frameDurationMs,true);
+    }
+
+    public HtcClockDigitPlaybackController(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10TimelineExecutor.Scheduler scheduler, Sink sink,
+            int initialHour, int initialMinute, long frameDurationMs, boolean twentyFourHour) {
         if (scene == null || scheduler == null || sink == null)
             throw new IllegalArgumentException("scene, scheduler and sink are required");
         if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
             throw new IllegalArgumentException("initial time must be 24-hour time");
         this.sink=sink;
+        this.twentyFourHour=twentyFourHour;
         this.lastHour=initialHour;
         this.lastMinute=initialMinute;
         minute=new HtcDigitFlipRuntime(scene,scheduler,
@@ -57,7 +66,15 @@ public final class HtcClockDigitPlaybackController {
                     @Override public void onDigitComplete(int value) {
                         sink.onDigitComplete("hour",value);
                     }
-                },ClockWeatherControlNames.HOUR_FLIP_TIMELINE,initialHour,24,frameDurationMs);
+                },ClockWeatherControlNames.HOUR_FLIP_TIMELINE,
+                displayHour(initialHour,twentyFourHour),24,frameDurationMs);
+        sink.onAmPmChanged(twentyFourHour?-1:(initialHour>=12?1:0));
+    }
+
+    static int displayHour(int hour24,boolean twentyFourHour) {
+        if(twentyFourHour) return hour24;
+        int hour=hour24%12;
+        return hour==0?12:hour;
     }
 
     /** Call when the host observes a new 24-hour wall-clock value. */
@@ -74,7 +91,10 @@ public final class HtcClockDigitPlaybackController {
         if (hour24 != lastHour) {
             // Original HtcDigitalClock42View calls setDestNumber(hour) with its
             // default flipCount=1, including transitions such as 09 -> 10.
-            hour.setNumber(hour24,1);
+            int targetDisplayHour=displayHour(hour24,twentyFourHour);
+            if(targetDisplayHour!=displayHour(lastHour,twentyFourHour))
+                hour.setNumber(targetDisplayHour,1);
+            sink.onAmPmChanged(twentyFourHour?-1:(hour24>=12?1:0));
             lastHour=hour24;
         }
     }
