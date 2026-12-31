@@ -74,9 +74,8 @@ public final class HtcClockDigitPlaybackController {
     }
 
     static int displayHour(int hour24,boolean twentyFourHour) {
-        if(twentyFourHour) return hour24;
-        int hour=hour24%12;
-        return hour==0?12:hour;
+        // Preserve the original widget's fixed 24-hour HH:mm presentation.
+        return hour24;
     }
 
     /** Call when the host observes a new 24-hour wall-clock value. */
