@@ -52,6 +52,23 @@ public final class HtcDigitControlBinding {
         }
     }
 
+    /** Original DigitControl.setAmPm(): -1 hides every AM/PM layer, 0=AM, 1=PM. */
+    public Map<String,Float> amPmFrameOverrides(int amPm) {
+        if(amPm < -1 || amPm > 1) throw new IllegalArgumentException("AM/PM must be -1, 0 or 1");
+        Map<String,Float> result=new LinkedHashMap<>();
+        if(amPm>=0) for(BoundSlot slot:slots)
+            if(slot.timelines.amPm!=null) result.put(slot.timelines.amPm,(float)amPm);
+        return Collections.unmodifiableMap(result);
+    }
+
+    public Map<String,Boolean> amPmVisibilityOverrides(int amPm) {
+        if(amPm < -1 || amPm > 1) throw new IllegalArgumentException("AM/PM must be -1, 0 or 1");
+        Map<String,Boolean> result=new LinkedHashMap<>();
+        for(BoundSlot slot:slots)
+            if(slot.timelines.amPm!=null) result.put(slot.timelines.amPm,amPm>=0);
+        return Collections.unmodifiableMap(result);
+    }
+
     public Map<String,Boolean> visibilityOverrides() { return visibilityOverrides(null); }
     public Map<String,Boolean> visibilityOverrides(boolean incoming) {
         return visibilityOverrides(Boolean.valueOf(incoming));
