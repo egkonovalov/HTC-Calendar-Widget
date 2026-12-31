@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Executors;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;
 
 /** Embedded Sense4 weather source of truth shared by the HTC app screen and widget. */
 public final class Sense4WeatherProvider {
@@ -113,8 +113,28 @@ public final class Sense4WeatherProvider {
     private static Location lastLocation(Context c) {
         LocationManager lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);
         if(lm==null)return null;
+        if(Build.VERSION.SDK_INT>=30) {
+            String provider=LocationManager.NETWORK_PROVIDER;
+            if(Build.VERSION.SDK_INT>=31) {
+                try { if(lm.hasProvider("fused"))provider="fused"; }
+                catch(RuntimeException ignored) {}
+            }
+            final Location[] fix=new Location[1];
+            final CountDownLatch done=new CountDownLatch(1);
+            CancellationSignal cancel=new CancellationSignal();
+            try {
+                lm.getCurrentLocation(provider,cancel,c.getMainExecutor(),location -> {
+                    fix[0]=location; done.countDown();
+                });
+                if(!done.await(10,TimeUnit.SECONDS))cancel.cancel();
+            } catch(IllegalArgumentException|InterruptedException|SecurityException ignored) {
+                cancel.cancel();
+                if(Thread.currentThread().isInterrupted())Thread.currentThread().interrupt();
+            }
+            if(fix[0]!=null)return fix[0];
+        }
         Location best=null;
-        for(String p:new String[]{LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER,LocationManager.PASSIVE_PROVIDER}) {
+        for(String p:lm.getProviders(true)) {
             try {
                 Location x=lm.getLastKnownLocation(p);
                 if(x!=null&&(best==null||x.getTime()>best.getTime()))best=x;
