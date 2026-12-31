@@ -48,7 +48,7 @@ public final class Sense4WeatherProvider {
                 .getInt("update_minutes",DEFAULT_INTERVAL_MINUTES);
         return v>0?Math.min(v,1440):DEFAULT_INTERVAL_MINUTES;
     }
-    public static void refreshIfStale(Context context,Callback callback) {
+    public static boolean updateOnOpen(Context context) {\n        return context.getApplicationContext().getSharedPreferences(PREFS,0).getBoolean("update_on_open",true);\n    }\n    public static void refreshOnOpen(Context context,Callback callback) {\n        if(updateOnOpen(context)) refreshNow(context,callback); else refreshIfStale(context,callback);\n    }\n    public static void refreshIfStale(Context context,Callback callback) {
         Context app=context.getApplicationContext();
         SharedPreferences p=app.getSharedPreferences(PREFS,0);
         long freshness=updateIntervalMinutes(app)*60_000L;
