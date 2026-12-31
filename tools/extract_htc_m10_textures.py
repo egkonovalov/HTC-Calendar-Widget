@@ -52,7 +52,7 @@ def scene_texture_names(paths: list[Path]) -> dict[str, list[str]]:
     return dict(sorted(refs.items(), key=lambda item: item[0].lower()))
 
 
-def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dict:
+def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path, candidate_output: Path | None = None) -> dict:
     refs = scene_texture_names(scene_paths)
     output.mkdir(parents=True, exist_ok=True)
     archives = [(path, zipfile.ZipFile(path)) for path in apk_paths]
@@ -179,6 +179,32 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
                     "references": [],
                 })
 
+        if candidate_output is not None:
+            candidate_output.mkdir(parents=True, exist_ok=True)
+            candidate_index = []
+            for request_index, item in enumerate(near_matches):
+                candidates = (item.get("exact_stem_candidates", [])
+                              + item.get("related_image_candidates", []))
+                for candidate_index_number, source in enumerate(candidates[:30]):
+                    apk_name, entry = source.split(":", 1)
+                    archive = next((archive for path, archive in archives
+                                    if path.name == apk_name), None)
+                    if archive is None or entry not in archive.namelist():
+                        continue
+                    payload = archive.read(entry)
+                    digest = __import__("hashlib").sha256(payload).hexdigest()[:10]
+                    dest_name = f"{request_index:02d}_{candidate_index_number:02d}_{Path(entry).stem}_{digest}{Path(entry).suffix}"
+                    (candidate_output / dest_name).write_bytes(payload)
+                    candidate_index.append({
+                        "requested": item["requested"],
+                        "source_apk": apk_name,
+                        "source_entry": entry,
+                        "file": dest_name,
+                    })
+            (candidate_output / "candidate-index.json").write_text(
+                json.dumps(candidate_index, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8")
+
         manifest = {
             "source_apks": [path.name for path in apk_paths],
             "source_apk": apk_paths[0].name,
@@ -228,13 +254,15 @@ def main() -> None:
     parser.add_argument("--apk", required=True, type=Path, nargs="+")
     parser.add_argument("--scenes", required=True, type=Path, nargs="+")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--candidate-output", type=Path,
+                        help="optional directory for related unresolved image candidates")
     args = parser.parse_args()
     scene_paths = []
     for path in args.scenes:
         scene_paths.extend(sorted(path.rglob("*.m10")) if path.is_dir() else [path])
     if not scene_paths:
         raise SystemExit("no M10 scene files supplied")
-    manifest = extract(args.apk, scene_paths, args.output)
+    manifest = extract(args.apk, scene_paths, args.output, args.candidate_output)
     print(f"scenes={len(scene_paths)} requested={len(manifest['requested_texture_names'])} "
           f"resolved={len(manifest['resolved'])} unresolved={len(manifest['unresolved'])}")
 
