@@ -98,7 +98,14 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
                     // a looping completion listener then recursively starts it
                     // again until the stack overflows.
                     endFrame=lastDescendantFrame(control);
-                    if(endFrame<=item.frame) return;
+                    if(endFrame<=item.frame) {
+                        // Preserve one-shot markers on leaf timelines, which have
+                        // no animated descendants. A looping leaf has no valid
+                        // interval and must not recursively complete at one frame.
+                        if(mode==FusionFxPlaybackMode.LOOPING
+                                ||mode==FusionFxPlaybackMode.PING_PONG) return;
+                        endFrame=item.frame;
+                    }
                 }
                 playFrames(name,item.frame,endFrame,mode,speed,trigger,delay,map);
                 return;
