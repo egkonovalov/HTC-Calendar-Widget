@@ -59,12 +59,12 @@ public final class Sense4WeatherActivity extends Activity {
         }
         int i=f.todayIndex(); boolean fahrenheit=getSharedPreferences("weather_settings",0).getBoolean("fahrenheit",false);
         status.setText(Sense4WeatherProvider.city(this)+" · обновлено "+new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(f.fetchedAt)));
-        add(text(Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.temperature),fahrenheit),56,true),8);
+        add(text(Sense4WeatherProvider.degree(f.temperature,fahrenheit),56,true),8);
         add(text(Sense4WeatherProvider.condition(this,f.wmo,f.day),22,true),2);
-        if(i<f.highs.length&&i<f.lows.length)add(text("В "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.highs[i]),fahrenheit)
-                +"   Н "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.lows[i]),fahrenheit),18,false),8);
+        if(i<f.highs.length&&i<f.lows.length)add(text("В "+Sense4WeatherProvider.degree(f.highs[i],fahrenheit)
+                +"   Н "+Sense4WeatherProvider.degree(f.lows[i],fahrenheit),18,false),8);
         add(text("СЕЙЧАС",16,true),20);
-        add(text("Ощущается как "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.feelsLike),fahrenheit)
+        add(text("Ощущается как "+Sense4WeatherProvider.degree(f.feelsLike,fahrenheit)
                 +"\nВлажность: "+(f.humidity<0?"—":f.humidity+"%")
                 +"\nВетер: "+(Double.isNaN(f.windKmh)?"—":Math.round(f.windKmh)+" км/ч")
                 +"\nВидимость: "+(Double.isNaN(f.visibilityM)?"—":String.format(Locale.getDefault(),"%.1f км",f.visibilityM/1000.0))
@@ -73,7 +73,7 @@ public final class Sense4WeatherActivity extends Activity {
         int start=Math.max(0,f.currentHourIndex());
         for(int n=start;n<Math.min(f.hourTimes.length,start+12);n++) {
             String time=f.hourTimes[n].length()>=16?f.hourTimes[n].substring(11,16):f.hourTimes[n];
-            add(text(time+"     "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.hourTemps[n]),fahrenheit)
+            add(text(time+"     "+Sense4WeatherProvider.degree(f.hourTemps[n],fahrenheit)
                     +"     "+Sense4WeatherProvider.condition(this,f.hourWmo[n],f.hourDay[n])
                     +(f.hourPrecip[n]>=0?" · "+f.hourPrecip[n]+"%":"") ,15,false),5);
         }
@@ -81,8 +81,8 @@ public final class Sense4WeatherActivity extends Activity {
         for(int n=i;n<f.dates.length;n++) {
             String day=new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(java.sql.Date.valueOf(f.dates[n]));
             add(text(day+"     "+Sense4WeatherProvider.condition(this,f.dailyWmo[n],true)
-                    +"     ↑ "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.highs[n]),fahrenheit)
-                    +"  ↓ "+Sense4WeatherProvider.degree(Sense4WeatherProvider.round(f.lows[n]),fahrenheit)
+                    +"     ↑ "+Sense4WeatherProvider.degree(f.highs[n],fahrenheit)
+                    +"  ↓ "+Sense4WeatherProvider.degree(f.lows[n],fahrenheit)
                     +(f.dailyPrecip[n]>=0?" · "+f.dailyPrecip[n]+"%":""),15,false),7);
         }
     }
