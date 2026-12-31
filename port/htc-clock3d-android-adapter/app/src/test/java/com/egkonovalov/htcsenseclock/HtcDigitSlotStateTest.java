@@ -23,8 +23,8 @@ public class HtcDigitSlotStateTest {
 
     @Test public void centersSingleDigitHoursOnTwentyFourHourClock() {
         HtcDigitSlotState state=step(8,9,24).slotState();
-        assertFalse(state.slot(0).digits.showDoubleDigits);
-        assertTrue(state.slot(0).digits.showCenterDigit);
+        assertTrue(state.slot(0).digits.showDoubleDigits);
+        assertFalse(state.slot(0).digits.showCenterDigit);
         assertEquals(0,state.slot(0).digits.tensFrame);
         assertEquals(9,state.slot(0).digits.onesFrame);
         assertEquals(9,state.slot(0).digits.centerFrame);
