@@ -201,18 +201,12 @@ final class WidgetRenderer {
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
         views.setOnClickPendingIntent(R.id.clock_hitbox,clockPendingIntent(context,id));
-        views.setOnClickPendingIntent(R.id.weather_hitbox,weatherPendingIntent(context,id));
         return views;
     }
     private static PendingIntent clockPendingIntent(Context context,int id) {
         Intent intent=new Intent(AlarmClock.ACTION_SHOW_ALARMS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(context,id*2,intent,
-                PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-    }
-    private static PendingIntent weatherPendingIntent(Context context,int id) {
-        Intent intent=new Intent(context,Sense4WeatherActivity.class);
-        return PendingIntent.getActivity(context,id*2+1,intent,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
 
