@@ -181,6 +181,13 @@ jobs:
                             and re.fullmatch(r"[0-9]_(?:top|bottom)",by_offset[o].get("name","").strip())]
                   if len(surfaces)!=10:
                       raise SystemExit(f"Flip transform {offset} {prefix} has {len(surfaces)} digit surfaces, expected 10")
+          depth_sort_timelines=[]
+          for timeline_name in ("timeline.flip_minu","timeline.flip_ho"):
+              timeline=next((item for item in scene["controls"] if item.get("name")==timeline_name),None)
+              flag=timeline.get("scene",{}).get("DepthSort",{}) if timeline else {}
+              if flag.get("raw_hex")!="22" or int(flag.get("wrapper_word",0))!=0xffffffff:
+                  raise SystemExit(f"Original {timeline_name} does not carry the expected native DepthSort=true flag")
+              depth_sort_timelines.append(timeline_name)
           weather_layouts={
               "0x52348":("0x503f8","textlabel.weatherclock_weather_l","textlabel.weatherclock_todaytemp_l"),
               "0x599f4":("0x57aac","textlabel.weatherclock_weather_p","textlabel.weatherclock_todaytemp_p"),
@@ -196,7 +203,7 @@ jobs:
               child_names={child.get("name") for child in children}
               if condition_label not in child_names or temp_label not in child_names:
                   raise SystemExit(f"Weather layout timeline {offset} does not own its orientation-specific labels")
-          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} weather_layouts={len(weather_layouts)}")
+          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} depth_sort_timelines={len(depth_sort_timelines)} weather_layouts={len(weather_layouts)}")
           PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
