@@ -34,6 +34,7 @@ public class HtcDigitControlBindingTest {
             list.add(c("0x"+Long.toHexString(base),"timeline."+names[i]+suffix,"FxTimelineControl"));
             if(!(omitFirst&&i==0)) list.add(c("0x"+Long.toHexString(base+1),"timeline.fir","FxTimelineControl"));
             list.add(c("0x"+Long.toHexString(base+2),"timeline.seco","FxTimelineControl"));
+            list.add(c("0x"+Long.toHexString(base+3),"timeline.am_pm","FxTimelineControl"));
         }
     }
     private HtcDigitSlotState state() {
@@ -57,6 +58,17 @@ public class HtcDigitControlBindingTest {
         assertTrue("center timeline is absent in this M10 variant",
                 b.visibilityOverrides().isEmpty());
     }
+    @Test public void amPmStateMatchesOriginalFourLayerVisibilityAndFrames() {
+        HtcDigitControlBinding b=HtcDigitControlBinding.bind(scene(false),state(),"timeline.flip_ho");
+        assertEquals(4,b.amPmFrameOverrides(0).size());
+        assertTrue(b.amPmFrameOverrides(0).values().stream().allMatch(v->v==0f));
+        assertTrue(b.amPmFrameOverrides(1).values().stream().allMatch(v->v==1f));
+        assertTrue(b.amPmVisibilityOverrides(0).values().stream().allMatch(Boolean::booleanValue));
+        assertTrue(b.amPmVisibilityOverrides(1).values().stream().allMatch(Boolean::booleanValue));
+        assertTrue(b.amPmFrameOverrides(-1).isEmpty());
+        assertTrue(b.amPmVisibilityOverrides(-1).values().stream().noneMatch(Boolean::booleanValue));
+    }
+
     @Test public void minuteAndHourGroupsResolveIndependently() {
         HtcDigitControlBinding minute=HtcDigitControlBinding.bind(scene(false),state(),"timeline.flip_minu");
         HtcDigitControlBinding hour=HtcDigitControlBinding.bind(scene(false),
