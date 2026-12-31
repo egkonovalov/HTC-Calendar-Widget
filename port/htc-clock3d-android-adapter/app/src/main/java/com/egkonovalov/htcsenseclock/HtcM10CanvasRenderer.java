@@ -264,7 +264,7 @@ public final class HtcM10CanvasRenderer {
         float[] authoredViewport=null;
         try {
             authoredViewport=rootSceneViewportBounds(scene,projectionFrames);
-        } catch(org.json.JSONException malformedRootViewport) {
+        } catch(org.json.JSONException | IllegalArgumentException malformedRootViewport) {
             // Retain the recovered visible-content bounds if root metadata is malformed.
         }
         if(authoredViewport!=null) {
@@ -339,7 +339,7 @@ public final class HtcM10CanvasRenderer {
         try {
             float[] authored=rootSceneViewportBounds(scene,projectionFrames);
             if(authored!=null) {minX=authored[0];minY=authored[1];maxX=authored[2];maxY=authored[3];}
-        } catch(org.json.JSONException malformedRoot) { /* retain visible-content bounds */ }
+        } catch(org.json.JSONException | IllegalArgumentException malformedRoot) { /* retain visible-content bounds */ }
         float sourceWidth=Math.max(1f,maxX-minX),sourceHeight=Math.max(1f,maxY-minY);
         float margin=Math.max(4f,Math.min(widthPx,heightPx)*0.06f);
         float scale=Math.min((widthPx-2f*margin)/sourceWidth,(heightPx-2f*margin)/sourceHeight);
