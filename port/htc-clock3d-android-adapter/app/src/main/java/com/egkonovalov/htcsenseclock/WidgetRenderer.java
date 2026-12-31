@@ -60,12 +60,18 @@ final class WidgetRenderer {
             ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(landscape);
             Map<String,String> labels=new LinkedHashMap<>();
             labels.put(names.date,new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date()));
-            labels.put(names.cityName,weather.city);
-            labels.put(names.condition,weather.condition);
-            labels.put(names.currentTemperature,weather.temperature);
-            labels.put(names.infoLabel,weather.dailyRange());
-            labels.put(names.highIndicator,"В");
-            if(weather.wmoCode<0) labels.put(names.noWeather,"Погодные данные недоступны");
+            if(weather.wmoCode>=0) {
+                labels.put(names.cityName,weather.city);
+                labels.put(names.condition,weather.condition);
+                labels.put(names.currentTemperature,weather.temperature);
+                labels.put(names.infoLabel,weather.dailyRange());
+                labels.put(names.highIndicator,"В");
+            } else {
+                // The original scene has a dedicated no-weather label. Do not
+                // draw placeholder temperatures/condition text over that state.
+                labels.put(names.noWeather,weather.condition);
+                if(!"—".equals(weather.city)) labels.put(names.cityName,weather.city);
+            }
             HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                     context.getAssets(),scene,widthPx,heightPx,density,landscape,labels,
                     initialDisplayHour,initialMinute);
