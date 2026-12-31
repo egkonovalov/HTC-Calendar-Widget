@@ -448,6 +448,7 @@ public final class HtcM10CanvasRenderer {
                         verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
+                        textAreaWidthFromControl(control),
                         false, // Native font-correction state is not serialized/decoded yet.
                         fontSizeFromFontId(fontId(control),style.textSizePx/style.pixelsPerM10Unit)));
             } catch(IllegalArgumentException malformedTransform) {
@@ -474,7 +475,8 @@ public final class HtcM10CanvasRenderer {
                     label.ellipsisMode,label.fontSize,label.fadingEdgeStrength,
                     label.labelHeightMode,label.fontCorrection,layoutHeight);
             float top=metrics.ascent+baseline,bottom=metrics.descent+baseline;
-            float[] local={0f,top,textWidth,top,textWidth,bottom,0f,bottom};
+            float areaWidth=label.areaWidth>0f?label.areaWidth:textWidth;
+            float[] local={0f,top,areaWidth,top,areaWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
             float[] projected=new float[8];
             boolean valid=true;
@@ -564,6 +566,25 @@ public final class HtcM10CanvasRenderer {
         return Typeface.NORMAL;
     }
 
+    /**
+     * FxTextLabel.Size is serialized as a typed 8-byte value: a four-byte
+     * type marker followed by a little-endian IEEE-754 horizontal extent.
+     * The wrapper word is a separate field and is not the extent.
+     */
+    static float textAreaWidthFromControl(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.property("Size");
+        if(property==null||property.rawHex==null||property.rawHex.length()<16) return 0f;
+        String hex=property.rawHex;
+        int n=hex.length();
+        try {
+            long bits=Long.parseLong(hex.substring(n-8),16);
+            float value=Float.intBitsToFloat((int)bits);
+            return Float.isFinite(value)&&value>0f?value:0f;
+        } catch(NumberFormatException invalid) {
+            return 0f;
+        }
+    }
+
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
         int value=propertyInt(control,"VertAlignment",0);
         return value>=0&&value<=2?value:0;
@@ -620,15 +641,15 @@ public final class HtcM10CanvasRenderer {
         final int sourceOrder;
         final String fontId;
         final int verticalAlignment,ellipsisMode,labelHeightMode;
-        final float fontSize,fadingEdgeStrength;
+        final float fontSize,fadingEdgeStrength,areaWidth;
         final boolean fontCorrection;
         PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder,
                 String fontId,int verticalAlignment,int ellipsisMode,float fadingEdgeStrength,
-                int labelHeightMode,boolean fontCorrection,float fontSize) {
+                int labelHeightMode,float areaWidth,boolean fontCorrection,float fontSize) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
             this.fontId=fontId; this.verticalAlignment=verticalAlignment;
             this.ellipsisMode=ellipsisMode; this.fadingEdgeStrength=fadingEdgeStrength;
-            this.labelHeightMode=labelHeightMode;
+            this.labelHeightMode=labelHeightMode; this.areaWidth=areaWidth;
             this.fontCorrection=fontCorrection; this.fontSize=fontSize;
         }
     }
