@@ -37,6 +37,9 @@ public final class HtcClockDigitPlaybackController {
                     @Override public void onDigitStep(HtcDigitFlipSequence.Step step) {
                         sink.onDigitStep("minute",step);
                     }
+                    @Override public void onDigitFlipStart(HtcDigitFlipSequence.Step step) {
+                        sink.onDigitFlipStart("minute",step);
+                    }
                     @Override public void onDigitComplete(int value) {
                         sink.onDigitComplete("minute",value);
                     }
@@ -46,6 +49,9 @@ public final class HtcClockDigitPlaybackController {
                 new HtcDigitFlipRuntime.DigitStateSink() {
                     @Override public void onDigitStep(HtcDigitFlipSequence.Step step) {
                         sink.onDigitStep("hour",step);
+                    }
+                    @Override public void onDigitFlipStart(HtcDigitFlipSequence.Step step) {
+                        sink.onDigitFlipStart("hour",step);
                     }
                     @Override public void onDigitComplete(int value) {
                         sink.onDigitComplete("hour",value);
