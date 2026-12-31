@@ -175,7 +175,7 @@ final class WidgetRenderer {
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
             conditionContainerTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
-                    conditionScene,scheduler,
+                    scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onConditionContainerFrame(controls),
                     (name,event)->onConditionContainerPlaybackComplete(name),33L);
             if(conditionScene!=null)
