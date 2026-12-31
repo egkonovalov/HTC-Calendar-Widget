@@ -448,7 +448,7 @@ public final class HtcM10CanvasRenderer {
                         verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
-                        Math.max(0,propertyInt(control,"LineHeight",0)),
+                        lineHeightFromControl(control),
                         textAreaWidthFromControl(control),
                         propertyFloat(control,"Multiline",0f)>0f,
                         Math.max(1,propertyInt(control,"MaxLineCount",1)),
@@ -656,6 +656,11 @@ public final class HtcM10CanvasRenderer {
             value=text+ellipsis;
         }
         return value;
+    }
+
+    /** LineHeight is an integer-valued M10 property (for example wrapper word 0x41 = 65). */
+    static int lineHeightFromControl(HtcM10SceneAssetLoader.Control control) {
+        return Math.max(0,propertyInt(control,"LineHeight",0));
     }
 
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
