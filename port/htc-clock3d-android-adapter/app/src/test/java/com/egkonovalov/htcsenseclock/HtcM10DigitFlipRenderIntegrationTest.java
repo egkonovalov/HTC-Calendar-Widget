@@ -1,0 +1,119 @@
+package com.egkonovalov.htcsenseclock;
+
+import android.app.Application;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.content.res.AssetManager;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.junit.Assume;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35)
+public class HtcM10DigitFlipRenderIntegrationTest {
+    @Test public void originalM10MinuteFlipChangesSpritePoseAndRenderedPixels() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        AssetManager assets=app.getAssets();
+        // The source-only workflow intentionally runs without extracted binary assets.
+        try { assets.open("htc_m10/clock_weather_half.m10.json").close(); }
+        catch(IOException notStaged) { Assume.assumeTrue("M10 runtime assets are staged in full build workflow",false); }
+
+        HtcM10SceneAssetLoader.Scene scene=HtcM10SceneAssetLoader.load(
+                assets,"clock_weather_half.m10");
+        ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(true);
+        Map<String,String> labels=new LinkedHashMap<>();
+        labels.put(names.date,"ср, 31 дек");
+        labels.put(names.cityName,"Киев");
+        labels.put(names.condition,"Переменная облачность");
+        labels.put(names.currentTemperature,"-3°");
+        labels.put(names.infoLabel,"В 0° Н -6°");
+        labels.put(names.highIndicator,"В");
+        HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
+                assets,scene,530,344,1f,true,labels,12,34);
+
+        Bitmap initial=sink.render();
+        assertTrue("original clock M10 must draw visible textured content",
+                nonTransparentPixels(initial)>100);
+
+        // This is the original 9_top texture in the minute first-digit stack.
+        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x5298");
+        assertNotNull("expected original minute digit sprite",sprite);
+        HtcM10HierarchyTransform.World before=HtcM10HierarchyTransform.resolve(
+                scene,sprite,sink.sampledFrames());
+
+        FakeScheduler scheduler=new FakeScheduler();
+        HtcClockDigitPlaybackController controller=new HtcClockDigitPlaybackController(
+                scene,scheduler,sink,12,34,33L,true);
+        controller.onTimeChanged(12,36); // two-step minute flip: 34 -> 35 -> 36
+        scheduler.advanceTo(165L);
+
+        Map<String,HtcM10ControlFrame> sampled=sink.sampledFrames();
+        HtcM10HierarchyTransform.World during=HtcM10HierarchyTransform.resolve(
+                scene,sprite,sampled);
+        float rotationDelta=Math.abs(before.rotation[0]-during.rotation[0])
+                +Math.abs(before.rotation[1]-during.rotation[1])
+                +Math.abs(before.rotation[2]-during.rotation[2])
+                +Math.abs(before.rotation[3]-during.rotation[3]);
+        assertTrue("sampled original M10 flip track must rotate the actual digit sprite",
+                rotationDelta>0.01f);
+
+        Bitmap midFlip=sink.render();
+        assertTrue("mid-flip render must differ from the settled digit scene",
+                differentPixels(initial,midFlip)>20);
+        controller.stop();
+    }
+
+    private static int nonTransparentPixels(Bitmap bitmap) {
+        int count=0;
+        for(int y=0;y<bitmap.getHeight();y++) for(int x=0;x<bitmap.getWidth();x++)
+            if(Color.alpha(bitmap.getPixel(x,y))>0) count++;
+        return count;
+    }
+
+    private static int differentPixels(Bitmap a,Bitmap b) {
+        assertEquals(a.getWidth(),b.getWidth()); assertEquals(a.getHeight(),b.getHeight());
+        int count=0;
+        for(int y=0;y<a.getHeight();y++) for(int x=0;x<a.getWidth();x++)
+            if(a.getPixel(x,y)!=b.getPixel(x,y)) count++;
+        return count;
+    }
+
+    private static final class FakeScheduler implements HtcM10TimelineExecutor.Scheduler {
+        private static final class Item {
+            final long at; final Runnable task;
+            Item(long at,Runnable task){this.at=at;this.task=task;}
+        }
+        private final List<Item> queue=new ArrayList<>();
+        private long now;
+        @Override public long nowMillis(){return now;}
+        @Override public void postDelayed(Runnable task,long delayMillis) {
+            queue.add(new Item(now+Math.max(0L,delayMillis),task));
+        }
+        @Override public void remove(Runnable task) {
+            queue.removeIf(item->item.task==task);
+        }
+        void advanceTo(long target) {
+            int guard=0;
+            while(true) {
+                int best=-1;
+                for(int i=0;i<queue.size();i++)
+                    if(best<0||queue.get(i).at<queue.get(best).at)best=i;
+                if(best<0||queue.get(best).at>target)break;
+                if(++guard>2000)throw new AssertionError("animation scheduler did not settle");
+                Item next=queue.remove(best);
+                now=next.at;
+                next.task.run();
+            }
+            now=target;
+        }
+    }
+}
