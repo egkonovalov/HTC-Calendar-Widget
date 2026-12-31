@@ -230,8 +230,8 @@ jobs:
                       if not valid:
                           raise SystemExit(f"{name} does not match the original discrete digit opacity pattern")
                       digit_opacity_tracks+=1
-          if digit_opacity_tracks!=80:
-              raise SystemExit(f"Expected 80 digit opacity tracks, found {digit_opacity_tracks}")
+          if digit_opacity_tracks!=160:
+              raise SystemExit(f"Expected 160 digit opacity tracks, found {digit_opacity_tracks}")
           depth_sort_timelines=[]
           for timeline_name in ("timeline.flip_minu","timeline.flip_ho"):
               timeline=next((item for item in scene["controls"] if item.get("name")==timeline_name),None)
