@@ -605,7 +605,7 @@ public final class HtcM10CanvasRenderer {
                 if(result.size()>=limit) { truncated=true; break; }
                 int count=paint.breakText(remaining,true,width,null);
                 if(count<=0) count=1;
-                if(count<remaining.length()) { int boundary=remaining.lastIndexOf(' ',count); if(boundary>0) count=boundary; }
+                if(count<remaining.length()&&!Character.isWhitespace(remaining.charAt(count-1))) { int boundary=remaining.lastIndexOf(' ',count-1); if(boundary>0) count=boundary; }
                 String line=remaining.substring(0,count).trim();
                 if(line.isEmpty()) line=remaining.substring(0,count);
                 result.add(line); remaining=remaining.substring(count).trim();
