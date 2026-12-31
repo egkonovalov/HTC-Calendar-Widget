@@ -25,7 +25,14 @@ jobs:
       - name: Install APK and Java decompilers
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool jadx
+          sudo apt-get install -y apktool unzip
+          JADX_TAG="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
+          JADX_URL="https://github.com/skylot/jadx/releases/download/${JADX_TAG}/jadx-${JADX_TAG#v}.zip"
+          curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
+          sudo mkdir -p /opt/jadx
+          sudo unzip -q /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          chmod +x /opt/jadx/bin/jadx
       - name: Download and verify original Sense4 Weather v0.2.2
         run: |
           curl -fL --retry 3 "https://raw.githubusercontent.com/egkonovalov/AndroidForge/main/input/Sense4-Weather-v0.2.2.apk" -o /tmp/Sense4-Weather-v0.2.2.apk
