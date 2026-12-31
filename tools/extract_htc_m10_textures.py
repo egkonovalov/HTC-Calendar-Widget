@@ -118,10 +118,25 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
                             continue
                         if path.stem.casefold() == requested_stem:
                             candidates.append(f"{apk_path.name}:{entry}")
-                if candidates:
+                related = []
+                requested_tokens = set(re.findall(r"[a-z0-9]+", requested_stem))
+                for apk_path, archive, _lower_to_name in indexes:
+                    for entry in archive.namelist():
+                        path = Path(entry)
+                        if path.suffix.lower() not in IMAGE_SUFFIXES:
+                            continue
+                        if not (entry.startswith("res/") or entry.startswith("assets/")):
+                            continue
+                        candidate_tokens = set(re.findall(r"[a-z0-9]+", path.stem.casefold()))
+                        overlap = len(requested_tokens & candidate_tokens)
+                        if overlap >= 2 or (len(requested_tokens) == 1 and overlap == 1):
+                            related.append((overlap, f"{apk_path.name}:{entry}"))
+                ranked = sorted(set(related), key=lambda item: (-item[0], item[1]))
+                if candidates or ranked:
                     near_matches.append({
                         "requested": requested,
                         "exact_stem_candidates": sorted(set(candidates)),
+                        "related_image_candidates": [entry for _score, entry in ranked[:80]],
                     })
                 continue
             apk_path, archive, actual, reason = chosen
@@ -197,9 +212,10 @@ def extract(apk_paths: list[Path], scene_paths: list[Path], output: Path) -> dic
         for requested in unmatched:
             lines.append(f"| {requested} | — | not found; no alias guessed |")
         if near_matches:
-            lines.extend(["", "## Exact-stem candidates requiring manual visual verification", ""])
+            lines.extend(["", "## Related image candidates requiring manual visual verification", ""])
             for item in near_matches:
-                lines.append(f"- {item['requested']}: {', '.join(item['exact_stem_candidates'])}")
+                candidates = item.get("exact_stem_candidates", []) + item.get("related_image_candidates", [])
+                lines.append(f"- {item['requested']}: {', '.join(candidates[:80])}")
         (output / "texture-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         return manifest
     finally:
