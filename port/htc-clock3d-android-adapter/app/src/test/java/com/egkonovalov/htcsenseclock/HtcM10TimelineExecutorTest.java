@@ -228,6 +228,34 @@ public class HtcM10TimelineExecutorTest {
         assertFalse(player.isPlaying("0x20"));
     }
 
+
+    @Test public void stopCancelsPlaybackStartedBySourceOffset() {
+        HtcM10SceneAssetLoader.Marker marker=
+                new HtcM10SceneAssetLoader.Marker(4,1,"position_1",false);
+        HtcM10SceneAssetLoader.Marker next=
+                new HtcM10SceneAssetLoader.Marker(24,1,"position_2",false);
+        HtcM10SceneAssetLoader.Control timeline=new HtcM10SceneAssetLoader.Control(
+                "0x20",null,Collections.emptyList(),"timeline.weather_type",
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                java.util.Arrays.asList(marker,next),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",Collections.singletonList(timeline),
+                Collections.singletonMap(timeline.name,timeline));
+        FakeScheduler scheduler=new FakeScheduler();
+        List<Float> frames=new ArrayList<>();
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,controlFrames,done,event)->frames.add(frame),null,10);
+        player.playMarkerAtOffset("0x20","position_1",FusionFxPlaybackMode.STOP_AT_END,
+                1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(0);
+        assertTrue(player.isPlaying("0x20"));
+        player.stop("0x20");
+        scheduler.advanceTo(500);
+        assertFalse(player.isPlaying("0x20"));
+        assertEquals(4f,frames.get(0),0.001f);
+        assertEquals(4f,frames.get(frames.size()-1),0.001f);
+    }
+
     @Test public void loopingPlaybackReemitsItsFirstFrameAtEachCycleBoundary(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Float> frames=new ArrayList<>();
