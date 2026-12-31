@@ -124,3 +124,10 @@ serialized flag is recovered, the adapter passes `false` and avoids an
 unsupported baseline shift. A JVM regression test covers the conservative
 center-alignment path. This is an accuracy fix, not a claim that the native
 font-correction rule is fully ported.
+
+
+## Typed FxTextLabel.Size extent recovery (2026-12-31)
+
+The target clock scenes serialize the text-area horizontal extent in the last four bytes of the eight-byte raw Size property payload. The leading four bytes are the native type marker; the separate wrapper_word is not the extent. For example, 22474a0e00809043 decodes as little-endian IEEE-754 289.0, matching the 289-unit information-label extent in clock_weather_half.m10. 22474a0e0080a643 decodes as 333.0; 22474a0e00000000 is a zero extent and is retained as an unbounded/unknown case until native zero-width semantics are confirmed.
+
+The Android renderer now extracts this typed extent from the raw payload and uses it as the local horizontal clip quad, while leaving glyph size and font metrics independent. This means overlong text is clipped to the authored area rather than scaling glyphs to fit. Tests cover a 289-unit payload and the zero-width case. This is only the text-area geometry step: native horizontal-alignment enum values, multiline wrapping, line-height, maximum line count, and ellipsis behavior are not yet implemented.
