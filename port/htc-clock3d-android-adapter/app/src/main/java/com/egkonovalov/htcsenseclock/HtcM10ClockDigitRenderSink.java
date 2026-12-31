@@ -69,6 +69,12 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         applyDigitState("hour",new HtcDigitFlipSequence.Step(initialHour,initialHour,0,1.0f,24));
     }
 
+    public synchronized void setTextLabel(String controlName,String value) {
+        if(controlName==null||value==null)return;
+        textByControl.put(controlName,value);
+        invalidate();
+    }
+
     public synchronized void setConditionScene(HtcM10SceneAssetLoader.Scene scene) {
         conditionScene=scene;
         invalidate();
