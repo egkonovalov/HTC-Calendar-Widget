@@ -13,8 +13,14 @@ public class HtcDigitControlBindingTest {
     private static HtcM10SceneAssetLoader.Scene scene(boolean omitFirst) {
         List<HtcM10SceneAssetLoader.Control> list=new ArrayList<>();
         list.add(c("0x10","timeline.flip_minu","FxTimelineControl"));
+        list.add(new HtcM10SceneAssetLoader.Control("0x15","0x10",Collections.emptyList(),
+                ClockWeatherControlNames.MINUTE_FLIP_ANIMATION,"FxTimelineControl",null,null,false,
+                new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap()));
         addGroup(list,"_minu",0x20L,omitFirst);
         list.add(c("0x80","timeline.flip_ho","FxTimelineControl"));
+        list.add(new HtcM10SceneAssetLoader.Control("0x85","0x80",Collections.emptyList(),
+                ClockWeatherControlNames.HOUR_FLIP_ANIMATION,"FxTimelineControl",null,null,false,
+                new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap()));
         addGroup(list,"_ho",0x90L,false);
         list.add(c("0x100","Clock_weather_type","FxSceneContainer"));
         Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
