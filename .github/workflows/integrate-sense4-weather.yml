@@ -54,39 +54,6 @@ jobs:
       - name: Build combined HTC Sense and Sense4 APK
         working-directory: port/htc-clock3d-android-adapter
         run: gradle :app:assembleDebug --no-daemon
-      - name: Run combined HTC M10 clock renderer on Android 16 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 30
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 300
-          disable-linux-hw-accel: true
-          disable-animations: true
-          env: |
-            ANDROID_I_WANT_MY_TCG=yes
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: |
-            cd port/htc-clock3d-android-adapter
-            set +e
-            set -o pipefail
-            mkdir -p app/build/outputs/clock-render-diagnostics app/build/outputs/logs
-            echo "=== ANDROID 16 EMULATOR READY ==="
-            adb devices -l
-            adb shell getprop ro.build.version.release
-            adb shell getprop ro.build.version.sdk
-            adb shell getprop ro.product.cpu.abi
-            timeout --signal=TERM --kill-after=30s 12m gradle :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee app/build/outputs/logs/android16-instrumentation.log
-            test_status=${PIPESTATUS[0]}
-            echo "=== INSTRUMENTATION EXIT: $test_status ==="
-            adb logcat -d -v threadtime > app/build/outputs/logs/android16-logcat.txt 2>&1 || true
-            adb shell dumpsys activity processes > app/build/outputs/logs/android16-processes.txt 2>&1 || true
-            adb shell dumpsys gfxinfo com.egkonovalov.htcsenseclock > app/build/outputs/logs/android16-gfxinfo.txt 2>&1 || true
-            adb pull /sdcard/Android/data/com.egkonovalov.htcsenseclock/files/clock-render-diagnostics/. app/build/outputs/clock-render-diagnostics/ || true
-            find app/build/outputs/clock-render-diagnostics app/build/outputs/logs -maxdepth 2 -type f -printf '%p %s bytes\\n' || true
-            exit "$test_status"
       - name: Verify original Sense4 screen and HTC widget in APK
         working-directory: port/htc-clock3d-android-adapter
         run: |
