@@ -66,9 +66,12 @@ jobs:
           script: |
             cd port/htc-clock3d-android-adapter
             set +e
-            gradle :app:connectedDebugAndroidTest --stacktrace
+            mkdir -p app/build/outputs/clock-render-diagnostics app/build/outputs/logs
+            timeout --signal=TERM --kill-after=30s 12m gradle :app:connectedDebugAndroidTest --stacktrace > app/build/outputs/logs/android16-instrumentation.log 2>&1
             test_status=$?
-            mkdir -p app/build/outputs/clock-render-diagnostics
+            cat app/build/outputs/logs/android16-instrumentation.log
+            adb logcat -d -v threadtime > app/build/outputs/logs/android16-logcat.txt 2>&1 || true
+            adb shell dumpsys activity processes > app/build/outputs/logs/android16-processes.txt 2>&1 || true
             adb pull /sdcard/Android/data/com.egkonovalov.htcsenseclock/files/clock-render-diagnostics/. app/build/outputs/clock-render-diagnostics/ || true
             exit "$test_status"
       - name: Verify original Sense4 screen and HTC widget in APK
