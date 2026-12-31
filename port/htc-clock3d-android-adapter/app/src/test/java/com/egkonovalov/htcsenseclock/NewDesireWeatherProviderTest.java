@@ -7,11 +7,11 @@ public class NewDesireWeatherProviderTest {
     private static java.util.Map<String,String> russianWeatherLabels() {
         try {
             return NewDesireWeatherConditionText.parseTranslations(new java.io.StringReader(
-                    "Sunny => Солнечно\\n"+
-                    "Clear => Ясно\\n"+
-                    "Showers => Ливни\\n"+
-                    "Partly Cloudy with Thunder Showers => Переменная облачность, грозы\\n"+
-                    "Tornado => Торнадо\\n"));
+                    "Sunny => Солнечно\n"+
+                    "Clear => Ясно\n"+
+                    "Showers => Ливни\n"+
+                    "Partly Cloudy with Thunder Showers => Переменная облачность, грозы\n"+
+                    "Tornado => Торнадо\n"));
         } catch(java.io.IOException impossible) { throw new AssertionError(impossible); }
     }
 
