@@ -185,7 +185,7 @@ jobs:
           path: docs/MODE10_NATIVE_RUNTIME_REPORT.md
           if-no-files-found: error
       - name: Run JVM unit tests
-        run: gradle :app:testDebugUnitTest
+        run: gradle :app:testDebugUnitTest --stacktrace
       - name: Assemble Android debug APK
         run: gradle :app:assembleDebug
       - name: Upload debug APK
