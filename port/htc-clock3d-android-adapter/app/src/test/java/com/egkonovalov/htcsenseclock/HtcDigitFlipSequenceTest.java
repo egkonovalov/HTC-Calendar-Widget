@@ -46,6 +46,36 @@ public class HtcDigitFlipSequenceTest {
         assertFalse(sequence.isRunning());
     }
 
+    @Test public void retargetDuringActiveFlipWaitsForPlaybackCompletion(){
+        List<HtcDigitFlipSequence.Step> steps=new ArrayList<>();
+        List<Integer> completed=new ArrayList<>();
+        HtcDigitFlipSequence sequence=new HtcDigitFlipSequence(34,60,
+                new HtcDigitFlipSequence.Listener(){
+                    @Override public void onStep(HtcDigitFlipSequence.Step step){steps.add(step);}
+                    @Override public void onComplete(int value){completed.add(value);}
+                });
+        sequence.setDestination(36,2);
+        assertEquals(1,steps.size());
+        assertEquals(35,steps.get(0).toNumber);
+
+        // Midnight arrives while the original 34 -> 35 M10 animation is active.
+        sequence.setDestination(0,2);
+        assertEquals("do not replace the active flip",1,steps.size());
+        assertTrue(sequence.isRunning());
+
+        sequence.onPlaybackComplete();
+        assertEquals(2,steps.size());
+        assertEquals(35,steps.get(1).fromNumber);
+        assertEquals(59,steps.get(1).toNumber);
+        sequence.onPlaybackComplete();
+        assertEquals(3,steps.size());
+        assertEquals(59,steps.get(2).fromNumber);
+        assertEquals(0,steps.get(2).toNumber);
+        sequence.onPlaybackComplete();
+        assertEquals(java.util.Collections.singletonList(0),completed);
+        assertFalse(sequence.isRunning());
+    }
+
     @Test public void sameDestinationDoesNotStartAnimation(){
         HtcDigitFlipSequence sequence=new HtcDigitFlipSequence(23,24,null);
         assertFalse(sequence.setDestination(23,2));
