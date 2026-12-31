@@ -30,7 +30,7 @@ done
 
 # Repair the small set of JADX 1.4.7 type/checked-exception reconstruction defects.
 python3 - "$DEST" <<'PYFIX'
-import pathlib,re,sys
+import pathlib,re,sys,subprocess
 root=pathlib.Path(sys.argv[1])
 p=root/"WeatherActivity.java"
 s=p.read_text(encoding="utf-8")
