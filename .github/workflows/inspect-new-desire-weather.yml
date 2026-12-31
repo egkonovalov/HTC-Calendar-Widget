@@ -38,6 +38,97 @@ jobs:
           sudo unzip -q /tmp/jadx.zip -d /opt/jadx
           echo "/opt/jadx/bin" >> "$GITHUB_PATH"
 
+      - name: Decompile original HTC DigitControl implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/Arch/Widgets%2BHTC.zip" -o /tmp/Widgets-HTC.zip
+          echo "e0954bae2b402dcc3276ca905112e9a64b5823ddd02769c4e798a375a1d1bd08  /tmp/Widgets-HTC.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib,zipfile
+          archive=zipfile.ZipFile('/tmp/Widgets-HTC.zip')
+          member=next(n for n in archive.namelist()
+                      if pathlib.PurePosixPath(n).name=='com.htc.clock3dwidget-v315059916.apk')
+          pathlib.Path('/tmp/HtcClock3DWidget.apk').write_bytes(archive.read(member))
+          print(f'original_clock_widget_apk={member}')
+          PY
+          mkdir -p /tmp/htc-clock/sources /tmp/htc-clock/relevant
+          jadx --no-res -d /tmp/htc-clock/sources /tmp/HtcClock3DWidget.apk >/tmp/htc-clock/jadx.log 2>&1 || true
+          python3 - <<'PY'
+          import pathlib,shutil
+          root=pathlib.Path('/tmp/htc-clock/sources')
+          out=pathlib.Path('/tmp/htc-clock/relevant')
+          matches=[]
+          for source in root.rglob('*.java'):
+              try: text=source.read_text(errors='ignore')
+              except Exception: continue
+              if any(token in text for token in ('setDestNumber','nextNumber','class DigitControl','DigitControl
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/new-desire/sources
+          jadx --no-res -d /tmp/new-desire/sources /tmp/New-Desire-Launcher.apk >/tmp/new-desire/jadx.log 2>&1 || true
+          mkdir -p /tmp/new-desire/relevant/defpackage
+          for src in bv2.java ye2.java aj2.java ar3.java q23.java eo2.java p21.java ir3.java zq3.java qh1.java vi3.java xj0.java nm1.java sw0.java o50.java uz1.java oa0.java o13.java xa0.java hr3.java jr3.java lo0.java; do
+            if [ -f "/tmp/new-desire/sources/sources/defpackage/$src" ]; then
+              cp "/tmp/new-desire/sources/sources/defpackage/$src" /tmp/new-desire/relevant/defpackage/
+            fi
+          done
+          {
+            echo "# New Desire Launcher 0.1.23 — weather source investigation"
+            echo
+            echo "APK SHA-256 verified against the archived original."
+            echo
+            echo "## Relevant decompiled classes"
+            find /tmp/new-desire/relevant -type f -maxdepth 3 | sort
+            echo
+            echo "## Weather/network/location references"
+            grep -RniE 'https?://|api\\.|weather|forecast|current|location|condition|provider|accuweather|openweather|weatherapi|temperature|zq3|WeatherNow' /tmp/new-desire/sources 2>/dev/null | head -n 5000 || true
+          } > /tmp/new-desire/NEW-DESIRE-WEATHER-SOURCE-MAP.md
+          cp /tmp/new-desire/jadx.log /tmp/new-desire/JADX-LOG.txt
+          python3 - <<'PY'
+          import pathlib, zipfile
+          apk=zipfile.ZipFile('/tmp/New-Desire-Launcher.apk')
+          candidates=[n for n in apk.namelist()
+                      if n.replace('\\\\','/').endswith('lang/ru.txt')]
+          if not candidates:
+              candidates=[n for n in apk.namelist()
+                          if pathlib.PurePosixPath(n).name.casefold()=='ru.txt']
+          if candidates:
+              target=pathlib.Path('/tmp/new-desire/original-lang-ru.txt')
+              target.write_bytes(apk.read(candidates[0]))
+              print(f'original_russian_translation={candidates[0]} bytes={target.stat().st_size}')
+          else:
+              print('original_russian_translation=not_found')
+          PY
+          rm -rf /tmp/new-desire/sources
+
+      - name: Upload decompiled weather source evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-weather-source-evidence
+          path: |
+            /tmp/new-desire
+            /tmp/htc-clock
+          retention-days: 30
+)):
+                  matches.append(source)
+          for source in matches:
+              target=out/source.relative_to(root)
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(source,target)
+          print(f'original_digit_control_source_files={len(matches)}')
+          for source in matches: print(source)
+          PY
+          {
+            echo "# Original HTC DigitControl source evidence"
+            echo
+            find /tmp/htc-clock/relevant -type f | sort
+            echo
+            echo "## DigitControl methods and slot/visibility calls"
+            grep -RniE 'setDestNumber|nextNumber|setDigit\\(|setVisible|setEnabled|PlaybackCompleteListener|timeline\\.first|timeline\\.second|bottom_0|top_0' /tmp/htc-clock/relevant 2>/dev/null | head -n 5000 || true
+          } > /tmp/htc-clock/HTC-DIGIT-CONTROL-SOURCE-MAP.md
+          cp /tmp/htc-clock/jadx.log /tmp/htc-clock/JADX-LOG.txt
+
       - name: Decompile and isolate original weather implementation
         shell: bash
         run: |
