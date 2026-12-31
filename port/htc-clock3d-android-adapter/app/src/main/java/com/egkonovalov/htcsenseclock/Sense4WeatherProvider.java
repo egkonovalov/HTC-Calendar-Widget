@@ -34,7 +34,6 @@ public final class Sense4WeatherProvider {
             UPDATED="forecast_updated";
     private static final int DEFAULT_INTERVAL_MINUTES=20;
     private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
-    private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static boolean inFlight;
     private Sense4WeatherProvider() {}
 
@@ -108,7 +107,7 @@ public final class Sense4WeatherProvider {
             }
             final WeatherSnapshot delivered=result;
             synchronized(Sense4WeatherProvider.class){inFlight=false;}
-            if(callback!=null&&delivered!=null)MAIN.post(() -> callback.onWeather(delivered));
+            if(callback!=null&&delivered!=null)new Handler(Looper.getMainLooper()).post(() -> callback.onWeather(delivered));
         });
     }
     public static String city(Context context) {
