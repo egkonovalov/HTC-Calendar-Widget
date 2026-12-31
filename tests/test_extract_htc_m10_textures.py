@@ -44,6 +44,28 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
             self.assertEqual((output / "clock_weather_panel.pn").read_bytes(), b"pn-texture")
             self.assertEqual(manifest["unresolved"], [])
 
+    def test_clock_panel_uses_original_shared_htc_weather_panel_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clock_apk = root / "HtcClock3DWidget.apk"
+            framework_apk = root / "com.htc.resources.apk"
+            scene = root / "clock_weather_half.m10"
+            output = root / "out"
+            scene.write_bytes("clock_weather_panel.png\\0clock_weather_panel_l.png\\0".encode("utf-16le"))
+            with zipfile.ZipFile(clock_apk, "w") as archive:
+                archive.writestr("assets/Port/clock_weather_half.m10", b"scene")
+            with zipfile.ZipFile(framework_apk, "w") as archive:
+                archive.writestr("res/drawable-hdpi/common_weather_panel.png", b"original-htc-panel")
+
+            manifest = extract([clock_apk, framework_apk], [scene], output)
+            mapping = json.loads((output / "texture-map.json").read_text())
+            for name in ("clock_weather_panel.png", "clock_weather_panel_l.png"):
+                self.assertEqual(mapping[name]["source_apk"], "com.htc.resources.apk")
+                self.assertEqual(mapping[name]["source_apk_entry"],
+                                 "res/drawable-hdpi/common_weather_panel.png")
+                self.assertIn("original HTC shared weather-panel", mapping[name]["mapping_note"])
+            self.assertEqual(manifest["unresolved"], [])
+
     def test_weather_m_scene_uses_matching_htc_medium_weather_icon_id(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
