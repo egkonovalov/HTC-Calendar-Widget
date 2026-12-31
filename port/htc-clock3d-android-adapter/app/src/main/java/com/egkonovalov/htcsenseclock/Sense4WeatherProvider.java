@@ -52,7 +52,8 @@ public final class Sense4WeatherProvider {
                 .getInt("update_minutes",DEFAULT_INTERVAL_MINUTES);
         return normalizeUpdateIntervalMinutes(v);
     }
-    static int normalizeUpdateIntervalMinutes(int value) {\n        return value>0?Math.min(value,1440):DEFAULT_INTERVAL_MINUTES;
+    static int normalizeUpdateIntervalMinutes(int value) {
+        return value>0?Math.min(value,1440):DEFAULT_INTERVAL_MINUTES;
     }
     public static boolean updateOnOpen(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS,0).getBoolean("update_on_open",true);
