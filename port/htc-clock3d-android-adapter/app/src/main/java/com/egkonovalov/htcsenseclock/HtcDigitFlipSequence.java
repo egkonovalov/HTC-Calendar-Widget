@@ -31,8 +31,9 @@ public final class HtcDigitFlipSequence {
     private final int maxNumber;
     private final Listener listener;
     private int currentNumber, destinationNumber, nextNumber, flipCount;
+    private int queuedDestinationNumber, queuedFlipCount;
     private float playbackSpeed;
-    private boolean running;
+    private boolean running, hasQueuedDestination;
 
     public HtcDigitFlipSequence(int initialNumber,int maxNumber,Listener listener) {
         if(maxNumber<=0) throw new IllegalArgumentException("maxNumber must be positive");
@@ -46,9 +47,19 @@ public final class HtcDigitFlipSequence {
     /** Returns false when target is already displayed, matching original HTC behavior. */
     public boolean setDestination(int target,int requestedFlipCount) {
         int normalized=Math.floorMod(target,maxNumber);
-        if(destinationNumber==normalized) return false;
+        if((hasQueuedDestination&&queuedDestinationNumber==normalized)
+                ||(!hasQueuedDestination&&destinationNumber==normalized)) return false;
+        int requested=Math.max(0,requestedFlipCount);
+        if(running) {
+            // Never replace an active native M10 tile timeline. Keep only the
+            // latest wall-clock destination and begin it after playback-complete.
+            queuedDestinationNumber=normalized;
+            queuedFlipCount=requested;
+            hasQueuedDestination=true;
+            return true;
+        }
         destinationNumber=normalized;
-        flipCount=Math.max(0,requestedFlipCount);
+        flipCount=requested;
         nextNumber=flipCount==2 ? Math.floorMod(normalized-1,maxNumber) : normalized;
         playbackSpeed=flipCount==2 ? 1.0f : 0.5f;
         running=true;
@@ -59,7 +70,17 @@ public final class HtcDigitFlipSequence {
     /** Called only by the root timeline's playback-complete event. */
     public void onPlaybackComplete() {
         if(!running) return;
-        nextNumber=Math.floorMod(nextNumber+1,maxNumber);
+        if(hasQueuedDestination) {
+            destinationNumber=queuedDestinationNumber;
+            flipCount=queuedFlipCount;
+            nextNumber=flipCount==2
+                    ? Math.floorMod(destinationNumber-1,maxNumber)
+                    : destinationNumber;
+            playbackSpeed=flipCount==2?1.0f:0.5f;
+            hasQueuedDestination=false;
+        } else {
+            nextNumber=Math.floorMod(nextNumber+1,maxNumber);
+        }
         playNext();
     }
 
@@ -67,6 +88,7 @@ public final class HtcDigitFlipSequence {
         if(flipCount==0) {
             running=false;
             currentNumber=destinationNumber;
+            hasQueuedDestination=false;
             if(listener!=null) listener.onComplete(currentNumber);
             return;
         }
