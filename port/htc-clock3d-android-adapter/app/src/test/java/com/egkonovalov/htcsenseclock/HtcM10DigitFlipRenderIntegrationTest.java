@@ -41,6 +41,9 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         HtcDigitControlBinding.bind(scene,
                 new HtcDigitFlipSequence.Step(12,12,0,1.0f,24).slotState(),
                 ClockWeatherControlNames.HOUR_FLIP_TIMELINE);
+        HtcM10TextureAssetLoader.open(assets);
+        assertNotNull("original clock scene must produce a fitted viewport",
+                HtcM10CanvasRenderer.fittedStyleForScene(scene,530,344,1f,true));
         ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(true);
         Map<String,String> labels=new LinkedHashMap<>();
         labels.put(names.date,"ср, 31 дек");
