@@ -1,6 +1,6 @@
 package com.egkonovalov.htcsenseclock;
 
-/** Immutable current and daily weather state returned by the New Desire provider pipeline. */
+/** Immutable current and daily weather state derived from the shared Sense4 forecast cache. */
 public final class WeatherSnapshot {
     public final String city, temperature, condition, high, low;
     public final int wmoCode, iconId;
