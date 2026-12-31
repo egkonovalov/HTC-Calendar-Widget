@@ -143,3 +143,8 @@ This remains an Android approximation: line advance currently comes from Android
 ## Unicode-safe wrapping correction (2026-12-31)
 
 The bounded line wrapper now treats Android Paint's break count as UTF-16 code units and adjusts boundaries so a surrogate pair is never split across rendered lines. If the available width is narrower than one supplementary Unicode character, that complete code point is kept on the line rather than producing an empty-loop or malformed surrogate. A regression test covers a narrow-width emoji case. This is a renderer robustness correction; it does not resolve HTC's native line-height or alignment semantics.
+
+
+## Correct typed-width byte order and test isolation (2026-12-31)
+
+A CI run caught two issues in the first multiline implementation. First, the final four bytes of `FxTextLabel.Size` are serialized little-endian, so the decoder must reverse their byte order before interpreting the IEEE-754 float; the regression value `22474a0e00809043` now correctly resolves to 289. Second, Android `Paint`/`TextUtils` methods are not available in the plain JVM unit-test runtime. The line-layout algorithm is now separated behind a small text-metrics interface: production uses Android Paint, while tests use deterministic metrics without calling Android framework stubs. End ellipsis is produced by the same pure layout core. These changes fix decoding and testability; they do not claim native HTC line-height/alignment parity.
