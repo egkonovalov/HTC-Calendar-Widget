@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Matrix;
 import android.graphics.RectF;
+import android.util.Log;
 import android.graphics.Path;
 
 import org.json.JSONArray;
@@ -146,7 +147,16 @@ public final class HtcM10TextureRenderer {
             // references with camera-space Z < 0; points behind the camera
             // are rejected before they enter the native radix queue.
             if (depthContext.enabled && !(cameraDepth < 0f)) continue;
-            Bitmap bitmap=textures.bitmapFor(control.name);
+            Bitmap bitmap;
+            try {
+                bitmap=textures.bitmapFor(control.name);
+            } catch(IOException textureFailure) {
+                // One corrupt or unsupported HTC image must not abort the
+                // complete clock scene; keep drawing all other valid layers.
+                Log.w("HtcM10Renderer","Skipping undecodable HTC texture control "
+                        +control.name+" at "+control.offset,textureFailure);
+                continue;
+            }
             if (bitmap == null) continue;
             sprites.add(new Sprite(control,bitmap,transform,vertices,
                     sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i,
