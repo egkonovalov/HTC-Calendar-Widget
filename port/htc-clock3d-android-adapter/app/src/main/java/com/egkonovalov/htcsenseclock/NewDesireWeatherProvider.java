@@ -126,7 +126,7 @@ public final class NewDesireWeatherProvider {
             String temp=formatTemperature(tempC,fahrenheit);
             String high=formatTemperature(highC,fahrenheit);
             String low=formatTemperature(lowC,fahrenheit);
-            WeatherSnapshot snapshot=new WeatherSnapshot(city,temp,NewDesireWeatherConditionText.forIcon(icon,Locale.getDefault()),high,low,wmo,icon,night);
+            WeatherSnapshot snapshot=new WeatherSnapshot(city,temp,NewDesireWeatherConditionText.forIcon(context.getAssets(),icon,Locale.getDefault()),high,low,wmo,icon,night);
             SharedPreferences cache=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
             SharedPreferences.Editor editor=cache.edit()
                     .putString(KEY_CITY,snapshot.city).putString(KEY_TEMP,snapshot.temperature)
