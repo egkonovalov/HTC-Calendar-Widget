@@ -76,6 +76,33 @@ public class HtcDigitFlipSequenceTest {
         assertFalse(sequence.isRunning());
     }
 
+    @Test public void completionCallbackObservesIdleAfterLatestQueuedTargetFinishes(){
+        List<HtcDigitFlipSequence.Step> steps=new ArrayList<>();
+        List<Integer> completed=new ArrayList<>();
+        HtcDigitFlipSequence[] holder=new HtcDigitFlipSequence[1];
+        holder[0]=new HtcDigitFlipSequence(10,60,new HtcDigitFlipSequence.Listener(){
+            @Override public void onStep(HtcDigitFlipSequence.Step step){steps.add(step);}
+            @Override public void onComplete(int value){
+                assertFalse("completion callback must observe an idle sequence",holder[0].isRunning());
+                completed.add(value);
+            }
+        });
+        holder[0].setDestination(12,2);
+        holder[0].setDestination(15,2); // queue the latest target during active playback
+        assertTrue(holder[0].isRunning());
+        assertTrue(completed.isEmpty());
+
+        holder[0].onPlaybackComplete(); // finish 10 -> 11, start queued 11 -> 14
+        assertEquals(2,steps.size());
+        assertTrue(completed.isEmpty());
+        holder[0].onPlaybackComplete(); // finish 11 -> 14, start queued 14 -> 15
+        assertEquals(3,steps.size());
+        assertTrue(completed.isEmpty());
+        holder[0].onPlaybackComplete(); // finish final queued step
+        assertEquals(java.util.Collections.singletonList(15),completed);
+        assertFalse(holder[0].isRunning());
+    }
+
     @Test public void sameDestinationDoesNotStartAnimation(){
         HtcDigitFlipSequence sequence=new HtcDigitFlipSequence(23,24,null);
         assertFalse(sequence.setDestination(23,2));
