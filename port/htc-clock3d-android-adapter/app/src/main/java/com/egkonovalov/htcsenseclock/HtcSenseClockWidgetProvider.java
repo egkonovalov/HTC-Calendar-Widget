@@ -33,9 +33,11 @@ public final class HtcSenseClockWidgetProvider extends AppWidgetProvider {
     @Override public void onReceive(Context context,Intent intent) {
         super.onReceive(context,intent);
         String action=intent==null?null:intent.getAction();
-        if (Intent.ACTION_TIME_CHANGED.equals(action)
-                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
-                || Intent.ACTION_DATE_CHANGED.equals(action)) {
+        if (Intent.ACTION_DATE_CHANGED.equals(action)) {
+            ensureTickReceiver(context);
+            WidgetRenderer.onDateChanged(context.getApplicationContext());
+        } else if (Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
             int[] ids=AppWidgetManager.getInstance(context).getAppWidgetIds(
                     new android.content.ComponentName(context,HtcSenseClockWidgetProvider.class));
             ensureTickReceiver(context);
