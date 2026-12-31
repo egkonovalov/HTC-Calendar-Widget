@@ -121,7 +121,8 @@ jobs:
           found=[]
           for apk_path in (pathlib.Path('/tmp/htc-clock/apks/HtcClock3DWidget.apk'),
                            pathlib.Path('/tmp/htc-clock/apks/HtcWeather3DWidget.apk')):
-              if not apk_path.exists(): continue
+              if not apk_path.exists():
+                  continue
               with zipfile.ZipFile(apk_path) as apk:
                   for member in apk.namelist():
                       base=pathlib.PurePosixPath(member).name
@@ -131,27 +132,31 @@ jobs:
                           target.write_bytes(apk.read(member))
                           found.append((apk_path.name,member,target))
           print(f'rom_m10_scenes_found={len(found)}')
-          for apk,member,target in found: print(apk,member,target)
-          if not found: raise SystemExit('No original ROM clock/weather M10 scenes found')
+          for apk,member,target in found:
+              print(apk,member,target)
+          if not found:
+              pathlib.Path('/tmp/htc-clock/ROM-M10-ASSET-STATUS.md').write_text(
+                  'No M10 scene files are packaged in the ROM clock/weather APKs. '
+                  'The separately verified Widgets+HTC resource archive is the M10 asset source.\\n')
           PY
-          python3 tools/m10_v14_reader.py /tmp/htc-clock/rom-m10             --json /tmp/htc-clock/rom-m10-tree.json
-          python3 tools/decode_m10_v14_properties.py /tmp/htc-clock/rom-m10             --json /tmp/htc-clock/rom-m10-properties.json
-          python3 tools/export_m10_android_runtime.py /tmp/htc-clock/rom-m10-properties.json             --tree-json /tmp/htc-clock/rom-m10-tree.json             --output-dir /tmp/htc-clock/rom-runtime
-          python3 - <<'PY'
-          import json,pathlib
-          root=pathlib.Path('/tmp/htc-clock/rom-runtime')
-          for file in root.glob('*clock_weather_half*.json'):
-              data=json.loads(file.read_text())
-              controls=data.get('controls',[])
-              names=[c.get('name','') for c in controls]
-              print(file.name,'controls',len(controls))
-              for name in names:
-                  if name.startswith(('timeline.flip','timeline.tile_flip_anim','timeline.bottom_','timeline.top_')):
-                      print(name)
-          PY
+          if find /tmp/htc-clock/rom-m10 -name '*.m10' -print -quit | grep -q .; then
+            python3 tools/m10_v14_reader.py /tmp/htc-clock/rom-m10 --json /tmp/htc-clock/rom-m10-tree.json
+            python3 tools/decode_m10_v14_properties.py /tmp/htc-clock/rom-m10 --json /tmp/htc-clock/rom-m10-properties.json
+            python3 tools/export_m10_android_runtime.py /tmp/htc-clock/rom-m10-properties.json --tree-json /tmp/htc-clock/rom-m10-tree.json --output-dir /tmp/htc-clock/rom-runtime
+            python3 - <<'PY'
+            import json,pathlib
+            root=pathlib.Path('/tmp/htc-clock/rom-runtime')
+            for file in root.glob('*clock_weather_half*.json'):
+                data=json.loads(file.read_text())
+                controls=data.get('controls',[])
+                print(file.name,'controls',len(controls))
+                for control in controls:
+                    name=control.get('name','')
+                    if name.startswith(('timeline.flip','timeline.tile_flip_anim','timeline.bottom_','timeline.top_')):
+                        print(name,control.get('offset'),control.get('parent_offset'))
+            PY
           else
-            echo "ROM APKs contain no M10 scene assets; verified Widgets+HTC archive remains the M10 source." \
-              > /tmp/htc-clock/ROM-M10-ASSET-STATUS.md
+            echo "ROM APKs contain no M10 scene assets; verified Widgets+HTC archive remains the M10 source." > /tmp/htc-clock/ROM-M10-ASSET-STATUS.md
           fi
 
       - name: Decompile original New Desire weather implementation
