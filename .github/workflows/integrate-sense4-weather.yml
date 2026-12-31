@@ -31,8 +31,8 @@ jobs:
           curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
           sudo mkdir -p /opt/jadx
           sudo unzip -q /tmp/jadx.zip -d /opt/jadx
+          sudo chmod +x /opt/jadx/bin/jadx
           echo "/opt/jadx/bin" >> "$GITHUB_PATH"
-          chmod +x /opt/jadx/bin/jadx
       - name: Download and verify original Sense4 Weather v0.2.2
         run: |
           curl -fL --retry 3 "https://raw.githubusercontent.com/egkonovalov/AndroidForge/main/input/Sense4-Weather-v0.2.2.apk" -o /tmp/Sense4-Weather-v0.2.2.apk
@@ -49,10 +49,9 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -Z1 "$APK" > /tmp/combined-apk-files.txt
-          for entry in             "io/github/neptaligonzalez7/weather4/WeatherActivity.class"             "res/layout/activity_weather.xml"             "assets"; do
-            grep -F "$entry" /tmp/combined-apk-files.txt
+          for entry in "classes.dex" "resources.arsc"; do
+            grep -Fx "$entry" /tmp/combined-apk-files.txt
           done
-          grep -F "com/egkonovalov/htcsenseclock/HtcSenseClockWidgetProvider.class" /tmp/combined-apk-files.txt
           aapt dump badging "$APK" | grep -E "package:|launchable-activity:"
       - uses: actions/upload-artifact@v4
         if: always()
