@@ -139,6 +139,15 @@ jobs:
             /tmp/HtcClock3DWidget.apk
             /tmp/HtcWeather3DWidget.apk
             /tmp/com.htc.resources.apk
+            /tmp/NewDesireLauncher.apk
+            /tmp/HtcWeatherWallpaper.apk
+            /tmp/IdleScreen_Weather.apk
+            /tmp/Weather.apk
+            /tmp/WeatherLiveWallpaper.apk
+            /tmp/WeatherProvider.apk
+            /tmp/HtcWidget3DWeather.apk
+            port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/m10-v2-texture-resolution.json
+            port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/texture-map.json
           if-no-files-found: error
       - name: Install ARM native disassembly tools
         run: |
