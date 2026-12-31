@@ -7,7 +7,7 @@ public class WmoToHtcWeatherSceneTest {
     @Test public void clearDayUsesSharedAccuweatherConditionId() {
         assertEquals(1, NewDesireWeatherIconMap.iconId(0, false));
         assertEquals("s_01.m10", WmoToHtcWeatherScene.assetName(0, false));
-        assertEquals("htc_m10_weather/s_01.m10.json",
+        assertEquals("htc_m10_weather_clock/s_01.m10.json",
                 WmoToHtcWeatherScene.assetPath(0, false));
         assertEquals("timeline.s_01", WmoToHtcWeatherScene.timelineName(0, false));
         assertEquals("In", WmoToHtcWeatherScene.entryMarker());
