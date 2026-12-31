@@ -4,6 +4,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class NewDesireWeatherProviderTest {
+    private static java.util.Map<String,String> russianWeatherLabels() {
+        try {
+            return NewDesireWeatherConditionText.parseTranslations(new java.io.StringReader(
+                    "Sunny => Солнечно\\n"+
+                    "Clear => Ясно\\n"+
+                    "Showers => Ливни\\n"+
+                    "Partly Cloudy with Thunder Showers => Переменная облачность, грозы\\n"+
+                    "Tornado => Торнадо\\n"));
+        } catch(java.io.IOException impossible) { throw new AssertionError(impossible); }
+    }
+
     @Test public void mapsClearDayAndNightToNewDesireIconIds() {
         assertEquals(1,NewDesireWeatherIconMap.iconId(0,false));
         assertEquals(33,NewDesireWeatherIconMap.iconId(0,true));
@@ -15,11 +26,11 @@ public class NewDesireWeatherProviderTest {
     }
     @Test public void usesOriginalIconConditionNamesAndRussianTranslations() {
         assertEquals("Sunny",NewDesireWeatherConditionText.englishForIcon(1));
-        assertEquals("Ясно",NewDesireWeatherConditionText.forIcon(33,java.util.Locale.forLanguageTag("ru-UA")));
-        assertEquals("Ливни",NewDesireWeatherConditionText.forIcon(12,java.util.Locale.forLanguageTag("ru-UA")));
-        assertEquals("Переменная облачность, грозы",NewDesireWeatherConditionText.forIcon(
+        assertEquals("Ясно",NewDesireWeatherConditionText.forIcon(russianWeatherLabels(),33,java.util.Locale.forLanguageTag("ru-UA")));
+        assertEquals("Ливни",NewDesireWeatherConditionText.forIcon(russianWeatherLabels(),12,java.util.Locale.forLanguageTag("ru-UA")));
+        assertEquals("Переменная облачность, грозы",NewDesireWeatherConditionText.forIcon(russianWeatherLabels(),
                 NewDesireWeatherIconMap.iconId(95,true),java.util.Locale.forLanguageTag("ru-UA")));
-        assertEquals("Tornado",NewDesireWeatherConditionText.forIcon(54,java.util.Locale.ENGLISH));
+        assertEquals("Tornado",NewDesireWeatherConditionText.forIcon(russianWeatherLabels(),54,java.util.Locale.ENGLISH));
         assertEquals("Cloudy",NewDesireWeatherConditionText.englishForIcon(999));
     }
 
