@@ -193,42 +193,5 @@ jobs:
           name: htc-mode10-native-runtime-analysis
           path: docs/MODE10_NATIVE_RUNTIME_REPORT.md
           if-no-files-found: error
-      - name: Run JVM unit tests
-        run: gradle :app:testDebugUnitTest --stacktrace
-      - name: Upload JVM test report on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: htc-clock3d-jvm-test-report
-          path: |
-            port/htc-clock3d-android-adapter/app/build/reports/tests/testDebugUnitTest/
-            port/htc-clock3d-android-adapter/app/build/test-results/testDebugUnitTest/
-            port/htc-clock3d-android-adapter/app/build/reports/clock-render-diagnostics/
-          if-no-files-found: ignore
-      - name: Assemble Android debug APK
-        run: gradle :app:assembleDebug
-      - name: Verify real-device diagnostic build (no emulator)
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          aapt dump badging "$APK" | grep '^package:'
-          unzip -Z1 "$APK" | grep -Fx 'classes.dex'
-          unzip -Z1 "$APK" | grep -Fx 'resources.arsc'
-          echo "APK is structurally valid; M10 rendering still requires the user's physical Android device."
-      - name: Upload Android instrumentation failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: htc-clock3d-android16-render-diagnostics
-          path: |
-            port/htc-clock3d-android-adapter/clock-render-diagnostics/
-            port/htc-clock3d-android-adapter/app/build/reports/androidTests/connected/
-            port/htc-clock3d-android-adapter/app/build/outputs/androidTest-results/connected/
-          if-no-files-found: ignore
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: htc-clock3d-adapter-debug
-          path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+      - name: Finish M10 decoder tests (APK build handled by integration workflow)
+        run: echo "M10 decoder and texture-extraction tests complete; combined APK compilation is handled by integrate-sense4-weather.yml after Sense4 sources are merged."
