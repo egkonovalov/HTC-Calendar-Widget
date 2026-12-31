@@ -181,7 +181,22 @@ jobs:
                             and re.fullmatch(r"[0-9]_(?:top|bottom)",by_offset[o].get("name","").strip())]
                   if len(surfaces)!=10:
                       raise SystemExit(f"Flip transform {offset} {prefix} has {len(surfaces)} digit surfaces, expected 10")
-          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)}")
+          weather_layouts={
+              "0x52348":("0x503f8","textlabel.weatherclock_weather_l","textlabel.weatherclock_todaytemp_l"),
+              "0x599f4":("0x57aac","textlabel.weatherclock_weather_p","textlabel.weatherclock_todaytemp_p"),
+          }
+          for offset,(parent_offset,condition_label,temp_label) in weather_layouts.items():
+              timeline=by_offset.get(offset)
+              parent=by_offset.get(parent_offset)
+              if timeline is None or timeline.get("name")!="timeline.weather_type":
+                  raise SystemExit(f"Missing orientation-specific weather layout timeline {offset}")
+              if timeline.get("parent_offset")!=parent_offset or parent is None or parent.get("name")!="Clock_weather_type":
+                  raise SystemExit(f"Weather layout timeline {offset} is not attached to its original orientation parent")
+              children=[by_offset[o] for o in timeline.get("child_offsets",[]) if o in by_offset]
+              child_names={child.get("name") for child in children}
+              if condition_label not in child_names or temp_label not in child_names:
+                  raise SystemExit(f"Weather layout timeline {offset} does not own its orientation-specific labels")
+          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} weather_layouts={len(weather_layouts)}")
           PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
