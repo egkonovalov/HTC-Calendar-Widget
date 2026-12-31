@@ -163,7 +163,7 @@ public final class Sense4WeatherProvider {
     }
     private static WeatherSnapshot snapshot(Context c,Sense4Forecast f) {
         int icon=Sense4HtcWeatherSceneMap.iconId(f.wmo,f.day);
-        boolean fahrenheit=c.getSharedPreferences("weather_settings",0).getBoolean("fahrenheit",false);
+        boolean fahrenheit=c.getSharedPreferences(PREFS,0).getBoolean("fahrenheit",false);
         int t=round(f.temperature), i=f.todayIndex();
         String temp=degree(t,fahrenheit), high=i<f.highs.length?degree(round(f.highs[i]),fahrenheit):"—°";
         String low=i<f.lows.length?degree(round(f.lows[i]),fahrenheit):"—°";
