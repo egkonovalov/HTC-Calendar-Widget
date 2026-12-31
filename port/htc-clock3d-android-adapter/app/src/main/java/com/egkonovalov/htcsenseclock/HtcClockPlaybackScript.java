@@ -58,8 +58,8 @@ public final class HtcClockPlaybackScript {
                 low == null ? 0 : low.length());
         if (length <= 2) return "position_1";
         if (length == 3) return "position_2";
-        // The third marker is literally "position" in the original M10 scene.
-        return "position";
+        // The M10 payload truncates the declared 10-char "position_3" marker to "position".
+        return "position_3";
     }
 
     public static boolean playWeatherTemperatureLayout(FusionFxControlPort port,
