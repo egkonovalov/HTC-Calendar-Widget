@@ -43,7 +43,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         bindWithContext(scene,
                 new HtcDigitFlipSequence.Step(12,12,0,1.0f,24).slotState(),
                 ClockWeatherControlNames.HOUR_FLIP_TIMELINE);
-        HtcM10TextureAssetLoader.open(assets);
+        HtcM10TextureAssetLoader diagnosticTextures=HtcM10TextureAssetLoader.open(assets);
+        logSpriteVisibility(scene,diagnosticTextures,530,344,true);
         assertNotNull("original clock scene must produce a fitted viewport",
                 HtcM10CanvasRenderer.fittedStyleForScene(scene,530,344,1f,true));
         ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(true);
@@ -161,6 +162,40 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("hour mid-flip must alter the rendered M10 image",
                 differentPixels(initial,hourMid)>20);
         controller.stop();
+    }
+
+    private static void logSpriteVisibility(HtcM10SceneAssetLoader.Scene scene,
+                                            HtcM10TextureAssetLoader textures,
+                                            int width,int height,boolean landscape) throws Exception {
+        HtcM10CanvasRenderer.Style style=HtcM10CanvasRenderer.fittedStyleForScene(
+                scene,width,height,1f,landscape);
+        HtcM10CameraMatrices camera=new HtcM10CameraMatrices(
+                HtcM10DeviceCameraSetup.create(width,height));
+        int keyed=0,visible=0,bounded=0,inside=0;
+        String sample="";
+        Map<String,HtcM10ControlFrame> frames=new LinkedHashMap<>();
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if(textures.resolveKey(control.name)==null) continue;
+            keyed++;
+            HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(scene,control,frames);
+            if(!world.visible||world.opacity<=0f) continue;
+            visible++;
+            HtcM10TextureRenderer.SpriteBounds bounds=HtcM10TextureRenderer.bounds(scene,control,frames);
+            if(bounds==null) continue;
+            bounded++;
+            HtcM10HierarchyTransform.Point center=world.map(0f,0f,0f);
+            HtcM10CameraMatrices.ProjectedPoint projected=camera.project(
+                    center.x*style.pixelsPerM10Unit+style.originX,
+                    center.y*style.pixelsPerM10Unit+style.originY,
+                    center.z*style.pixelsPerM10Unit);
+            if(projected.insideClipVolume) inside++;
+            if(sample.isEmpty()) sample=control.name+" bounds="+bounds.left+","+bounds.top+","+bounds.right+","+bounds.bottom
+                    +" world="+center.x+","+center.y+","+center.z+" clip="+projected.x+","+projected.y+","+projected.depth;
+        }
+        System.out.println("HTC_M10_RENDER_DIAGNOSTICS textures="+textures.assetPaths().size()
+                +" keyed="+keyed+" visible="+visible+" bounded="+bounded+" centerInside="+inside
+                +" style="+(style==null?"null":style.pixelsPerM10Unit+","+style.originX+","+style.originY)
+                +" camera="+java.util.Arrays.toString(camera.cameraPosition())+" sample="+sample);
     }
 
     private static void writeDiagnosticBitmap(String name,Bitmap bitmap) {
