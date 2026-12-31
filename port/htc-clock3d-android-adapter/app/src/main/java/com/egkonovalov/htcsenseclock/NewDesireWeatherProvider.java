@@ -29,13 +29,14 @@ import java.util.concurrent.Executors;
 /** New Desire 0.1.23 weather pipeline: last-known location and Open-Meteo forecast JSON. */
 public final class NewDesireWeatherProvider {
     public interface Callback { void onWeather(WeatherSnapshot snapshot); }
-    static final int DEFAULT_UPDATE_INTERVAL_MINUTES=60;
+    static final int DEFAULT_UPDATE_INTERVAL_MINUTES=20;
     private static final String PREFS="new_desire_weather";
     private static final String KEY_CITY="city", KEY_TEMP="temp", KEY_CONDITION="condition",
             KEY_HIGH="high", KEY_LOW="low", KEY_WMO="wmo", KEY_ICON="icon", KEY_NIGHT="night",
-            KEY_UPDATED="updated", KEY_ATTEMPT="attempt",
+            KEY_UPDATED="updated",
             KEY_TEMP_C="temp_c",KEY_HIGH_C="high_c",KEY_LOW_C="low_c";
     private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
+    private static boolean requestInFlight;
     private NewDesireWeatherProvider() {}
 
     public static WeatherSnapshot cached(Context context) {
@@ -69,23 +70,20 @@ public final class NewDesireWeatherProvider {
         long now=System.currentTimeMillis();
         int updateMinutes=updateIntervalMinutes(app.getSharedPreferences(
                 "weather_settings",Context.MODE_PRIVATE).getInt("update_minutes",DEFAULT_UPDATE_INTERVAL_MINUTES));
-        if(now-p.getLong(KEY_UPDATED,0L)<updateMinutes*60L*1000L) return;
-        if(now-p.getLong(KEY_ATTEMPT,0L)<60L*60L*1000L) return;
-        p.edit().putLong(KEY_ATTEMPT,now).apply();
+        if(now-p.getLong(KEY_UPDATED,0L)<updateMinutes*60L*1000L || requestInFlight) return;
+        requestInFlight=true;
         EXECUTOR.execute(() -> {
             final WeatherSnapshot snapshot;
             try { snapshot=load(app); }
-            catch(Exception failure) { return; }
+            catch(Exception failure) { synchronized(NewDesireWeatherProvider.class) { requestInFlight=false; } return; }
+            synchronized(NewDesireWeatherProvider.class) { requestInFlight=false; }
             if(callback!=null) callback.onWeather(snapshot);
         });
     }
 
-    /** Weather requests are rate-limited to at least one hour, including retries. */
+    /** Uses the configured refresh cadence; no artificial one-hour minimum or retry cooldown. */
     static int updateIntervalMinutes(int value) {
-        switch(value) {
-            case 60: case 120: case 240: return value;
-            default: return DEFAULT_UPDATE_INTERVAL_MINUTES;
-        }
+        return value > 0 ? Math.min(value, 1440) : DEFAULT_UPDATE_INTERVAL_MINUTES;
     }
 
     private static WeatherSnapshot load(Context context) throws Exception {
