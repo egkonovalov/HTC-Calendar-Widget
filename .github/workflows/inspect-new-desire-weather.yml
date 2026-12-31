@@ -62,6 +62,21 @@ jobs:
             grep -RniE 'https?://|api\\.|weather|forecast|current|location|condition|provider|accuweather|openweather|weatherapi|temperature|zq3|WeatherNow' /tmp/new-desire/sources 2>/dev/null | head -n 5000 || true
           } > /tmp/new-desire/NEW-DESIRE-WEATHER-SOURCE-MAP.md
           cp /tmp/new-desire/jadx.log /tmp/new-desire/JADX-LOG.txt
+          python3 - <<'PY'
+          import pathlib, zipfile
+          apk=zipfile.ZipFile('/tmp/New-Desire-Launcher.apk')
+          candidates=[n for n in apk.namelist()
+                      if n.replace('\\\\','/').endswith('lang/ru.txt')]
+          if not candidates:
+              candidates=[n for n in apk.namelist()
+                          if pathlib.PurePosixPath(n).name.casefold()=='ru.txt']
+          if candidates:
+              target=pathlib.Path('/tmp/new-desire/original-lang-ru.txt')
+              target.write_bytes(apk.read(candidates[0]))
+              print(f'original_russian_translation={candidates[0]} bytes={target.stat().st_size}')
+          else:
+              print('original_russian_translation=not_found')
+          PY
           rm -rf /tmp/new-desire/sources
 
       - name: Upload decompiled weather source evidence
