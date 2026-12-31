@@ -149,6 +149,23 @@ jobs:
           out.write_bytes(data)
           print(f'original_new_desire_ru_txt_bytes={len(data)} weather_labels=39')
           PY
+      - name: Stage original New Desire Russian weather translations
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, zipfile
+          apk=zipfile.ZipFile('/tmp/NewDesireLauncher.apk')
+          member=next((name for name in apk.namelist() if name=='assets/lang/ru.txt'),None)
+          if member is None:
+              raise SystemExit('Original New Desire assets/lang/ru.txt is missing')
+          data=apk.read(member)
+          if b'Sunny => ' not in data or b'Tornado => ' not in data:
+              raise SystemExit('New Desire Russian weather translations are incomplete')
+          out=pathlib.Path('app/src/main/assets/new_desire/lang/ru.txt')
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_bytes(data)
+          print(f'original_new_desire_ru_txt_bytes={len(data)} weather_labels=39')
+          PY
       - name: Upload original HTC M10 v14 source tree and properties
         uses: actions/upload-artifact@v4
         with:
