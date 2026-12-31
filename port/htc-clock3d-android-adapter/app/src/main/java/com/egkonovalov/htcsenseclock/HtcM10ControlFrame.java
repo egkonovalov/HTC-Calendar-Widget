@@ -44,7 +44,20 @@ public final class HtcM10ControlFrame {
             HtcM10DecodedTrack track = property.track;
             switch (track.kind()) {
                 case SCALAR:
-                    result.put(name, new float[]{track.sampleScalar(frame, easing)});
+                    float scalar;
+                    if("Opacity".equals(name)&&isDigitSurface(control)) {
+                        int terminal=property.terminalMetadata==null?Integer.MAX_VALUE:
+                                property.terminalMetadata.optInt("frame",Integer.MAX_VALUE);
+                        if(frame>=terminal) {
+                            float base=property.wrapperFloat();
+                            scalar=staticVisible(control)?base:0f;
+                        } else {
+                            scalar=track.sampleScalarStep(frame);
+                        }
+                    } else {
+                        scalar=track.sampleScalar(frame,easing);
+                    }
+                    result.put(name,new float[]{scalar});
                     break;
                 case VECTOR3:
                     result.put(name, track.sampleVector3(frame, easing));
@@ -57,6 +70,25 @@ public final class HtcM10ControlFrame {
             }
         }
         return new HtcM10ControlFrame(control.name, control.offset, frame, result);
+    }
+
+    private static boolean isDigitSurface(HtcM10SceneAssetLoader.Control control) {
+        if(control==null||control.name==null)return false;
+        return control.name.trim().matches("[0-9]_(top|bottom)");
+    }
+
+    /** Static Visible is the base state restored when the short digit opacity track ends. */
+    private static boolean staticVisible(HtcM10SceneAssetLoader.Control control) {
+        HtcM10SceneAssetLoader.Property property=control.properties.get("Visible");
+        if(property==null)return true;
+        if(property.value instanceof Boolean)return (Boolean)property.value;
+        if(property.value instanceof Number)return ((Number)property.value).doubleValue()!=0d;
+        if("22".equals(property.rawHex)) {
+            float value=property.wrapperFloat();
+            if(Float.isFinite(value))return value!=0f;
+            return property.wrapperWord!=0L;
+        }
+        return true;
     }
 
     public boolean has(String propertyName) { return values.containsKey(propertyName); }
