@@ -16,5 +16,7 @@ public class ClockWeatherControlNamesTest {
         assertEquals("textlabel.weatherclock_date_p", portrait.date);
         assertEquals("textlabel.weatherclock_todaytemp_l", landscape.currentTemperature);
         assertEquals("textlabel.weatherclock_todaytemp_p", portrait.currentTemperature);
+        assertEquals("0x52348", landscape.weatherTypeTimelineOffset);
+        assertEquals("0x599f4", portrait.weatherTypeTimelineOffset);
     }
 }
