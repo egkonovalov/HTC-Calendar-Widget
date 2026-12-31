@@ -116,6 +116,7 @@ jobs:
             port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/texture-report.md
             port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/texture-manifest.json
             port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures/m10-v2-texture-resolution.json
+            port/htc-clock3d-android-adapter/app/build/outputs/htc-texture-candidates/
           if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
