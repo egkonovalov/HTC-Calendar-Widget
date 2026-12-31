@@ -55,7 +55,7 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                 assets,scene,530,344,1f,true,labels,12,34);
 
-        Bitmap initial=sink.render();
+        Bitmap initial=renderWithContext(sink,"initial clock frame");
         assertTrue("original clock M10 must draw visible textured content",
                 nonTransparentPixels(initial)>100);
 
@@ -125,8 +125,17 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("sampled original hour flip track must rotate its digit sprite",
                 rotationDelta>0.01f);
         assertTrue("hour mid-flip must alter the rendered M10 image",
-                differentPixels(initial,sink.render())>20);
+                differentPixels(initial,renderWithContext(sink,"hour mid-flip frame"))>20);
         controller.stop();
+    }
+
+    private static Bitmap renderWithContext(HtcM10ClockDigitRenderSink sink,String phase) {
+        try {
+            return sink.render();
+        } catch (RuntimeException failure) {
+            throw new AssertionError("M10 render failed during " + phase + ": "
+                    + failure.getClass().getName() + ": " + failure.getMessage(),failure);
+        }
     }
 
     private static void bindWithContext(HtcM10SceneAssetLoader.Scene scene,
