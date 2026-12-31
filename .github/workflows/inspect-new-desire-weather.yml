@@ -234,6 +234,56 @@ jobs:
           cp /tmp/new-desire/jadx.log /tmp/new-desire/JADX-LOG.txt
           rm -rf /tmp/new-desire/sources
 
+      - name: Decompile Sense4 Weather v0.2.2 for in-app integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sense4
+          curl -fL --retry 3 "https://raw.githubusercontent.com/egkonovalov/AndroidForge/main/input/Sense4-Weather-v0.2.2.apk" -o /tmp/sense4/Sense4-Weather-v0.2.2.apk
+          unzip -t /tmp/sense4/Sense4-Weather-v0.2.2.apk
+          jadx --no-res -d /tmp/sense4/decompiled /tmp/sense4/Sense4-Weather-v0.2.2.apk >/tmp/sense4/jadx.log 2>&1 || true
+          python3 - <<'PY'
+          import pathlib, re, shutil, zipfile
+          root=pathlib.Path('/tmp/sense4')
+          apk=zipfile.ZipFile(root/'Sense4-Weather-v0.2.2.apk')
+          names=apk.namelist()
+          report=['# Sense4 Weather v0.2.2 integration inventory','',
+                  f'APK bytes: {(root/"Sense4-Weather-v0.2.2.apk").stat().st_size}',
+                  f'DEX files: {sum(1 for n in names if n.endswith(".dex"))}',
+                  f'Resource files: {sum(1 for n in names if n.startswith("res/"))}','']
+          for name in names:
+              if name in ('AndroidManifest.xml','resources.arsc') or name.endswith('.dex'):
+                  report.append(f'- {name}')
+          (root/'APK-INVENTORY.md').write_text('\\n'.join(report)+'\\n')
+          source=root/'decompiled'
+          out=root/'integration-relevant'
+          tokens=('weather','forecast','provider','repository','database','room','worker',
+                  'workmanager','refresh','location','temperature','currentweather','hourly','daily')
+          matches=[]
+          for file in source.rglob('*.java'):
+              try: body=file.read_text(errors='ignore')
+              except Exception: continue
+              if any(token in file.name.lower() or token in body.lower() for token in tokens):
+                  matches.append(file)
+          for file in matches:
+              target=out/file.relative_to(source)
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(file,target)
+          (root/'SOURCE-MAP.md').write_text(
+              '# Sense4 Weather relevant source map\\n\\n'+
+              f'Matching Java files: {len(matches)}\\n\\n'+
+              '\\n'.join('- '+str(f.relative_to(source)) for f in matches)+'\\n')
+          for name in names:
+              low=name.lower()
+              if low.endswith(('.xml','.json','.txt')) and any(k in low for k in ('string','weather','forecast','provider','setting')):
+                  target=root/'selected-resources'/name
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(apk.read(name))
+          print((root/'SOURCE-MAP.md').read_text())
+          PY
+          cp /tmp/sense4/jadx.log /tmp/sense4/JADX-LOG.txt
+          rm -rf /tmp/sense4/decompiled
+
       - name: Upload decompiled source evidence
         uses: actions/upload-artifact@v4
         with:
@@ -241,4 +291,5 @@ jobs:
           path: |
             /tmp/new-desire
             /tmp/htc-clock
+            /tmp/sense4
           retention-days: 30
