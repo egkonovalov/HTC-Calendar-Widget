@@ -10,6 +10,7 @@ package com.egkonovalov.htcsenseclock;
 public final class HtcClockDigitPlaybackController {
     public interface Sink {
         void onDigitStep(String component, HtcDigitFlipSequence.Step step);
+        default void onDigitFlipStart(String component,HtcDigitFlipSequence.Step step) {}
         void onTimelineFrame(String timeline, float frame,
                 java.util.Map<String,HtcM10ControlFrame> controls,
                 boolean completed, boolean triggerEvent);
