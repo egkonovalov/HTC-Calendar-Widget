@@ -45,11 +45,7 @@ public final class HtcDigitControlTopology {
         if(suffix==null) throw new IllegalArgumentException("unsupported DigitControl root "+rootName);
         HtcM10SceneAssetLoader.Control root=scene.timeline(rootName);
         if(root==null) throw new IllegalStateException("missing DigitControl root "+rootName);
-        String playbackName="timeline.tile_flip_anim"+suffix;
-        HtcM10SceneAssetLoader.Control playback=scene.timeline(playbackName);
-        if(playback==null||!root.offset.equals(playback.parentOffset))
-            throw new IllegalStateException("missing original DigitControl playback child "+playbackName
-                    +" under "+rootName);
+        String playbackOffset=playbackTimelineOffset(scene,rootName);
         List<HtcM10SceneAssetLoader.Control> ordered=new ArrayList<>(scene.controls);
         ordered.sort(Comparator.comparingLong(c->offset(c.offset)));
         List<HtcM10SceneAssetLoader.Control> layerRoots=new ArrayList<>();
@@ -92,7 +88,22 @@ public final class HtcDigitControlTopology {
             String normalized=layer.name.substring("timeline.".length(),layer.name.length()-suffix.length());
             result.add(new Layer(normalized,layer.offset,hex(end),child));
         }
-        return new HtcDigitControlTopology(result,playback.offset);
+        return new HtcDigitControlTopology(result,playbackOffset);
+    }
+
+    /** Resolve the exact nested timeline selected by original DigitControl.mRoot. */
+    public static String playbackTimelineOffset(HtcM10SceneAssetLoader.Scene scene,String rootName) {
+        if(scene==null||rootName==null)throw new IllegalArgumentException("scene and root are required");
+        String suffix=rootName.endsWith("_minu")?"_minu":rootName.endsWith("_ho")?"_ho":null;
+        if(suffix==null)throw new IllegalArgumentException("unsupported DigitControl root "+rootName);
+        HtcM10SceneAssetLoader.Control root=scene.timeline(rootName);
+        if(root==null)throw new IllegalStateException("missing DigitControl root "+rootName);
+        String playbackName="timeline.tile_flip_anim"+suffix;
+        HtcM10SceneAssetLoader.Control playback=scene.timeline(playbackName);
+        if(playback==null||!root.offset.equals(playback.parentOffset))
+            throw new IllegalStateException("missing original DigitControl playback child "+playbackName
+                    +" under "+rootName);
+        return playback.offset;
     }
 
     private static String role(String name) {
