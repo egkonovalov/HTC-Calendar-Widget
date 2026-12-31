@@ -102,4 +102,36 @@ public class HtcM10CanvasRendererTest {
         HtcM10CanvasRenderer.mergeFrameOverrides(renderFrames, null);
         assertTrue(renderFrames.isEmpty());
     }
+
+    @Test public void digitTextureRoutesToItsMinuteLayerTimelineFrame() {
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=new java.util.ArrayList<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byOffset=new LinkedHashMap<>();
+        addControl(controls,byName,byOffset,"0x10","timeline.flip_minu","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x20","timeline.bottom_0_minu","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x30","timeline.first","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x35","9_top","FxTextureControl");
+        addControl(controls,byName,byOffset,"0x40","timeline.bottom_1_minu","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x50","timeline.first","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x80","timeline.flip_ho","FxTimelineControl");
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,byName,byOffset);
+        Map<String,Float> frames=new LinkedHashMap<>();
+        frames.put("0x30",7f);
+        frames.put("0x50",2f);
+        assertEquals("0x30",HtcM10CanvasRenderer.digitTimelineForControl(
+                scene,byOffset.get("0x35"),frames));
+    }
+
+    private static void addControl(java.util.List<HtcM10SceneAssetLoader.Control> controls,
+            Map<String,HtcM10SceneAssetLoader.Control> byName,
+            Map<String,HtcM10SceneAssetLoader.Control> byOffset,
+            String offset,String name,String nativeClass) {
+        HtcM10SceneAssetLoader.Control control=new HtcM10SceneAssetLoader.Control(
+                offset,null,Collections.emptyList(),name,nativeClass,null,null,false,
+                new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        controls.add(control);
+        byName.put(name,control);
+        byOffset.put(offset,control);
+    }
 }
