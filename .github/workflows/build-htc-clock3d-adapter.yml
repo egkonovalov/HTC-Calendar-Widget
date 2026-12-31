@@ -181,6 +181,57 @@ jobs:
                             and re.fullmatch(r"[0-9]_(?:top|bottom)",by_offset[o].get("name","").strip())]
                   if len(surfaces)!=10:
                       raise SystemExit(f"Flip transform {offset} {prefix} has {len(surfaces)} digit surfaces, expected 10")
+          tile_flip_timelines=[]
+          digit_opacity_tracks=0
+          for suffix in ("_minu","_ho"):
+              parent_name="timeline.flip"+suffix
+              parent=next((item for item in scene["controls"] if item.get("name")==parent_name),None)
+              tile_name="timeline.tile_flip_anim"+suffix
+              tile=next((item for item in scene["controls"] if item.get("name")==tile_name),None)
+              if parent is None or tile is None or tile.get("parent_offset")!=parent.get("offset"):
+                  raise SystemExit(f"Original DigitControl mRoot {tile_name} is not nested under {parent_name}")
+              tile_flip_timelines.append(tile_name)
+          def scalar_key(key):
+              value=key.get("value",[])
+              if not isinstance(value,list) or not value:
+                  raise SystemExit("Digit opacity key has no scalar sample")
+              return float(value[0])
+          for transform_offset in expected:
+              transform=by_offset[transform_offset]
+              child_timelines=[by_offset[o] for o in transform.get("child_offsets",[]) if o in by_offset]
+              for prefix in ("timeline.fir","timeline.seco"):
+                  child=next(c for c in child_timelines if c.get("name","").startswith(prefix))
+                  surfaces=[by_offset[o] for o in child.get("child_offsets",[]) if o in by_offset
+                            and re.fullmatch(r"[0-9]_(?:top|bottom)",by_offset[o].get("name","").strip())]
+                  for surface in surfaces:
+                      name=surface.get("name","").strip()
+                      digit=int(name[0])
+                      properties=surface.get("scene",{})
+                      opacity=properties.get("Opacity",{})
+                      visible=properties.get("Visible",{})
+                      keys=opacity.get("keys",[])
+                      terminal=opacity.get("terminal",{})
+                      if int(opacity.get("wrapper_word",0))!=1065353216:
+                          raise SystemExit(f"{name} has unexpected base opacity")
+                      expected_visible=1065353216 if digit==9 else 0
+                      if int(visible.get("wrapper_word",0))!=expected_visible:
+                          raise SystemExit(f"{name} has unexpected base Visible state")
+                      if int(terminal.get("frame",-1))!=(9 if digit==9 else digit+1):
+                          raise SystemExit(f"{name} has unexpected opacity terminal frame")
+                      if digit==0:
+                          valid=len(keys)==1 and int(keys[0].get("frame",-1))==0 and scalar_key(keys[0])==1.0
+                      elif digit==9:
+                          valid=len(keys)==1 and int(keys[0].get("frame",-1))==0 and scalar_key(keys[0])==0.0
+                      else:
+                          valid=(len(keys)==2 and int(keys[0].get("frame",-1))==0
+                                 and scalar_key(keys[0])==0.0
+                                 and int(keys[1].get("frame",-1))==digit
+                                 and scalar_key(keys[1])==1.0)
+                      if not valid:
+                          raise SystemExit(f"{name} does not match the original discrete digit opacity pattern")
+                      digit_opacity_tracks+=1
+          if digit_opacity_tracks!=80:
+              raise SystemExit(f"Expected 80 digit opacity tracks, found {digit_opacity_tracks}")
           depth_sort_timelines=[]
           for timeline_name in ("timeline.flip_minu","timeline.flip_ho"):
               timeline=next((item for item in scene["controls"] if item.get("name")==timeline_name),None)
@@ -203,7 +254,7 @@ jobs:
               child_names={child.get("name") for child in children}
               if condition_label not in child_names or temp_label not in child_names:
                   raise SystemExit(f"Weather layout timeline {offset} does not own its orientation-specific labels")
-          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} depth_sort_timelines={len(depth_sort_timelines)} weather_layouts={len(weather_layouts)}")
+          print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} tile_flip_timelines={len(tile_flip_timelines)} digit_opacity_tracks={digit_opacity_tracks} depth_sort_timelines={len(depth_sort_timelines)} weather_layouts={len(weather_layouts)}")
           PY
       - name: Test recovered HTC playback scripts
         run: gradle :app:testDebugUnitTest --no-daemon
