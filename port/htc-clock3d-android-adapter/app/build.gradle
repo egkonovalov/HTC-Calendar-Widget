@@ -13,6 +13,12 @@ android {
     }
 }
 
+// Robolectric fetches its instrumented Android SDK at test runtime. Use the canonical
+// Maven Central hostname instead of repo1, which intermittently resets on hosted runners.
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+}
+
 dependencies {
     testImplementation 'junit:junit:4.13.2'
     // Android's mockable android.jar leaves org.json constructors unimplemented in local JVM tests.
