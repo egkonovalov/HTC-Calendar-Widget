@@ -10,6 +10,8 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Build;
+import android.os.CancellationSignal;
 
 import org.json.JSONObject;
 
@@ -21,7 +23,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** Embedded Sense4 weather source of truth shared by the HTC app screen and widget. */
 public final class Sense4WeatherProvider {
