@@ -35,6 +35,11 @@ public final class HtcDigitFlipController implements
         this.listener = listener;
         this.sequence = new HtcDigitFlipSequence(initialNumber, maxNumber, this);
         executor.addPlaybackListener(this);
+        HtcDigitFlipSequence.Step initial=new HtcDigitFlipSequence.Step(
+                initialNumber,initialNumber,0,1.0f,maxNumber);
+        HtcDigitControlBinding.bind(scene,initial.slotState(),rootTimeline).applyTo(executor);
+        executor.setFrameAtOffset(playbackTimelineOffset,0f);
+        executor.setFrameAtOffset(playbackTimelineOffset,10f);
     }
 
     /** Starts the original one-step or two-step DigitControl transition. */
@@ -48,8 +53,11 @@ public final class HtcDigitFlipController implements
     @Override public void onStep(HtcDigitFlipSequence.Step step) {
         HtcDigitControlBinding binding =
                 HtcDigitControlBinding.bind(scene, step.slotState(), rootTimeline);
-        binding.applyTo(executor);
-        if (!HtcClockPlaybackScript.playDigitFlip(executor, playbackTimelineOffset,
+        binding.applyOldTo(executor);
+        executor.playFrames(playbackTimelineOffset,0,0,FusionFxPlaybackMode.STOP_AT_END,
+                step.playbackSpeed,false,0,FusionFxTimeMapFunction.LINEAR);
+        binding.applyNewTo(executor);
+        if (!HtcClockPlaybackScript.playDigitFlipFromStart(executor, playbackTimelineOffset,
                 step.playbackSpeed)) {
             throw new IllegalStateException("could not start HTC tile flip animation: " + playbackTimelineOffset);
         }
