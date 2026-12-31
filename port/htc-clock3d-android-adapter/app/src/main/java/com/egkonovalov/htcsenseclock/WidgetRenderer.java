@@ -81,8 +81,8 @@ final class WidgetRenderer {
                 try {
                     // The clock's v14 forecast container uses the matching static
                     // weather_m_XX scene, not the legacy animated Port/s_XX weather-widget scene.
-                    String conditionAsset=NewDesireWeatherIconMap.sceneAssetName(
-                            weather.wmoCode,weather.night);
+                    String conditionAsset=Sense4HtcWeatherSceneMap.sceneAssetName(
+                            weather.wmoCode,!weather.night);
                     conditionScene=HtcM10SceneAssetLoader.loadWeatherConditionScene(
                             context.getAssets(),conditionAsset);
                     sink.setConditionScene(conditionScene);
