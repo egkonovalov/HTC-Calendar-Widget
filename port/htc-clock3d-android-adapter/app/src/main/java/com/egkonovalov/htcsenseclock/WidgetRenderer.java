@@ -165,7 +165,6 @@ final class WidgetRenderer {
         final HtcM10ClockDigitRenderSink sink;
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
-        final HtcM10TimelineExecutor conditionSceneTimeline;
         final HtcM10SceneAssetLoader.Scene conditionScene;
         final String weatherLayoutTimelineOffset;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
