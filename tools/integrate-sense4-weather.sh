@@ -81,7 +81,7 @@ replacement="""    private boolean stale() {
     private void firstRun()"""
 s2,n=re.subn(pattern,lambda m: replacement,s,count=1)
 if n != 1: raise SystemExit("WeatherActivity.stale() decompiler stub was not replaced")
-if "throw new UnsupportedOperationException(\\"Method not decompiled: io.github.neptaligonzalez7.weather4.WeatherActivity.stale()" in s2:
+if 'throw new UnsupportedOperationException("Method not decompiled: io.github.neptaligonzalez7.weather4.WeatherActivity.stale()' in s2:
     raise SystemExit("WeatherActivity.stale() still contains throwing stub")
 p.write_text(s2,encoding="utf-8")
 
