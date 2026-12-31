@@ -182,7 +182,7 @@ final class WidgetRenderer {
         }
         void stop() {
             controller.stop();
-            weatherLayout.stop(ClockWeatherControlNames.WEATHER_TYPE_TIMELINE);
+            weatherLayout.stop(weatherLayoutTimelineOffset);
             if(conditionContainerTimeline!=null)
                 conditionContainerTimeline.stop(CONDITION_CONTAINER);
         }
