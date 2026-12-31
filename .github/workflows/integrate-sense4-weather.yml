@@ -66,7 +66,7 @@ jobs:
           disable-linux-hw-accel: true
           disable-animations: true
           env: |
-            ANDROID_I_WANT_MY_TCG: yes
+            ANDROID_I_WANT_MY_TCG=yes
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             cd port/htc-clock3d-android-adapter
