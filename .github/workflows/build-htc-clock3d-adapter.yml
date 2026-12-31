@@ -310,6 +310,27 @@ jobs:
           python3 - <<'PY'
           import json, pathlib
           base=pathlib.Path("app/src/main/assets")
+          ru_lines=(base/"new_desire/lang/ru.txt").read_text(encoding="utf-8").splitlines()
+          ru_translations={}
+          for line in ru_lines:
+              if " => " in line:
+                  key,value=line.split(" => ",1)
+                  ru_translations[key.strip()]=value.strip()
+          expected_weather_keys={
+              "Sunny","Mostly Sunny","Partly Sunny","Intermittent Clouds","Hazy Sunshine",
+              "Mostly Cloudy","Cloudy","Dreary","Fog","Showers",
+              "Mostly Cloudy with Showers","Partly Sunny with Showers","Thunderstorms",
+              "Mostly Cloudy with Thunder Showers","Partly Sunny with Thunder Showers","Rain",
+              "Flurries","Mostly Cloudy with Flurries","Partly Sunny with Flurries","Snow",
+              "Mostly Cloudy with Snow","Ice","Sleet","Freezing Rain","Rain and Snow Mixed",
+              "Hot","Cold","Windy","Clear","Mostly Clear","Partly Cloudy","Hazy",
+              "Partly Cloudy with Showers","Partly Cloudy with Thunder Showers",
+              "Partly Cloudy with Flurries","Thunderstorms with sleet","Sand","Dust","Tornado"
+          }
+          if not expected_weather_keys.issubset(ru_translations):
+              raise SystemExit("Original New Desire ru.txt is missing one or more weather labels")
+          if len(expected_weather_keys)!=39 or ru_translations.get("Sunny")!="Солнечно" or ru_translations.get("Tornado")!="Торнадо":
+              raise SystemExit("Original New Desire Russian weather labels failed validation")
           scene=json.loads((base/"htc_m10_weather/weather_m_01.m10.json").read_text())
           parent=json.loads((base/"htc_m10/clock_weather_half.m10.json").read_text())
           container=next((c for c in parent["controls"]
