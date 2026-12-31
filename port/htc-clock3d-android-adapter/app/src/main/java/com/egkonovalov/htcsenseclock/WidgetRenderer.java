@@ -129,16 +129,15 @@ final class WidgetRenderer {
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
         int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(
                 context,HtcSenseClockWidgetProvider.class));
-        int hour=java.time.LocalTime.now().getHour();
-        int minute=java.time.LocalTime.now().getMinute();
         String date=new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date());
         for(int id:ids) {
             AnimationSession session=SESSIONS.get(id);
             if(session==null) update(context,manager,id);
             else {
-                // Refresh the calendar label and clock digits in place. Do not
-                // recreate the animation session or interrupt a running flip.
-                session.controller.onTimeChanged(hour,minute);
+                // The date broadcast is a calendar-only fast path. Do not
+                // feed a new time into DigitControl here: that would stop and
+                // restart its active M10 timeline at midnight. The regular
+                // minute tick updates the digits independently.
                 session.sink.setTextLabel(session.dateControl,date);
             }
         }
