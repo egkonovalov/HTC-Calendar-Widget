@@ -65,7 +65,7 @@ p.write_text(s,encoding="utf-8")
 # Keep the HTC widget on the original Sense4 city list and per-city forecast files.
 p=root/"WeatherWidgets.java"
 s=p.read_text(encoding="utf-8")
-s=s.replace("import android.content.ComponentName;", "import android.content.ComponentName;\\nimport com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider;")
+s=s.replace("import android.content.ComponentName;", "import android.content.ComponentName;\nimport com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider;")
 old="""        if (flips > 0) {
             MinuteClocks.updateAll(c);
         }
@@ -113,7 +113,7 @@ p.write_text(s,encoding="utf-8")
 p=root/"WeatherActivity.java"
 s=p.read_text(encoding="utf-8")
 old='this.store.prefs.edit().putInt(INDEX, this.index).putInt(TAB, this.tab).apply();'
-new=old+'\\n        com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider.refreshFromSense4(this);'
+new=old+'\n        com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider.refreshFromSense4(this);'
 if old not in s: raise SystemExit("WeatherActivity onPause selection save target missing")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
