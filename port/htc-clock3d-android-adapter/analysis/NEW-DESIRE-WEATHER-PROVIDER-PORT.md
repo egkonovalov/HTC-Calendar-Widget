@@ -12,7 +12,7 @@ The Android adapter uses the recovered New Desire Launcher 0.1.23 weather pipeli
 - Determines day/night using the API `utc_offset_seconds` and the current local time at the weather location, comparing it with the first sunrise/sunset values. If either solar time is unavailable, it uses the original 06:00/20:00 fallback window.
 - Connects city, condition, current temperature and high/low text to the orientation-specific M10 v14 text controls.
 - Applies the original `timeline.weather_type` `position_1`, `position_2` or `position_3` marker based on the longer high/low temperature string.
-- Checks weather freshness on minute ticks and follows the original `update_minutes` choices (15, 30, 60, 120 or 240 minutes; default 60), with a 15-minute retry backoff after network/location failures. Failed refreshes do not reset the visible clock animation.
+- Checks weather freshness on minute ticks and follows the original `update_minutes` choices (15, 30, 60, 120 or 240 minutes); this port deliberately overrides the original 60-minute default with the requested 30-minute default. Network/location failures use a 15-minute retry backoff.
 
 ## Correct clock-widget weather scene
 
