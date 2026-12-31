@@ -1,6 +1,8 @@
 package com.egkonovalov.htcsenseclock;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,6 +25,19 @@ public class HtcM10TextureRendererTest {
                 new JSONArray("[[0,1],[1,1],[1,0],[0,0]]")));
         assertArrayEquals(new float[]{0,200,100,200,100,0,0,0},
                 HtcM10TextureRenderer.sourcePoints(control(props),100,200),0.001f);
+    }
+
+    @Test public void decodesNativeRawM10BooleanDepthSortFlag() {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("DepthSort",HtcM10SceneAssetLoader.Property.raw("22",null,
+                0xffffffffL,null));
+        assertTrue(HtcM10TextureRenderer.booleanProperty(control(props),"DepthSort"));
+    }
+
+    @Test public void rawM10FalseBooleanDoesNotEnableDepthSort() {
+        Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
+        props.put("DepthSort",HtcM10SceneAssetLoader.Property.raw("22",null,0L,null));
+        assertFalse(HtcM10TextureRenderer.booleanProperty(control(props),"DepthSort"));
     }
 
     @Test public void usesStandardBitmapCornersWhenNoUvPayloadExists() throws Exception {
