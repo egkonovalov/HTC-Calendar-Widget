@@ -21,14 +21,23 @@ public class HtcClockDigitPlaybackControllerTest {
                 "0x10",null,Collections.emptyList(),ClockWeatherControlNames.MINUTE_FLIP_TIMELINE,
                 "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
                 Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control minuteTile=new HtcM10SceneAssetLoader.Control(
+                "0x11",minute.offset,Collections.emptyList(),ClockWeatherControlNames.MINUTE_FLIP_ANIMATION,
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
         HtcM10SceneAssetLoader.Control hour=new HtcM10SceneAssetLoader.Control(
                 "0x20",null,Collections.emptyList(),ClockWeatherControlNames.HOUR_FLIP_TIMELINE,
                 "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
                 Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control hourTile=new HtcM10SceneAssetLoader.Control(
+                "0x21",hour.offset,Collections.emptyList(),ClockWeatherControlNames.HOUR_FLIP_ANIMATION,
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
         java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new java.util.LinkedHashMap<>();
-        names.put(minute.name,minute); names.put(hour.name,hour);
+        names.put(minute.name,minute);names.put(minuteTile.name,minuteTile);
+        names.put(hour.name,hour);names.put(hourTile.name,hourTile);
         return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",
-                java.util.Arrays.asList(minute,hour),names);
+                java.util.Arrays.asList(minute,minuteTile,hour,hourTile),names);
     }
 
     @Test public void wallClockChangeSelectsOneOrTwoOriginalDigitSteps() {
@@ -84,8 +93,8 @@ public class HtcClockDigitPlaybackControllerTest {
             @Override public void onDigitComplete(String component,int value) {}
         },9,59,16);
         controller.onTimeChanged(10,0);
-        assertTrue(roots.contains(ClockWeatherControlNames.MINUTE_FLIP_TIMELINE));
-        assertTrue(roots.contains(ClockWeatherControlNames.HOUR_FLIP_TIMELINE));
+        assertTrue(roots.contains("0x11"));
+        assertTrue(roots.contains("0x21"));
         assertEquals(10,controller.lastHour());
         assertEquals(0,controller.lastMinute());
     }
