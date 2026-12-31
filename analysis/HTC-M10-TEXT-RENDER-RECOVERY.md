@@ -138,3 +138,8 @@ The Android renderer now extracts this typed extent from the raw payload and use
 The Canvas adapter now has a conservative bounded multiline path. It enables wrapping when the serialized Multiline scalar is non-zero, limits output using MaxLineCount, wraps at whitespace where possible, preserves explicit newlines, and hard-splits only an overlong token. When content exceeds the line cap, the final visible line is shortened with an end ellipsis. The projected clipping quad now uses the complete multi-line layout height rather than a one-line font box.
 
 This remains an Android approximation: line advance currently comes from Android FontMetrics, not HTC's native LineHeight/LineHeightMode implementation. The exact semantics of the native Ellipsis selector, horizontal alignment values, and Multiline scalar are still not fully recovered. Tests cover bounded wrapping, line cap/ellipsis, and disabled multiline behavior. This pass should not be described as exact native layout parity.
+
+
+## Unicode-safe wrapping correction (2026-12-31)
+
+The bounded line wrapper now treats Android Paint's break count as UTF-16 code units and adjusts boundaries so a surrogate pair is never split across rendered lines. If the available width is narrower than one supplementary Unicode character, that complete code point is kept on the line rather than producing an empty-loop or malformed surrogate. A regression test covers a narrow-width emoji case. This is a renderer robustness correction; it does not resolve HTC's native line-height or alignment semantics.
