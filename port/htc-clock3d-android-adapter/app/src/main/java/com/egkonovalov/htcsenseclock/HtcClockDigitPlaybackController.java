@@ -70,7 +70,7 @@ public final class HtcClockDigitPlaybackController {
                     }
                 },ClockWeatherControlNames.HOUR_FLIP_TIMELINE,
                 displayHour(initialHour,twentyFourHour),24,frameDurationMs);
-        sink.onAmPmChanged(twentyFourHour?-1:(initialHour>=12?1:0));
+        sink.onAmPmChanged(this.twentyFourHour?-1:(initialHour>=12?1:0));
     }
 
     static int displayHour(int hour24,boolean twentyFourHour) {
