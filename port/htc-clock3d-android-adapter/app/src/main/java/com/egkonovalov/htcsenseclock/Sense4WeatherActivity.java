@@ -19,7 +19,7 @@ import java.util.Locale;
 
 /** Native detailed forecast screen driven exclusively by the embedded Sense4 cache. */
 public final class Sense4WeatherActivity extends Activity {
-    private LinearLayout content;
+    private LinearLayout content,forecastContent;
     private TextView status;
     private static final int REQ_LOCATION=81;
     @Override protected void onCreate(Bundle state) {
@@ -44,12 +44,12 @@ public final class Sense4WeatherActivity extends Activity {
         status=text("Загрузка прогноза…",14,false); add(status,10);
         Button refresh=new Button(this); refresh.setText("Обновить"); content.addView(refresh);
         refresh.setOnClickListener(v->Sense4WeatherProvider.refreshNow(this,s->showForecast(false)));
-        Button units=new Button(this); units.setText("°C / °F"); content.addView(units);
+        Button units=new Button(this); units.setText("°C / °F"); content.addView(units);\n        forecastContent=new LinearLayout(this); forecastContent.setOrientation(LinearLayout.VERTICAL); content.addView(forecastContent);
         units.setOnClickListener(v->{android.content.SharedPreferences p=getSharedPreferences("weather_settings",0);
             p.edit().putBoolean("fahrenheit",!p.getBoolean("fahrenheit",false)).apply(); showForecast(false);});
     }
     private void showForecast(boolean request) {
-        content.removeViews(2,Math.max(0,content.getChildCount()-2));
+        forecastContent.removeAllViews();
         Sense4Forecast f=Sense4WeatherProvider.cachedForecast(this);
         if(f==null) {
             status.setText("Нет сохранённого прогноза. Выполняется запрос…");
@@ -86,7 +86,7 @@ public final class Sense4WeatherActivity extends Activity {
         }
     }
     private String safe(String[] a,int i){return i>=0&&i<a.length&&a[i].length()>=16?a[i].substring(11,16):"—";}
-    private void add(View v,int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(top);content.addView(v,p);}
+    private void add(View v,int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(top);forecastContent.addView(v,p);}
     private TextView text(String s,int size,boolean bold){TextView v=new TextView(this);v.setText(s);v.setTextColor(Color.WHITE);v.setTextSize(size);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 }
