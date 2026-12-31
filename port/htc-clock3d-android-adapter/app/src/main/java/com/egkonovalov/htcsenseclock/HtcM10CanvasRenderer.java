@@ -584,15 +584,31 @@ public final class HtcM10CanvasRenderer {
         int n=hex.length();
         try {
             long bits=Long.parseLong(hex.substring(n-8),16);
-            float value=Float.intBitsToFloat((int)bits);
+            float value=Float.intBitsToFloat(Integer.reverseBytes((int)bits));
             return Float.isFinite(value)&&value>0f?value:0f;
         } catch(NumberFormatException invalid) {
             return 0f;
         }
     }
 
-    /** Wrap text to the authored M10 area, preserving explicit newlines and a line cap. */
+    interface TextMetrics {
+        int breakText(String text,float width);
+        float measureText(String text);
+    }
+
+    /** Android-backed metrics adapter used by the production renderer. */
     static String[] layoutLines(String text,Paint paint,float width,boolean multiline,int maxLineCount) {
+        return layoutLines(text,new TextMetrics() {
+            @Override public int breakText(String value,float maxWidth) {
+                return paint.breakText(value,true,maxWidth,null);
+            }
+            @Override public float measureText(String value) { return paint.measureText(value); }
+        },width,multiline,maxLineCount);
+    }
+
+    /** Pure layout core, separated from Android Paint so its edge cases are JVM-testable. */
+    static String[] layoutLines(String text,TextMetrics metrics,float width,
+            boolean multiline,int maxLineCount) {
         if(text==null||text.isEmpty()) return new String[0];
         int limit=Math.max(1,maxLineCount);
         if(!multiline||limit==1||!Float.isFinite(width)||width<=0f) return new String[]{text};
@@ -603,9 +619,9 @@ public final class HtcM10CanvasRenderer {
             if(remaining.isEmpty()) { if(result.size()<limit) result.add(""); else truncated=true; }
             while(!remaining.isEmpty()&&!truncated) {
                 if(result.size()>=limit) { truncated=true; break; }
-                int count=paint.breakText(remaining,true,width,null);
+                int count=metrics.breakText(remaining,width);
                 if(count<=0) count=Character.charCount(remaining.codePointAt(0));
-                // Paint counts UTF-16 code units; never leave a surrogate pair split.
+                // Break counts are UTF-16 units; keep supplementary code points intact.
                 if(count>0&&count<remaining.length()
                         &&Character.isHighSurrogate(remaining.charAt(count-1))
                         &&Character.isLowSurrogate(remaining.charAt(count)))
@@ -616,13 +632,28 @@ public final class HtcM10CanvasRenderer {
                 }
                 String line=remaining.substring(0,count).trim();
                 if(line.isEmpty()) line=remaining.substring(0,count);
-                result.add(line); remaining=remaining.substring(count).trim();
+                result.add(line);
+                remaining=remaining.substring(count).trim();
             }
             if(truncated) break;
         }
         if(result.isEmpty()) return new String[]{text};
-        if(truncated) { int last=result.size()-1; android.text.TextPaint textPaint=new android.text.TextPaint(paint); result.set(last,android.text.TextUtils.ellipsize(result.get(last)+"…",textPaint,width,android.text.TextUtils.TruncateAt.END).toString()); }
+        if(truncated) {
+            int last=result.size()-1;
+            result.set(last,ellipsizeEnd(result.get(last),metrics,width));
+        }
         return result.toArray(new String[0]);
+    }
+
+    private static String ellipsizeEnd(String text,TextMetrics metrics,float width) {
+        final String ellipsis="…";
+        String value=text+ellipsis;
+        while(!text.isEmpty()&&metrics.measureText(value)>width) {
+            int end=text.offsetByCodePoints(text.length(),-1);
+            text=text.substring(0,end);
+            value=text+ellipsis;
+        }
+        return value;
     }
 
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
