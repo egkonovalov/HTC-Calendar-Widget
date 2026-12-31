@@ -183,6 +183,8 @@ if not any(y.tag=="intent-filter" and any(a.attrib.get(A+"name")=="android.inten
     launcher=ET.SubElement(weather_activity,"intent-filter")
     ET.SubElement(launcher,"action",{A+"name":"android.intent.action.MAIN"})
     ET.SubElement(launcher,"category",{A+"name":"android.intent.category.LAUNCHER"})
+if A+"icon" not in app.attrib:
+    app.set(A+"icon","@mipmap/ic_launcher")
 for cls in ("AddCityActivity","EditCitiesActivity","ZonePickerActivity","WeatherCityActivity"):
     add("activity",{A+"name":"io.github.neptaligonzalez7.weather4."+cls,A+"exported":"false",A+"theme":"@style/Theme.Weather.List"})
 add("service",{A+"name":"io.github.neptaligonzalez7.weather4.WeatherRefreshJob",A+"exported":"false",A+"permission":"android.permission.BIND_JOB_SERVICE"})
