@@ -104,7 +104,7 @@ public class HtcClockDigitPlaybackControllerTest {
             @Override public void onTimelineFrame(String timeline,float frame,
                     java.util.Map<String,HtcM10ControlFrame> controls,boolean completed,boolean event) {}
             @Override public void onDigitComplete(String component,int value) {}
-        },0,59,16,false);
+        },0,0,16,false);
 
         assertEquals(12,HtcClockDigitPlaybackController.displayHour(0,false));
         assertEquals(12,HtcClockDigitPlaybackController.displayHour(12,false));
