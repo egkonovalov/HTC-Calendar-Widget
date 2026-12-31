@@ -171,7 +171,7 @@ public final class Sense4WeatherProvider {
         return new WeatherSnapshot(city(c),temp,condition(c,f.wmo,f.day),high,low,f.wmo,icon,!f.day);
     }
     static int round(double v){return Double.isNaN(v)?0:(int)Math.round(v);}
-    static String degree(int c,boolean f){return (f?(int)Math.round(c*9.0/5.0+32):c)+"°";}
+    static String degree(double c,boolean f){return Double.isNaN(c)?"—°":Math.round(f?(9.0*c/5.0)+32.0:c)+"°";}
     public static String condition(Context c,int wmo,boolean day) {
         switch(wmo) {
             case 0:return day?"Ясно":"Ясная ночь";
