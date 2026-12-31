@@ -4,16 +4,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class HtcDigitLayoutStateTest {
-    @Test public void twentyFourHourClockCentersSingleDigitHours() {
-        HtcDigitLayoutState zero=HtcDigitLayoutState.forNumber(0,24);
-        HtcDigitLayoutState nine=HtcDigitLayoutState.forNumber(9,24);
-        HtcDigitLayoutState ten=HtcDigitLayoutState.forNumber(10,24);
-        assertFalse(zero.showDoubleDigits);
-        assertTrue(zero.showCenterDigit);
-        assertFalse(nine.showDoubleDigits);
-        assertTrue(nine.showCenterDigit);
-        assertTrue(ten.showDoubleDigits);
-        assertFalse(ten.showCenterDigit);
+    @Test public void everyHourUsesTwoDigitSlotsIncludingLeadingZero() {
+        for(int hour=0;hour<24;hour++) {
+            HtcDigitLayoutState state=HtcDigitLayoutState.forNumber(hour,24);
+            assertTrue("hour "+hour,state.showDoubleDigits);
+            assertFalse("hour "+hour,state.showCenterDigit);
+            assertEquals(hour/10,state.tensFrame);
+            assertEquals(hour%10,state.onesFrame);
+        }
+        HtcDigitLayoutState seven=HtcDigitLayoutState.forNumber(7,24);
+        assertEquals(0,seven.tensFrame);
+        assertEquals(7,seven.onesFrame);
     }
 
     @Test public void minuteCounterAlwaysUsesTwoDigitSlots() {
