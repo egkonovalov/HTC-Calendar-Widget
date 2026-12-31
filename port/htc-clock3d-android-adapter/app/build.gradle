@@ -3,6 +3,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.egkonovalov.htcsenseclock'
     compileSdk 35
+    testOptions { unitTests.includeAndroidResources = true }
     defaultConfig {
         applicationId 'com.egkonovalov.htcsenseclock'
         minSdk 23
@@ -16,4 +17,5 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // Android's mockable android.jar leaves org.json constructors unimplemented in local JVM tests.
     testImplementation 'org.json:json:20240303'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }
