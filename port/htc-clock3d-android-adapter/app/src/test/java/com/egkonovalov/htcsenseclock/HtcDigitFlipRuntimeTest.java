@@ -44,8 +44,10 @@ public class HtcDigitFlipRuntimeTest {
     @Test public void twoStepRequestRunsTwoRootAnimationsAndCompletes(){
         FakeScheduler scheduler=new FakeScheduler();
         List<Integer> steps=new ArrayList<>(), completed=new ArrayList<>();
+        List<String> frameTimelines=new ArrayList<>();
         HtcDigitFlipRuntime runtime=new HtcDigitFlipRuntime(scene(),scheduler,
-                (name,frame,controls,done,event)->{},new HtcDigitFlipRuntime.DigitStateSink(){
+                (name,frame,controls,done,event)->frameTimelines.add(name),
+                new HtcDigitFlipRuntime.DigitStateSink(){
                     @Override public void onDigitStep(HtcDigitFlipSequence.Step step){steps.add(step.toNumber);}
                     @Override public void onDigitComplete(int value){completed.add(value);}
                 },ClockWeatherControlNames.MINUTE_FLIP_TIMELINE,12,60,10);
@@ -56,5 +58,7 @@ public class HtcDigitFlipRuntimeTest {
         scheduler.advance(200);
         assertEquals(Collections.singletonList(15),completed);
         assertFalse(runtime.isRunning());
+        assertFalse(frameTimelines.isEmpty());
+        assertTrue(frameTimelines.stream().allMatch("0x20"::equals));
     }
 }
