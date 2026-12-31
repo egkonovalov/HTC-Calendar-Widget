@@ -1,9 +1,9 @@
 # HTC Sense Clock/Weather — Android host adapter
 
-Standalone Android AppWidget host for the original HTC Sense 3D clock/weather implementation. This is an integration scaffold, not yet a faithful runtime port: original HTC Rosie/Fusion FX classes are not yet executable on Android 16.
+Standalone Android AppWidget host for the original HTC Sense 3D clock/weather implementation. The branch now loads the original M10 scenes and textures, drives the recovered digit-flip timelines, renders the scene through an Android Canvas compatibility renderer, and uses the recovered New Desire weather source. It remains a compatibility renderer rather than an executable native HTC Rosie/Fusion runtime; full visual and device parity are not yet established.
 
 
-Текущий host adapter умеет стандартный AppWidget lifecycle, обновление по смене времени/часового пояса/даты/локали и переход по оригинальному HTC Weather action, если старое приложение установлено. RemoteViews — временная проверочная оболочка, не замена оригинальной Fusion FX сцены. См. `legacy-source/` и `analysis/`.
+Текущий host adapter обслуживает AppWidget lifecycle и обновления времени/часового пояса/даты/локали. Оригинальная M10-сцена отрисовывается в Bitmap через совместимый Canvas renderer; RemoteViews остаётся только оболочкой для Bitmap и интерактивных областей. Это ещё не запуск нативного Fusion FX runtime. См. `legacy-source/` и `analysis/`.
 
 ## Загрузка оригинальных M10-сцен в Android
 
@@ -60,7 +60,9 @@ Runtime JSON также содержит фактические M10 offset-св�
 
 `WidgetRenderer` теперь загружает `clock_weather_half.m10.json` при обновлении виджета и передаёт ориентационно-зависимые имена `FxTextLabel` в `HtcM10CanvasRenderer.renderClockWeatherLabels`. Renderer берёт исходные M10 Position/Scale/Opacity/Visible/Layer и выводит Bitmap, который устанавливается в прозрачный `ImageView` поверх host-разметки AppWidget. Координаты проецируются относительно фактических якорей подписей выбранной ориентации, а не объявляются dp или выдуманным размером исходной сцены.
 
-На текущем этапе к исходным контролам подключены дата и состояние отсутствия погоды. Временной `TextClock` остаётся host-запасным механизмом для цифрового времени. Город, температура и условие не подставляются фиктивными значениями: они появятся после восстановления оригинального HTC weather data path. Переворот цифр, оригинальные текстуры/шрифты, материалы, 3D-поворот и Fusion FX timeline playback пока не реализованы. Успешная CI-сборка подтверждает компиляцию и упаковку исходных M10 assets, но не заменяет проверку на устройстве.
+При успешной загрузке M10-сцены `WidgetRenderer` передаёт в неё дату, город, условие, текущую температуру и дневные максимум/минимум из `WeatherSnapshot`; при наличии WMO-кода дополнительно загружается соответствующая оригинальная погодная M10-сцена. `HtcM10ClockDigitRenderSink` соединяет sampled digit timelines с `HtcM10CanvasRenderer`, который рисует текстуры, перспективные подписи и слои сцены в Bitmap. В этом режиме стандартный `TextClock` скрывается; он не является основным отображением часов.
+
+Остаются незавершёнными точное поведение нативной ветви `Sprite::ClipToMask` для Type 0, полная общая очередь depth-sort для текста и спрайтов одного слоя, точные HTC font metrics/line layout и полная совместимость материалов/эффектов. Это Android-реализация поведения M10, а не оригинальный исполняемый Fusion runtime; CI не заменяет проверку на устройстве.
 
 ## Связка перелистывания часов и M10 TimelineControl
 
@@ -72,4 +74,16 @@ Runtime JSON также содержит фактические M10 offset-св�
 
 `HtcClockDigitPlaybackController` связывает смену времени с `HtcDigitFlipRuntime`: отдельно вычисляет изменение разрядов минут и часов, выбирает один или два шага и запускает соответствующий исходный корневой timeline. Для одного изменившегося разряда используется скорость 0.5, для двух — 1.0; последовательность DigitControl выполняет тихий сброс кадра 0 и затем проход 0..10 с callback. Длительность кадра задаётся хостом явно: сырой `FramesPerSecond` из M10 пока не трактуется как подтверждённая частота.
 
-Это восстановленная и протестированная связь **изменение времени → DigitControl → корневой M10 timeline → дочерние timeline/четыре offset-идентифицированных слоя → кадры для renderer**. Последний визуальный участок ещё не закончен: отсутствует подтверждённый экспорт цифровых текстур/материалов и их отрисовка в Bitmap. Поэтому текущий AppWidget пока оставляет `TextClock` как видимый резервный дисплей; нельзя называть перелистывание уже отображаемым оригинальным 3D-эффектом.
+Это восстановленная и протестированная связь **изменение времени → DigitControl → корневой M10 timeline → дочерние timeline/четыре offset-идентифицированных слоя → кадры для renderer**. `HtcM10ClockDigitRenderSink` передаёт эти кадры в Bitmap renderer вместе с исходными M10 текстурами и трансформациями; `TextClock` скрывается, когда сцена успешно отрисована. Это воспроизводит flip-переход через Canvas, но ещё не является нативным Fusion FX: остаются точная общая depth-sort очередь, исходные font metrics, часть материалов/эффектов и проверка на реальном устройстве.
+
+## Погодный источник и интерактивная область
+
+- `NewDesireWeatherProvider` использует исходный New Desire Open-Meteo pipeline, last-known network/GPS/passive location и его WMO-to-icon mapping. Day/night определяется по sunrise/sunset и `utc_offset_seconds`; подписи условий берутся из исходной таблицы `zq3`, русские варианты перенесены из `assets/lang/ru.txt`. Sense4 Weather пока намеренно не подключён.
+- Исходный `FxHitbox` `button.weather.hitbox` и дочерняя маска используются для вычисления прямоугольной погодной click-зоны. В runtime JSON сохранены два списка по 21 вершине для keyframes 30/31; renderer выбирает активный список и проецирует его через родительский transform, scene fit и camera. `RemoteViews` не поддерживает произвольный полигон касания, поэтому используется его экранный bounding rectangle с небольшим запасом; остальная площадь виджета открывает часы.
+- Нажатие на погодную область пока открывает `HtcWeatherSetupActivity` для разрешения геолокации/настройки. Полноценная отдельная страница прогноза ещё не портирована.
+
+## Последняя проверка
+
+- `Test HTC Clock 3D Android adapter`, run [#52866734586](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52866734586): JVM/native-analysis test workflow passed.
+- `Build HTC Sense Clock Android adapter`, run [#52866734659](https://github.com/egkonovalov/HTC-Calendar-Widget/actions/runs/52866734659): M10 extraction, playback-script tests, Android build and artifact packaging passed.
+- APK artifact inspection confirmed two `MaskVertices` lists with 21 vectors each, one shared `MaskNormals` list and one shared `MaskPlanes` list. Device-side visual/touch verification is still outstanding.
