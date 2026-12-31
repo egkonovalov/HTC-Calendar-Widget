@@ -61,6 +61,24 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertEquals(0f,HtcM10CanvasRenderer.textAreaWidthFromControl(control),0f);
     }
 
+    @Test public void wrapsMultilineTextToAuthoredWidthAndLineLimit() {
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(20f);
+        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three four",paint,
+                paint.measureText("one two")+1f,true,2);
+        assertEquals(2,lines.length);
+        assertTrue(paint.measureText(lines[0])<=paint.measureText("one two")+1f);
+        assertTrue(paint.measureText(lines[1])<=paint.measureText("one two")+1f);
+        assertTrue(lines[1].endsWith("…"));
+    }
+
+    @Test public void keepsSingleLineWhenMultilineIsDisabled() {
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(20f);
+        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three",paint,10f,false,3);
+        assertArrayEquals(new String[]{"one two three"},lines);
+    }
+
     @Test public void mirrorsNativeVerticalPositionAdjustmentFactors() {
         Paint.FontMetrics metrics=new Paint.FontMetrics();
         metrics.ascent=-10f;
