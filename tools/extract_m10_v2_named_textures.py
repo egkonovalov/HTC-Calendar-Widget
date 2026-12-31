@@ -23,7 +23,6 @@ HTC_RESOURCE_ALIASES = {
     "shower_01": "showers_01.png",
     "sleet": "hailstone_sleet.png",
     "fall_sleet.png": "snow_sleet.png",
-    "raindrop_roll_streak": "gl_raindrop_streaks_gl.png",
 }
 
 def candidate_names(name: str) -> list[str]:
