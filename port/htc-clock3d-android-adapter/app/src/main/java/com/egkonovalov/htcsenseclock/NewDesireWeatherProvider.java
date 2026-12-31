@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 /** New Desire 0.1.23 weather pipeline: last-known location and Open-Meteo forecast JSON. */
 public final class NewDesireWeatherProvider {
     public interface Callback { void onWeather(WeatherSnapshot snapshot); }
-    static final int DEFAULT_UPDATE_INTERVAL_MINUTES=30;
+    static final int DEFAULT_UPDATE_INTERVAL_MINUTES=60;
     private static final String PREFS="new_desire_weather";
     private static final String KEY_CITY="city", KEY_TEMP="temp", KEY_CONDITION="condition",
             KEY_HIGH="high", KEY_LOW="low", KEY_WMO="wmo", KEY_ICON="icon", KEY_NIGHT="night",
@@ -70,7 +70,7 @@ public final class NewDesireWeatherProvider {
         int updateMinutes=updateIntervalMinutes(app.getSharedPreferences(
                 "weather_settings",Context.MODE_PRIVATE).getInt("update_minutes",DEFAULT_UPDATE_INTERVAL_MINUTES));
         if(now-p.getLong(KEY_UPDATED,0L)<updateMinutes*60L*1000L) return;
-        if(now-p.getLong(KEY_ATTEMPT,0L)<15L*60L*1000L) return;
+        if(now-p.getLong(KEY_ATTEMPT,0L)<60L*60L*1000L) return;
         p.edit().putLong(KEY_ATTEMPT,now).apply();
         EXECUTOR.execute(() -> {
             final WeatherSnapshot snapshot;
@@ -80,10 +80,10 @@ public final class NewDesireWeatherProvider {
         });
     }
 
-    /** New Desire choices with this port's required 30-minute default. */
+    /** Weather requests are rate-limited to at least one hour, including retries. */
     static int updateIntervalMinutes(int value) {
         switch(value) {
-            case 15: case 30: case 60: case 120: case 240: return value;
+            case 60: case 120: case 240: return value;
             default: return DEFAULT_UPDATE_INTERVAL_MINUTES;
         }
     }
