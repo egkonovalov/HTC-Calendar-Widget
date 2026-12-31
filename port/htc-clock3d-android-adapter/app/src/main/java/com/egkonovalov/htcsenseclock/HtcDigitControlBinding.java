@@ -19,11 +19,13 @@ public final class HtcDigitControlBinding {
     }
     public static final class BoundSlot {
         public final int index;
+        public final boolean incoming;
         public final HtcDigitLayoutState digits;
         public final String layerOffset;
         public final TileTimelines timelines;
         private BoundSlot(int index,HtcDigitSlotState.Slot slot,HtcDigitControlTopology.Layer layer) {
-            this.index=index; digits=slot.digits; layerOffset=layer.offset; timelines=new TileTimelines(layer);
+            this.index=index; incoming=slot.incoming; digits=slot.digits;
+            layerOffset=layer.offset; timelines=new TileTimelines(layer);
         }
     }
     private final List<BoundSlot> slots;
@@ -31,9 +33,14 @@ public final class HtcDigitControlBinding {
     public List<BoundSlot> slots(){return slots;}
     public BoundSlot slot(int i){return slots.get(i);}
 
-    public void applyTo(HtcM10TimelineExecutor executor) {
+    public void applyTo(HtcM10TimelineExecutor executor) { applyTo(executor,null); }
+    public void applyOldTo(HtcM10TimelineExecutor executor) { applyTo(executor,Boolean.FALSE); }
+    public void applyNewTo(HtcM10TimelineExecutor executor) { applyTo(executor,Boolean.TRUE); }
+
+    private void applyTo(HtcM10TimelineExecutor executor,Boolean incomingFilter) {
         if(executor==null) throw new IllegalArgumentException("executor is required");
         for(BoundSlot slot:slots) {
+            if(incomingFilter!=null&&slot.incoming!=incomingFilter.booleanValue())continue;
             executor.setFrameAtOffset(slot.timelines.first,slot.digits.tensFrame);
             executor.setFrameAtOffset(slot.timelines.second,slot.digits.onesFrame);
             if(slot.timelines.center!=null) {
@@ -45,9 +52,14 @@ public final class HtcDigitControlBinding {
         }
     }
 
-    public Map<String,Boolean> visibilityOverrides() {
+    public Map<String,Boolean> visibilityOverrides() { return visibilityOverrides(null); }
+    public Map<String,Boolean> visibilityOverrides(boolean incoming) {
+        return visibilityOverrides(Boolean.valueOf(incoming));
+    }
+    private Map<String,Boolean> visibilityOverrides(Boolean incomingFilter) {
         Map<String,Boolean> result=new LinkedHashMap<>();
         for(BoundSlot slot:slots) {
+            if(incomingFilter!=null&&slot.incoming!=incomingFilter.booleanValue())continue;
             // Original DigitControl only toggles first/second visibility when
             // the optional center timeline exists. If absent, it leaves the
             // M10-authored visibility untouched.
@@ -59,9 +71,14 @@ public final class HtcDigitControlBinding {
         }
         return Collections.unmodifiableMap(result);
     }
-    public Map<String,Float> frameOverrides() {
+    public Map<String,Float> frameOverrides() { return frameOverrides(null); }
+    public Map<String,Float> frameOverrides(boolean incoming) {
+        return frameOverrides(Boolean.valueOf(incoming));
+    }
+    private Map<String,Float> frameOverrides(Boolean incomingFilter) {
         Map<String,Float> result=new LinkedHashMap<>();
         for(BoundSlot slot:slots) {
+            if(incomingFilter!=null&&slot.incoming!=incomingFilter.booleanValue())continue;
             result.put(slot.timelines.first,(float)slot.digits.tensFrame);
             result.put(slot.timelines.second,(float)slot.digits.onesFrame);
             if(slot.timelines.center!=null) result.put(slot.timelines.center,(float)slot.digits.centerFrame);
