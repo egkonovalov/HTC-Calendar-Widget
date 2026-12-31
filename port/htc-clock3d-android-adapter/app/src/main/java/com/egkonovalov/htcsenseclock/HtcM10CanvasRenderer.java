@@ -700,7 +700,7 @@ public final class HtcM10CanvasRenderer {
             firstLineAdjustment=-(fadingEdgeStrength==0f?fontMetric:fadingEdgeStrength);
         else firstLineAdjustment=-fadingEdgeStrength;
         float adjustedLayoutHeight=-layoutHeight;
-        if(verticalAlignment==1&&fontSize>0f&&fontCorrection)
+        if(fontSize>0f&&fontCorrection)
             adjustedLayoutHeight+=fontSize+firstLineAdjustment;
         float factor=ellipsisMode==1?0.5f:ellipsisMode==2?1f:0f;
         return (float)Math.ceil(adjustedLayoutHeight*factor
