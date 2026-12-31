@@ -131,6 +131,30 @@ jobs:
           if candidates:
               pathlib.Path('/tmp/new-desire/original-lang-ru.txt').write_bytes(apk.read(candidates[0]))
               print(f'original_russian_translation={candidates[0]}')
+          digit_out=pathlib.Path('/tmp/new-desire/digit-control-relevant')
+          digit_tokens=('DigitControl','setDestNumber','nextNumber','setDigit(','bottom_0','bottom_1',
+                        'top_0','top_1','timeline.first','timeline.second','clock_weather_half',
+                        'clock_weather_small','flip_minu','flip_ho','clock3dwidget')
+          digit_matches=[]
+          for source in root.rglob('*.java'):
+              try: body=source.read_text(errors='ignore')
+              except Exception: continue
+              if any(token in body for token in digit_tokens):
+                  digit_matches.append(source)
+          for source in digit_matches:
+              target=digit_out/source.relative_to(root)
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(source,target)
+          digit_report=['# New Desire original HTC digit-control references','',
+                        f'Matching Java files: {len(digit_matches)}','']
+          for source in digit_matches:
+              digit_report.append(f'## {source.relative_to(root)}')
+              for number,line in enumerate(source.read_text(errors='ignore').splitlines(),1):
+                  if any(token in line for token in digit_tokens):
+                      digit_report.append(f'{number}: {line}')
+          pathlib.Path('/tmp/new-desire/HTC-DIGIT-CONTROL-SOURCE-MAP.md').write_text(
+              '\\n'.join(digit_report)+'\\n')
+          print(f'new_desire_digit_control_source_files={len(digit_matches)}')
           report=['# New Desire Launcher 0.1.23 — weather source investigation','']
           for source in sorted(out.rglob('*.java')):
               report.append(f'## {source.relative_to(out)}')
