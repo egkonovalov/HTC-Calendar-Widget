@@ -15,6 +15,16 @@ TEXTURE_PATTERNS = (
 )
 IMAGE_SUFFIXES = (".png", ".pn", ".jpg", ".jpeg", ".webp", ".qtc")
 ALIASES = {
+    # The clock M10 scene uses legacy per-widget names; the original HTC
+    # resource APK supplies the shared Sense weather-panel artwork.
+    "clock_weather_panel.png": ("res/drawable-hdpi/common_weather_panel.png", "original HTC shared weather-panel background"),
+    "clock_weather_panel_l.png": ("res/drawable-hdpi/common_weather_panel.png", "original HTC shared weather-panel background used by landscape scene"),
+    "clock_weather_panel_s.png": ("res/drawable-hdpi/common_weather_panel.png", "original HTC shared weather-panel background scaled by compact scene"),
+    "clock_weather_panel_s_l.png": ("res/drawable-hdpi/common_weather_panel.png", "original HTC shared weather-panel background scaled by compact landscape scene"),
+    "common_footer_update.png": ("res/drawable-hdpi/common_update_footer.9.png", "original HTC update footer nine-patch"),
+    "common_footer_update_land.png": ("res/drawable-hdpi/common_update_footer.9.png", "original HTC update footer nine-patch used by landscape scene"),
+    "icon_indicator_location_l.png": ("res/drawable-hdpi/icon_indicator_location.png", "original HTC location indicator icon reused by landscape scene"),
+    "weather_arrow_widget.png": ("res/drawable-hdpi/weather_arrow.png", "original HTC weather arrow asset"),
     "raw8_Lens_Flare2.png": ("res/drawable/gl_lens_flare2.png", "name alias inferred from HTC resource table"),
     "mirage_lightyellow.png": ("res/drawable/gl_mirage_lightyellow.png", "name alias inferred from HTC resource table"),
     "common_footer_update.pn": ("res/drawable-hdpi/common_update_footer.9.png", "footer resource alias; visual equivalence not yet proven"),
