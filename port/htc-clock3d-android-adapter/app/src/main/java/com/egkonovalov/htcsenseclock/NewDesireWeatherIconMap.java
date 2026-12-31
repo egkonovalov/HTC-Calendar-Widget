@@ -10,6 +10,10 @@ package com.egkonovalov.htcsenseclock;
 public final class NewDesireWeatherIconMap {
     private NewDesireWeatherIconMap() {}
 
+    public static String sceneAssetName(int wmoCode,boolean night) {
+        return String.format(java.util.Locale.ROOT,"weather_m_%02d.m10",iconId(wmoCode,night));
+    }
+
     public static int iconId(int wmoCode, boolean night) {
         switch (wmoCode) {
             case 0: return night ? 33 : 1;
