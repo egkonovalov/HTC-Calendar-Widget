@@ -131,3 +131,10 @@ font-correction rule is fully ported.
 The target clock scenes serialize the text-area horizontal extent in the last four bytes of the eight-byte raw Size property payload. The leading four bytes are the native type marker; the separate wrapper_word is not the extent. For example, 22474a0e00809043 decodes as little-endian IEEE-754 289.0, matching the 289-unit information-label extent in clock_weather_half.m10. 22474a0e0080a643 decodes as 333.0; 22474a0e00000000 is a zero extent and is retained as an unbounded/unknown case until native zero-width semantics are confirmed.
 
 The Android renderer now extracts this typed extent from the raw payload and uses it as the local horizontal clip quad, while leaving glyph size and font metrics independent. This means overlong text is clipped to the authored area rather than scaling glyphs to fit. Tests cover a 289-unit payload and the zero-width case. This is only the text-area geometry step: native horizontal-alignment enum values, multiline wrapping, line-height, maximum line count, and ellipsis behavior are not yet implemented.
+
+
+## Bounded multiline layout pass (2026-12-31)
+
+The Canvas adapter now has a conservative bounded multiline path. It enables wrapping when the serialized Multiline scalar is non-zero, limits output using MaxLineCount, wraps at whitespace where possible, preserves explicit newlines, and hard-splits only an overlong token. When content exceeds the line cap, the final visible line is shortened with an end ellipsis. The projected clipping quad now uses the complete multi-line layout height rather than a one-line font box.
+
+This remains an Android approximation: line advance currently comes from Android FontMetrics, not HTC's native LineHeight/LineHeightMode implementation. The exact semantics of the native Ellipsis selector, horizontal alignment values, and Multiline scalar are still not fully recovered. Tests cover bounded wrapping, line cap/ellipsis, and disabled multiline behavior. This pass should not be described as exact native layout parity.
