@@ -31,7 +31,7 @@ class ReconstructedWeatherTextureTests(unittest.TestCase):
             for name, generator in generators.items():
                 payload = MODULE.png_bytes(generator())
                 (out / name).write_bytes(payload)
-                self.assertEqual(payload[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+                self.assertEqual(payload[:8], bytes((137, 80, 78, 71, 13, 10, 26, 10)))
                 self.assertEqual(struct.unpack(">II", payload[16:24]), (256, 256))
                 digest = __import__("hashlib").sha256(payload).hexdigest()
                 self.assertNotIn(digest, hashes)
