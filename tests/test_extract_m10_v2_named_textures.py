@@ -23,7 +23,6 @@ class HtcM10V2TextureAliasTests(unittest.TestCase):
             "shower_01": "showers_01.png",
             "sleet": "hailstone_sleet.png",
             "fall_sleet.png": "snow_sleet.png",
-            "raindrop_roll_streak": "gl_raindrop_streaks_gl.png",
         }
         self.assertEqual(MODULE.HTC_RESOURCE_ALIASES, expected)
 
