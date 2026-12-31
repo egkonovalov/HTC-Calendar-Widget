@@ -1,4 +1,5 @@
 name: Build HTC Sense Clock Android adapter
+# The JVM test suite includes M10 multiline and Unicode-boundary regression coverage.
 on:
   workflow_dispatch:
   push:
