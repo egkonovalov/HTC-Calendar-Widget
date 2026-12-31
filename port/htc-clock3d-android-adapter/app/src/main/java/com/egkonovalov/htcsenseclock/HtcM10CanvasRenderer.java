@@ -478,7 +478,7 @@ public final class HtcM10CanvasRenderer {
             // FxTextLabel.Size is the authored horizontal text-area extent in M10 units.
             // Keep glyph scale unchanged: project the visible text portion into the
             // source rectangle and clip overflow instead of stretching the string.
-            float clipWidth=label.width>0f?Math.min(textWidth,label.width):textWidth;
+            float clipWidth=textClipWidth(textWidth,label.width);
             float[] local={0f,top,clipWidth,top,clipWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
             float[] projected=new float[8];
@@ -567,6 +567,13 @@ public final class HtcM10CanvasRenderer {
         if(bold) return Typeface.BOLD;
         if(italic) return Typeface.ITALIC;
         return Typeface.NORMAL;
+    }
+
+    /** Uses the native FxTextLabel.Size extent; zero/unknown keeps legacy unbounded text. */
+    static float textClipWidth(float measuredTextWidth,float authoredWidth) {
+        if(!Float.isFinite(measuredTextWidth)||measuredTextWidth<=0f) return 0f;
+        return Float.isFinite(authoredWidth)&&authoredWidth>0f
+                ?Math.min(measuredTextWidth,authoredWidth):measuredTextWidth;
     }
 
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
