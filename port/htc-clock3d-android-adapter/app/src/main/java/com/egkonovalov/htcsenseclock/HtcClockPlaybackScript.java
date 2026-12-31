@@ -28,12 +28,17 @@ public final class HtcClockPlaybackScript {
                 || !Float.isFinite(speed) || speed <= 0f) {
             return false;
         }
-        port.playFrames(rootTimeline, 0, 0,
-                FusionFxPlaybackMode.STOP_AT_END, speed, false, 0,
-                FusionFxTimeMapFunction.LINEAR);
-        port.playFrames(rootTimeline, 0, 10,
-                FusionFxPlaybackMode.STOP_AT_END, speed, true, 0,
-                FusionFxTimeMapFunction.LINEAR);
+        port.playFrames(rootTimeline,0,0,FusionFxPlaybackMode.STOP_AT_END,
+                speed,false,0,FusionFxTimeMapFunction.LINEAR);
+        return playDigitFlipFromStart(port,rootTimeline,speed);
+    }
+
+    /** Start the original 0..10 tile flip after old slots and frame-zero reset are applied. */
+    public static boolean playDigitFlipFromStart(FusionFxControlPort port,String tileTimeline,float speed) {
+        if(port==null||tileTimeline==null||!port.hasControl(tileTimeline)
+                ||!Float.isFinite(speed)||speed<=0f)return false;
+        port.playFrames(tileTimeline,0,10,FusionFxPlaybackMode.STOP_AT_END,
+                speed,true,0,FusionFxTimeMapFunction.LINEAR);
         return true;
     }
 
