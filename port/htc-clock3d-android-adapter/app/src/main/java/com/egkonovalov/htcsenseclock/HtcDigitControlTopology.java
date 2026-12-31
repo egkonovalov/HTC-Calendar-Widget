@@ -29,8 +29,14 @@ public final class HtcDigitControlTopology {
         }
     }
     private final List<Layer> layers;
-    private HtcDigitControlTopology(List<Layer> layers){this.layers=Collections.unmodifiableList(new ArrayList<>(layers));}
+    private final String playbackTimelineOffset;
+    private HtcDigitControlTopology(List<Layer> layers,String playbackTimelineOffset){
+        this.layers=Collections.unmodifiableList(new ArrayList<>(layers));
+        this.playbackTimelineOffset=playbackTimelineOffset;
+    }
     public List<Layer> layers(){return layers;}
+    /** Original DigitControl plays its tile_flip_anim descendant, not the outer flip_minute/hour group. */
+    public String playbackTimelineOffset(){return playbackTimelineOffset;}
 
     /** A root is mandatory: flattened M10 names are reused between hour and minute. */
     public static HtcDigitControlTopology inspect(HtcM10SceneAssetLoader.Scene scene,String rootName) {
@@ -39,6 +45,11 @@ public final class HtcDigitControlTopology {
         if(suffix==null) throw new IllegalArgumentException("unsupported DigitControl root "+rootName);
         HtcM10SceneAssetLoader.Control root=scene.timeline(rootName);
         if(root==null) throw new IllegalStateException("missing DigitControl root "+rootName);
+        String playbackName="timeline.tile_flip_anim"+suffix;
+        HtcM10SceneAssetLoader.Control playback=scene.timeline(playbackName);
+        if(playback==null||!root.offset.equals(playback.parentOffset))
+            throw new IllegalStateException("missing original DigitControl playback child "+playbackName
+                    +" under "+rootName);
         List<HtcM10SceneAssetLoader.Control> ordered=new ArrayList<>(scene.controls);
         ordered.sort(Comparator.comparingLong(c->offset(c.offset)));
         List<HtcM10SceneAssetLoader.Control> layerRoots=new ArrayList<>();
@@ -81,7 +92,7 @@ public final class HtcDigitControlTopology {
             String normalized=layer.name.substring("timeline.".length(),layer.name.length()-suffix.length());
             result.add(new Layer(normalized,layer.offset,hex(end),child));
         }
-        return new HtcDigitControlTopology(result);
+        return new HtcDigitControlTopology(result,playback.offset);
     }
 
     private static String role(String name) {
