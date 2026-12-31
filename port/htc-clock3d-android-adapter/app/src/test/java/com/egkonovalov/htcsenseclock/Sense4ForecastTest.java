@@ -13,7 +13,7 @@ public class Sense4ForecastTest {
         assertEquals(-2.4,f.temperature,0.001);
         assertEquals(81,f.humidity);
         assertEquals(71,f.wmo);
-        assertEquals(1,f.dates.length);
+        assertEquals(2,f.dates.length);
         assertEquals(0,f.todayIndex());
         assertEquals(0,f.currentHourIndex());
         assertEquals(2,f.hourTimes.length);
