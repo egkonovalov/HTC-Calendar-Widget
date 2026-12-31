@@ -290,6 +290,13 @@ jobs:
           name: htc-clock3d-jvm-test-report
           path: port/htc-clock3d-android-adapter/app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
+      - name: Upload M10 render diagnostic bitmaps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock3d-render-diagnostics
+          path: port/htc-clock3d-android-adapter/app/build/reports/clock-render-diagnostics/*.png
+          if-no-files-found: warn
       - name: Assemble Android host adapter
         run: gradle :app:assembleDebug --no-daemon
       - name: Verify HTC M10 assets are packaged in the APK
