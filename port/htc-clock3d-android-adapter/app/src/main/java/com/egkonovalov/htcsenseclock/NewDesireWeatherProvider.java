@@ -67,7 +67,7 @@ public final class NewDesireWeatherProvider {
             return;
         long now=System.currentTimeMillis();
         int updateMinutes=updateIntervalMinutes(app.getSharedPreferences(
-                "weather_settings",Context.MODE_PRIVATE).getInt("update_minutes",60));
+                "weather_settings",Context.MODE_PRIVATE).getInt("update_minutes",30));
         if(now-p.getLong(KEY_UPDATED,0L)<updateMinutes*60L*1000L) return;
         if(now-p.getLong(KEY_ATTEMPT,0L)<15L*60L*1000L) return;
         p.edit().putLong(KEY_ATTEMPT,now).apply();
