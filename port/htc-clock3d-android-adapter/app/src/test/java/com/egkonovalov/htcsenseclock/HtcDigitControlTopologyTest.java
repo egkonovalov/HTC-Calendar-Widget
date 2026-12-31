@@ -11,14 +11,21 @@ public class HtcDigitControlTopologyTest {
         return new HtcM10SceneAssetLoader.Control(offset,null,Collections.emptyList(),name,type,
                 null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
     }
+    private static HtcM10SceneAssetLoader.Control childTimeline(String offset,String parent,String name) {
+        return new HtcM10SceneAssetLoader.Control(offset,parent,Collections.emptyList(),name,
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+    }
     private static HtcM10SceneAssetLoader.Scene actualScene() {
         List<HtcM10SceneAssetLoader.Control> list=new ArrayList<>();
         list.add(c("0x3778","timeline.flip_minu","FxTimelineControl"));
+        list.add(childTimeline("0x3cb8","0x3778","timeline.tile_flip_anim_minu"));
         add(list,"timeline.top_0_minu","0x421c","0x4cf8","0x8bd8");
         add(list,"timeline.top_1_minu","0xd068","0xdb58","0x11a38");
         add(list,"timeline.bottom_0_minu","0x15e88","0x169a8","0x1a888");
         add(list,"timeline.bottom_1_minu","0x1f430","0x1ff24","0x23e04");
         list.add(c("0x28a6c","timeline.flip_ho","FxTimelineControl"));
+        list.add(childTimeline("0x28fa4","0x28a6c","timeline.tile_flip_anim_ho"));
         add(list,"timeline.top_0_ho","0x29504","0x2a0d0","0x2dff4");
         add(list,"timeline.top_1_ho","0x324cc","0x330ac","0x36fd0");
         add(list,"timeline.bottom_0_ho","0x3b468","0x3c044","0x3ff64");
@@ -47,6 +54,7 @@ public class HtcDigitControlTopologyTest {
         assertEquals(Collections.singletonList("0x1a888"),
                 byName.get("bottom_0").timelineOffsets.get("timeline.second"));
         assertEquals("0x421c",byName.get("top_0").offset);
+        assertEquals("0x3cb8",t.playbackTimelineOffset());
     }
     @Test public void mapsHourSlotsAndKeepsAmPmAsAnOptionalDescendant() {
         HtcDigitControlTopology t=HtcDigitControlTopology.inspect(actualScene(),"timeline.flip_ho");
@@ -60,5 +68,6 @@ public class HtcDigitControlTopologyTest {
                 byName.get("bottom_0").timelineOffsets.get("timeline.second"));
         assertEquals(Collections.singletonList("0x43e90"),
                 byName.get("bottom_0").timelineOffsets.get("timeline.am_pm"));
+        assertEquals("0x28fa4",t.playbackTimelineOffset());
     }
 }
