@@ -3,6 +3,7 @@ package io.github.neptaligonzalez7.weather4;
 import android.content.Context;
 import android.app.AppWidgetManager;
 import android.content.ComponentName;
+import com.egkonovalov.htcsenseclock.R;
 
 import com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider;
 import com.egkonovalov.htcsenseclock.Sense4HtcWeatherSceneMap;
