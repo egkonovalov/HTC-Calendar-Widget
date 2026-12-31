@@ -241,5 +241,6 @@ widget is the clock click target. Android `RemoteViews` exposes rectangular
 click regions, so this overlay is the active polygon's bounding rectangle
 (padded slightly for usability), not a polygon-shaped touch region. The
 separate `HtcM10SceneHitTester` retains triangle-level point testing for
-model-side verification. Type-0 fallback behavior in `Sprite::ClipToMask()`
-remains a separate native-rendering question.
+model-side verification. The Type-0 diagnostic branch in `Sprite::ClipToMask()`
+is not used by this scene after `Mask::Load()` promotes serialized Type 0 to
+runtime Type 2.
