@@ -49,12 +49,12 @@ s=s.replace("weatherScene.visible[i8] = in.readUnsignedByte() != 0 ? i3 : c2;",
 p.write_text(s,encoding="utf-8")
 p=root/"Headlines.java"
 s=p.read_text(encoding="utf-8")
-s=re.sub(r'Date d = link == null \? null : rfc822\.parse\(link\);\s*if \(d != null\) \{\s*try \{\s*time2 = d\.getTime\(\);\s*time = time2;\s*\} catch \(ParseException e2\) \{\s*time = 0;\s*\}',
-         'Date d = null;\n                        try { d = link == null ? null : rfc822.parse(link); }\n                        catch (ParseException e2) { d = null; }\n                        if (d != null) {\n                            time2 = d.getTime();\n                            time = time2;', s, count=1)
+s=s.replace("Date d = link == null ? null : rfc822.parse(link);",
+            "Date d = null;\n                        try { d = link == null ? null : rfc822.parse(link); }\n                        catch (ParseException e2) { d = null; }")
+s=re.sub(r'try\s*\{\s*time2\s*=\s*d\.getTime\(\);\s*time\s*=\s*time2;\s*\}\s*catch\s*\(ParseException e2\)\s*\{\s*time\s*=\s*0;\s*\}',
+         'time2 = d.getTime();\n                            time = time2;', s, count=1)
+if "rfc822.parse(link)" not in s: raise SystemExit("RSS date parser patch failed")
 p.write_text(s,encoding="utf-8")
-print("HEADLINES_PATCH_DIAGNOSTIC")
-import subprocess
-subprocess.run(["nl","-ba",str(p.parent/"Headlines.java")],check=True)
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
 s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
