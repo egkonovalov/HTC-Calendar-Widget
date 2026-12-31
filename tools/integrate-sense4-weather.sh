@@ -52,6 +52,9 @@ s=p.read_text(encoding="utf-8")
 s=re.sub(r'Date d = link == null \? null : rfc822\.parse\(link\);\s*if \(d != null\) \{\s*try \{\s*time2 = d\.getTime\(\);\s*time = time2;\s*\} catch \(ParseException e2\) \{\s*time = 0;\s*\}',
          'Date d = null;\n                        try { d = link == null ? null : rfc822.parse(link); }\n                        catch (ParseException e2) { d = null; }\n                        if (d != null) {\n                            time2 = d.getTime();\n                            time = time2;', s, count=1)
 p.write_text(s,encoding="utf-8")
+print("HEADLINES_PATCH_DIAGNOSTIC")
+import subprocess
+subprocess.run(["nl","-ba",str(p.parent/"Headlines.java")],check=True)
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
 s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
