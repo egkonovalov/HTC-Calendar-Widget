@@ -82,7 +82,18 @@ old="""        }
         return out;
     }
 
-    static void refreshSoon(Context c) {"""
+    private static void schedule(Context c, boolean on) {"""
+new="""        }
+        if (m.getAppWidgetIds(new ComponentName(c, HtcSenseClockWidgetProvider.class)).length > 0 && !cities.isEmpty()) {
+            Store store = new Store(c);
+            int index = Math.max(0, Math.min(store.prefs.getInt("index", 0), cities.size() - 1));
+            City selected = cities.get(index);
+            if (!out.contains(selected)) out.add(selected);
+        }
+        return out;
+    }
+
+    private static void schedule(Context c, boolean on) {"""
 new="""        }
         if (m.getAppWidgetIds(new ComponentName(c, HtcSenseClockWidgetProvider.class)).length > 0 && !cities.isEmpty()) {
             Store store = new Store(c);
