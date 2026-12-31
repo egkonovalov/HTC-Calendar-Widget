@@ -224,7 +224,7 @@ jobs:
         with:
           name: htc-clock3d-android16-render-diagnostics
           path: |
-            clock-render-diagnostics/
+            port/htc-clock3d-android-adapter/clock-render-diagnostics/
             port/htc-clock3d-android-adapter/app/build/reports/androidTests/connected/
             port/htc-clock3d-android-adapter/app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore
