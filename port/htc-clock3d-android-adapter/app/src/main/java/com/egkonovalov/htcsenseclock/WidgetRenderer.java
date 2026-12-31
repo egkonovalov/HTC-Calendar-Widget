@@ -260,12 +260,17 @@ final class WidgetRenderer {
                     +", expected "+expectedWidth+"x"+expectedHeight);
         int[] pixels=new int[width*height];
         bitmap.getPixels(pixels,0,width,0,0,width,height);
-        int visible=0,minX=width,minY=height,maxX=-1,maxY=-1;
+        int visible=0,nearWhite=0,minX=width,minY=height,maxX=-1,maxY=-1;
         java.util.HashSet<Integer> distinctColors=new java.util.HashSet<>();
         for(int y=0;y<height;y++) for(int x=0;x<width;x++) {
             int color=pixels[y*width+x];
-            if(android.graphics.Color.alpha(color)>8) {
+            int alpha=android.graphics.Color.alpha(color);
+            if(alpha>8) {
                 visible++;
+                if(alpha>220
+                        &&android.graphics.Color.red(color)>242
+                        &&android.graphics.Color.green(color)>242
+                        &&android.graphics.Color.blue(color)>242) nearWhite++;
                 if(distinctColors.size()<8) distinctColors.add(color);
                 if(x<minX)minX=x;
                 if(x>maxX)maxX=x;
@@ -279,6 +284,14 @@ final class WidgetRenderer {
         if(distinctColors.size()<4)
             throw new IOException("M10 renderer returned a nearly uniform blank rectangle: "
                     +distinctColors.size()+" distinct visible colors in "+width+"x"+height);
+        // The native HTC clock/weather scene is a transparent composition of
+        // textured sprites and labels, not an opaque white panel. A nearly
+        // full-frame white bitmap is the known failure mode seen on-device;
+        // reject it so RemoteViews publishes the readable clock fallback
+        // instead of covering the widget with a blank white rectangle.
+        if(visible>0&&nearWhite>=visible*0.90d)
+            throw new IOException("M10 renderer returned a white blank frame: "
+                    +nearWhite+"/"+visible+" near-white pixels in "+width+"x"+height);
         Log.i(TAG,"M10 frame validated: "+width+"x"+height+", visiblePixels="+visible
                 +", distinctColors="+distinctColors.size()
                 +", bounds=["+minX+","+minY+".."+maxX+","+maxY+"]");
