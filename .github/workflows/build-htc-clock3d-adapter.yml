@@ -256,7 +256,10 @@ jobs:
                   raise SystemExit(f"Weather layout timeline {offset} does not own its orientation-specific labels")
               marker_names={marker.get("name") for marker in timeline.get("markers",[])
                             if not marker.get("truncated")}
-              if not {"position_1","position_2","position"}.issubset(marker_names):
+              truncated_position_3=any(marker.get("name")=="position"
+                  and marker.get("truncated") and int(marker.get("frame",-1))==10
+                  for marker in timeline.get("markers",[]))
+              if not {"position_1","position_2"}.issubset(marker_names) or not truncated_position_3:
                   raise SystemExit(f"Weather layout timeline {offset} is missing original position markers")
           print(f"validated_digit_surfaces={len(digits)} common_digit_textures=10 flip_parent_bindings={len(expected)} tile_flip_timelines={len(tile_flip_timelines)} digit_opacity_tracks={digit_opacity_tracks} depth_sort_timelines={len(depth_sort_timelines)} weather_layouts={len(weather_layouts)}")
           PY
