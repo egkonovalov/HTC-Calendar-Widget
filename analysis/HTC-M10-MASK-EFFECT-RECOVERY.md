@@ -225,16 +225,21 @@ by 12 bytes and reads three float32 components. The 16-byte stride therefore
 belongs to the per-keyframe list descriptor, while each actual vertex is a
 12-byte XYZ vector. The first and last descriptor words remain unidentified.
 
-This resolves the earlier ambiguity about the meaning of the 16-byte stride,
-but not the partition of the 21 serialized XYZ vectors among the two
-`Keyframes` values (`30.0`, `31.0`). The adapter deliberately does not divide
-the vector pool proportionally or claim an exact active-frame polygon.
+The current v14 JSON export now preserves `mask_property_instances` separately:
+`MaskVertices` has exactly two inner lists of 21 XYZ vertices each (seven
+triangles), in source order. They align with the two native keyframe indices:
+index 0 for `30.0`, index 1 for `31.0`. This matches the native binary-search
+index stored at `Mask + 0x8c` and the `GetMaskVertices()` descriptor selection.
+`MaskNormals` and `MaskPlanes` each have one two-vector list, shared by both
+vertex keyframes. No proportional slicing of the 21 vertices is performed.
 
-For widget interaction only, the adapter projects the **union of all decoded
-mask vertices** through the same parent transform, fitted scene scale and
-device camera used by the renderer. It uses that conservative screen-space
-bounding rectangle for a transparent weather click overlay; the rest of the
-widget is the clock click target. This is a rectangular Android `RemoteViews`
-hit area, padded slightly for usability, not a port of native polygon hit
-testing or sprite clipping. The exact per-keyframe polygon and Type-0 native
-fallback semantics remain open and are not used to claim rendering support.
+The widget adapter selects the active per-keyframe vertex list using the same
+floor-keyframe rule as the native mask update, then projects that list through
+the hitbox parent transform, fitted scene scale and device camera. It uses
+the projected bounds for a transparent weather click overlay; the rest of the
+widget is the clock click target. Android `RemoteViews` exposes rectangular
+click regions, so this overlay is the active polygon's bounding rectangle
+(padded slightly for usability), not a polygon-shaped touch region. The
+separate `HtcM10SceneHitTester` retains triangle-level point testing for
+model-side verification. Type-0 fallback behavior in `Sprite::ClipToMask()`
+remains a separate native-rendering question.
