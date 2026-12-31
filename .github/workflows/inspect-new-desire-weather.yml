@@ -110,6 +110,46 @@ jobs:
           cat /tmp/htc-clock/*-jadx.log > /tmp/htc-clock/JADX-LOG.txt
           rm -rf /tmp/htc-clock/decompiled
 
+      - name: Extract and compare original ROM M10 clock scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/htc-clock/rom-m10
+          python3 - <<'PY'
+          import pathlib,zipfile
+          out=pathlib.Path('/tmp/htc-clock/rom-m10')
+          found=[]
+          for apk_path in (pathlib.Path('/tmp/htc-clock/apks/HtcClock3DWidget.apk'),
+                           pathlib.Path('/tmp/htc-clock/apks/HtcWeather3DWidget.apk')):
+              if not apk_path.exists(): continue
+              with zipfile.ZipFile(apk_path) as apk:
+                  for member in apk.namelist():
+                      base=pathlib.PurePosixPath(member).name
+                      if base in ('clock_weather_half.m10','clock_weather_small.m10',
+                                  'weather_scene.m10','weather_full.m10'):
+                          target=out/base
+                          target.write_bytes(apk.read(member))
+                          found.append((apk_path.name,member,target))
+          print(f'rom_m10_scenes_found={len(found)}')
+          for apk,member,target in found: print(apk,member,target)
+          if not found: raise SystemExit('No original ROM clock/weather M10 scenes found')
+          PY
+          python3 tools/m10_v14_reader.py /tmp/htc-clock/rom-m10             --json /tmp/htc-clock/rom-m10-tree.json
+          python3 tools/decode_m10_v14_properties.py /tmp/htc-clock/rom-m10             --json /tmp/htc-clock/rom-m10-properties.json
+          python3 tools/export_m10_android_runtime.py /tmp/htc-clock/rom-m10-properties.json             --tree-json /tmp/htc-clock/rom-m10-tree.json             --output-dir /tmp/htc-clock/rom-runtime
+          python3 - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('/tmp/htc-clock/rom-runtime')
+          for file in root.glob('*clock_weather_half*.json'):
+              data=json.loads(file.read_text())
+              controls=data.get('controls',[])
+              names=[c.get('name','') for c in controls]
+              print(file.name,'controls',len(controls))
+              for name in names:
+                  if name.startswith(('timeline.flip','timeline.tile_flip_anim','timeline.bottom_','timeline.top_')):
+                      print(name)
+          PY
+
       - name: Decompile original New Desire weather implementation
         shell: bash
         run: |
