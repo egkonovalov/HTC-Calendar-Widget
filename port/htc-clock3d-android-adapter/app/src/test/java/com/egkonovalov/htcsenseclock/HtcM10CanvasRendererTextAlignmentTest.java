@@ -61,30 +61,43 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertEquals(0f,HtcM10CanvasRenderer.textAreaWidthFromControl(control),0f);
     }
 
+    private static final HtcM10CanvasRenderer.TextMetrics METRICS =
+            new HtcM10CanvasRenderer.TextMetrics() {
+        @Override public int breakText(String text,float width) {
+            float used=0f;
+            int count=0;
+            while(count<text.length()) {
+                int cp=text.codePointAt(count);
+                float advance=10f;
+                if(used+advance>width) break;
+                used+=advance;
+                count+=Character.charCount(cp);
+            }
+            return count;
+        }
+        @Override public float measureText(String text) {
+            return text.codePointCount(0,text.length())*10f;
+        }
+    };
+
     @Test public void wrapsMultilineTextToAuthoredWidthAndLineLimit() {
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(20f);
-        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three four",paint,
-                paint.measureText("one two")+1f,true,2);
+        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three four",METRICS,
+                71f,true,2);
         assertEquals(2,lines.length);
-        assertTrue(paint.measureText(lines[0])<=paint.measureText("one two")+1f);
-        assertTrue(paint.measureText(lines[1])<=paint.measureText("one two")+1f);
+        assertTrue(METRICS.measureText(lines[0])<=71f);
+        assertTrue(METRICS.measureText(lines[1])<=71f);
         assertTrue(lines[1].endsWith("…"));
     }
 
-    @Test public void doesNotSplitSurrogatePairsAtNarrowWidths() {
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(20f);
-        String[] lines=HtcM10CanvasRenderer.layoutLines("😀abc",paint,1f,true,2);
-        assertEquals(2,lines.length);
-        assertEquals("😀",lines[0]);
+    @Test public void keepsSingleLineWhenMultilineIsDisabled() {
+        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three",METRICS,10f,false,3);
+        assertArrayEquals(new String[]{"one two three"},lines);
     }
 
-    @Test public void keepsSingleLineWhenMultilineIsDisabled() {
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(20f);
-        String[] lines=HtcM10CanvasRenderer.layoutLines("one two three",paint,10f,false,3);
-        assertArrayEquals(new String[]{"one two three"},lines);
+    @Test public void doesNotSplitSurrogatePairsAtNarrowWidths() {
+        String[] lines=HtcM10CanvasRenderer.layoutLines("😀abc",METRICS,1f,true,2);
+        assertEquals(2,lines.length);
+        assertEquals("😀",lines[0]);
     }
 
     @Test public void mirrorsNativeVerticalPositionAdjustmentFactors() {
