@@ -10,8 +10,11 @@ EXTENSIONS={".png",".pn",".jpg",".jpeg",".bmp",".webp"}
 # is backed by the exact resource present in the original HTC com.htc.resources
 # APK; no nearest-name or visual-similarity fallback is used.
 HTC_RESOURCE_ALIASES = {
+    "sun 2": "sun.png",
     "sun 3": "sun.png",
     "sun 4": "sun.png",
+    "cloud_1": "cloud_01.png",
+    "cloud_7": "cloud_07.png",
     "raw8_Lens_Flare2.png": "gl_lens_flare2.png",
     "mirage_lightyellow.png": "gl_mirage_lightyellow.png",
     "lighting_01": "lightning_01.png",
