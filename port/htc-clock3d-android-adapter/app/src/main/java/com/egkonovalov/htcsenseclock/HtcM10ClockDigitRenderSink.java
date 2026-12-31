@@ -75,16 +75,32 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
 
     @Override public synchronized void onDigitStep(String component,
             HtcDigitFlipSequence.Step step) {
-        applyDigitState(component,step);
+        // Original DigitControl sets old slots 1 and 2 before resetting mRoot.
+        applyDigitState(component,step,Boolean.FALSE);
+    }
+
+    @Override public synchronized void onDigitFlipStart(String component,
+            HtcDigitFlipSequence.Step step) {
+        // New slots 0 and 3 are assigned only after the frame-zero reset.
+        applyDigitState(component,step,Boolean.TRUE);
     }
 
     private void applyDigitState(String component,HtcDigitFlipSequence.Step step) {
+        applyDigitState(component,step,null);
+    }
+
+    private void applyDigitState(String component,HtcDigitFlipSequence.Step step,Boolean incoming) {
         String root="hour".equals(component)
                 ? ClockWeatherControlNames.HOUR_FLIP_TIMELINE
                 : ClockWeatherControlNames.MINUTE_FLIP_TIMELINE;
         HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState(),root);
-        visibility.putAll(binding.visibilityOverrides());
-        digitFrames.putAll(binding.frameOverrides());
+        if(incoming==null) {
+            visibility.putAll(binding.visibilityOverrides());
+            digitFrames.putAll(binding.frameOverrides());
+        } else {
+            visibility.putAll(binding.visibilityOverrides(incoming.booleanValue()));
+            digitFrames.putAll(binding.frameOverrides(incoming.booleanValue()));
+        }
         invalidate();
     }
 
