@@ -608,7 +608,8 @@ public final class HtcM10CanvasRenderer {
                 // Paint counts UTF-16 code units; never leave a surrogate pair split.
                 if(count>0&&count<remaining.length()
                         &&Character.isHighSurrogate(remaining.charAt(count-1))
-                        &&Character.isLowSurrogate(remaining.charAt(count))) count--;
+                        &&Character.isLowSurrogate(remaining.charAt(count)))
+                    count=count==1?2:count-1;
                 if(count<remaining.length()&&!Character.isWhitespace(remaining.charAt(count))) {
                     int boundary=remaining.lastIndexOf(' ',count-1);
                     if(boundary>0) count=boundary;
