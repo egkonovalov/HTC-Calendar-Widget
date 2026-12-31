@@ -41,6 +41,39 @@ public class HtcM10ControlFrameTest {
         HtcM10ControlFrame.evaluate(control(), 5f, Collections.emptyMap());
     }
 
+    @Test public void originalDigitSurfaceTracksSelectExactlyOneGlyphAtEveryDigitFrame() throws Exception {
+        HtcM10SceneAssetLoader.Control[] digits=new HtcM10SceneAssetLoader.Control[10];
+        for(int digit=0;digit<10;digit++) {
+            int[] frames=digit==0||digit==9?new int[]{0}:new int[]{0,digit};
+            float[] values=digit==0?new float[]{1f}:digit==9?new float[]{0f}:new float[]{0f,1f};
+            int terminal=digit==9?9:digit+1;
+            Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+            properties.put("Opacity",HtcM10SceneAssetLoader.Property.track(
+                    HtcM10DecodedTrack.scalar(frames,values),
+                    new org.json.JSONObject().put("frame",terminal),null,
+                    Float.floatToRawIntBits(1f),"float"));
+            long visible=digit==9?Float.floatToRawIntBits(1f):0L;
+            properties.put("Visible",HtcM10SceneAssetLoader.Property.raw("22",null,visible,"float"));
+            digits[digit]=new HtcM10SceneAssetLoader.Control("0x"+Integer.toHexString(0x100+digit),
+                    "0x50",java.util.Collections.emptyList(),digit+"_top","FxTextureControl",
+                    null,null,false,new org.json.JSONObject(),new org.json.JSONObject(),
+                    java.util.Collections.emptyList(),properties);
+        }
+        Map<String,FusionFxTimeMapFunction> easing=Collections.singletonMap(
+                "Opacity",FusionFxTimeMapFunction.LINEAR);
+        for(int selected=0;selected<10;selected++) {
+            int visibleCount=0;
+            for(int digit=0;digit<10;digit++) {
+                HtcM10ControlFrame frame=HtcM10ControlFrame.evaluate(digits[digit],selected,easing);
+                float opacity=frame.floats("Opacity")[0];
+                if(opacity>0.99f)visibleCount++;
+                assertEquals("selected="+selected+" digit="+digit,
+                        digit==selected?1f:0f,opacity,1e-6f);
+            }
+            assertEquals("exactly one digit surface must be visible",1,visibleCount);
+        }
+    }
+
     @Test public void sampledArraysAreDefensivelyCopied() {
         Map<String, FusionFxTimeMapFunction> easing = new LinkedHashMap<>();
         easing.put("Opacity", FusionFxTimeMapFunction.LINEAR);
