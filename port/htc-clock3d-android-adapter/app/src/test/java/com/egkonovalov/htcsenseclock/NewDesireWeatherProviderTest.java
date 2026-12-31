@@ -59,16 +59,18 @@ public class NewDesireWeatherProviderTest {
         assertEquals(14,NewDesireWeatherProvider.displayTemperature(-10,true));
     }
 
-    @Test public void usesOneHourDefaultRefreshWhenNoPreferenceIsStored() {
-        assertEquals(60,NewDesireWeatherProvider.DEFAULT_UPDATE_INTERVAL_MINUTES);
+    @Test public void followsSense4TwentyMinuteFreshnessDefault() {
+        assertEquals(20,NewDesireWeatherProvider.DEFAULT_UPDATE_INTERVAL_MINUTES);
     }
 
-    @Test public void defaultsUnknownUpdateScheduleToThirtyMinutes() {
-        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(0));
-        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(15));
-        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(30));
-        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(45));
-        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(999));
+    @Test public void acceptsShorterConfiguredRefreshIntervalsWithoutOneHourFloor() {
+        assertEquals(20,NewDesireWeatherProvider.updateIntervalMinutes(20));
+        assertEquals(15,NewDesireWeatherProvider.updateIntervalMinutes(15));
+        assertEquals(30,NewDesireWeatherProvider.updateIntervalMinutes(30));
+        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(60));
+        assertEquals(240,NewDesireWeatherProvider.updateIntervalMinutes(240));
+        assertEquals(20,NewDesireWeatherProvider.updateIntervalMinutes(0));
+        assertEquals(1440,NewDesireWeatherProvider.updateIntervalMinutes(9999));
     }
 
     @Test public void unavailableSnapshotHasSafeDisplayValues() {
