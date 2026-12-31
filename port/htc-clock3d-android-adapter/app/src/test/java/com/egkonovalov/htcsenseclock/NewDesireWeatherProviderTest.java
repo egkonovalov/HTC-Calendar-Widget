@@ -35,6 +35,20 @@ public class NewDesireWeatherProviderTest {
         assertFalse(NewDesireWeatherProvider.isNightAt(java.time.LocalTime.of(12,0),null,null));
     }
 
+    @Test public void preservesOriginalUpdateScheduleChoices() {
+        assertEquals(15,NewDesireWeatherProvider.updateIntervalMinutes(15));
+        assertEquals(30,NewDesireWeatherProvider.updateIntervalMinutes(30));
+        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(60));
+        assertEquals(120,NewDesireWeatherProvider.updateIntervalMinutes(120));
+        assertEquals(240,NewDesireWeatherProvider.updateIntervalMinutes(240));
+    }
+
+    @Test public void defaultsUnknownUpdateScheduleToOriginalSixtyMinutes() {
+        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(0));
+        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(45));
+        assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(999));
+    }
+
     @Test public void unavailableSnapshotHasSafeDisplayValues() {
         WeatherSnapshot snapshot=WeatherSnapshot.unavailable();
         assertEquals("—",snapshot.city);
