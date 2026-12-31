@@ -209,6 +209,8 @@ jobs:
         run: gradle :app:assembleDebug
       - name: Run original M10 digit flip tests on Android 16 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 36
           target: google_apis
