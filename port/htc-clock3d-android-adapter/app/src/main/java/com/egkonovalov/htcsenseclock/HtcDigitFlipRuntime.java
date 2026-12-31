@@ -27,8 +27,7 @@ public final class HtcDigitFlipRuntime {
             throw new IllegalArgumentException("digit root timeline not found: " + timelineName);
         if (digitSink == null) throw new IllegalArgumentException("digitSink is required");
         this.timelineName=timelineName;
-        this.playbackTimelineOffset=HtcDigitControlTopology.inspect(scene,timelineName)
-                .playbackTimelineOffset();
+        this.playbackTimelineOffset=HtcDigitControlTopology.playbackTimelineOffset(scene,timelineName);
         if(scene.controlAtOffset(playbackTimelineOffset)==null)
             throw new IllegalArgumentException("original tile flip animation timeline is missing");
         this.executor=new HtcM10TimelineExecutor(scene,scheduler,frameSink,null,frameDurationMs);
