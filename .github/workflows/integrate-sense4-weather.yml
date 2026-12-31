@@ -26,7 +26,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y apktool unzip
-          JADX_TAG="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
+          JADX_TAG="v1.4.7"
           JADX_URL="https://github.com/skylot/jadx/releases/download/${JADX_TAG}/jadx-${JADX_TAG#v}.zip"
           curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
           sudo mkdir -p /opt/jadx
@@ -49,9 +49,8 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -Z1 "$APK" > /tmp/combined-apk-files.txt
-          for entry in "classes.dex" "resources.arsc"; do
-            grep -Fx "$entry" /tmp/combined-apk-files.txt
-          done
+          grep -Fx "classes.dex" /tmp/combined-apk-files.txt
+          grep -Fx "resources.arsc" /tmp/combined-apk-files.txt
           aapt dump badging "$APK" | grep -E "package:|launchable-activity:"
       - uses: actions/upload-artifact@v4
         if: always()
