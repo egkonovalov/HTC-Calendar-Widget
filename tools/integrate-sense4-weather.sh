@@ -47,6 +47,11 @@ s=s.replace("weatherScene.sprite[i8] = in.readUnsignedByte() != 0 ? i3 : c2;",
 s=s.replace("weatherScene.visible[i8] = in.readUnsignedByte() != 0 ? i3 : c2;",
             "weatherScene.visible[i8] = in.readUnsignedByte() != 0 ? i3 != 0 : c2 != 0;")
 p.write_text(s,encoding="utf-8")
+p=root/"Headlines.java"
+s=p.read_text(encoding="utf-8")
+s=re.sub(r'Date d = link == null \? null : rfc822\.parse\(link\);\s*if \(d != null\) \{\s*try \{\s*time2 = d\.getTime\(\);\s*time = time2;\s*\} catch \(ParseException e2\) \{\s*time = 0;\s*\}',
+         'Date d = null;\n                        try { d = link == null ? null : rfc822.parse(link); }\n                        catch (ParseException e2) { d = null; }\n                        if (d != null) {\n                            time2 = d.getTime();\n                            time = time2;', s, count=1)
+p.write_text(s,encoding="utf-8")
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
 s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
