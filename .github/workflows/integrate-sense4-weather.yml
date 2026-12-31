@@ -9,6 +9,7 @@ on:
       - "tools/decode_m10_v14_properties.py"
       - "tools/export_m10_android_runtime.py"
       - "tools/extract_htc_m10_textures.py"
+      - "tests/test_extract_htc_m10_textures.py"
       - "tools/decode_m10_v2_scene_nodes.py"
       - "tools/export_m10_v2_android_runtime.py"
       - "tools/extract_m10_v2_named_textures.py"
