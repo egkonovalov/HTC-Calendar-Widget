@@ -46,8 +46,8 @@ jobs:
           jadx --no-res -d /tmp/new-desire/sources /tmp/New-Desire-Launcher.apk >/tmp/new-desire/jadx.log 2>&1 || true
           mkdir -p /tmp/new-desire/relevant/defpackage
           for src in bv2.java ye2.java aj2.java ar3.java q23.java eo2.java p21.java ir3.java zq3.java qh1.java vi3.java xj0.java nm1.java sw0.java o50.java uz1.java oa0.java; do
-            if [ -f "/tmp/new-desire/sources/defpackage/$src" ]; then
-              cp "/tmp/new-desire/sources/defpackage/$src" /tmp/new-desire/relevant/defpackage/
+            if [ -f "/tmp/new-desire/sources/sources/defpackage/$src" ]; then
+              cp "/tmp/new-desire/sources/sources/defpackage/$src" /tmp/new-desire/relevant/defpackage/
             fi
           done
           {
