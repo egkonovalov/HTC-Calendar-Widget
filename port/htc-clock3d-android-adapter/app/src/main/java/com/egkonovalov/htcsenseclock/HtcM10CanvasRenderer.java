@@ -325,7 +325,10 @@ public final class HtcM10CanvasRenderer {
                         minX=Math.min(minX,bounds.left);maxX=Math.max(maxX,bounds.right);
                         minY=Math.min(minY,bounds.top);maxY=Math.max(maxY,bounds.bottom);
                     }
-                } catch(org.json.JSONException invalidGeometry) { /* incomplete optional sprite */ }
+                } catch(org.json.JSONException | IllegalArgumentException invalidGeometry) {
+                    // One malformed optional sprite must not prevent the rest of the
+                    // original clock scene, including its live digit animation, rendering.
+                }
             }
         }
         if(!Float.isFinite(minX)||!Float.isFinite(minY))return null;
