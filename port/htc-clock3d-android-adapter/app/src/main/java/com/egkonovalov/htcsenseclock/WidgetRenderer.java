@@ -187,10 +187,19 @@ final class WidgetRenderer {
                     FusionFxTimeMapFunction.LINEAR);
         }
         void playConditionIntro() {
-            if(conditionSceneTimeline!=null)
-                conditionSceneTimeline.playSceneMarker(WmoToHtcWeatherScene.entryMarker(),
-                        FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+            if(conditionSceneTimeline==null)return;
+            conditionSceneTimeline.playSceneMarker(WmoToHtcWeatherScene.entryMarker(),
+                    FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+                    FusionFxTimeMapFunction.LINEAR);
+            // HTC WeatherView.setSunAnimate() starts this separate overlay only
+            // for condition 1 (clear daytime); it is not part of the scene's "In" marker.
+            if(conditionScene!=null && "s_01.m10".equals(conditionScene.fileName)
+                    && context.getSharedPreferences("weather_settings",Context.MODE_PRIVATE)
+                            .getBoolean("weather_animation",true)) {
+                conditionSceneTimeline.playMarker("sunlight","weather_overlay_light",
+                        FusionFxPlaybackMode.STOP_AT_END,1.0f,false,0,
                         FusionFxTimeMapFunction.LINEAR);
+            }
         }
         void stop() {
             controller.stop();
