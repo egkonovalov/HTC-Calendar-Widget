@@ -448,6 +448,7 @@ public final class HtcM10CanvasRenderer {
                         verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
+                        Math.max(0,propertyInt(control,"LineHeight",0)),
                         textAreaWidthFromControl(control),
                         propertyFloat(control,"Multiline",0f)>0f,
                         Math.max(1,propertyInt(control,"MaxLineCount",1)),
@@ -475,7 +476,8 @@ public final class HtcM10CanvasRenderer {
             float areaWidth=label.areaWidth>0f?label.areaWidth:textWidth;
             String[] lines=layoutLines(label.text,paint,areaWidth,label.multiline,label.maxLineCount);
             if(lines.length==0) continue;
-            float lineHeight=metrics.descent-metrics.ascent+metrics.leading;
+            float lineHeight=label.lineHeight>0f?label.lineHeight:
+                    metrics.descent-metrics.ascent+metrics.leading;
             if(!Float.isFinite(lineHeight)||lineHeight<=0f) lineHeight=paint.getTextSize();
             float layoutHeight=lineHeight*lines.length;
             float baseline=nativeVerticalPositionAdjustment(metrics,label.verticalAlignment,
@@ -711,18 +713,18 @@ public final class HtcM10CanvasRenderer {
         final HtcM10HierarchyTransform.World world;
         final int sourceOrder;
         final String fontId;
-        final int verticalAlignment,ellipsisMode,labelHeightMode;
+        final int verticalAlignment,ellipsisMode,labelHeightMode,lineHeight;
         final float fontSize,fadingEdgeStrength,areaWidth;
         final boolean multiline,fontCorrection;
         final int maxLineCount;
         PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder,
                 String fontId,int verticalAlignment,int ellipsisMode,float fadingEdgeStrength,
-                int labelHeightMode,float areaWidth,boolean multiline,int maxLineCount,
+                int labelHeightMode,int lineHeight,float areaWidth,boolean multiline,int maxLineCount,
                 boolean fontCorrection,float fontSize) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
             this.fontId=fontId; this.verticalAlignment=verticalAlignment;
             this.ellipsisMode=ellipsisMode; this.fadingEdgeStrength=fadingEdgeStrength;
-            this.labelHeightMode=labelHeightMode; this.areaWidth=areaWidth;
+            this.labelHeightMode=labelHeightMode; this.lineHeight=lineHeight; this.areaWidth=areaWidth;
             this.multiline=multiline; this.maxLineCount=maxLineCount;
             this.fontCorrection=fontCorrection; this.fontSize=fontSize;
         }
