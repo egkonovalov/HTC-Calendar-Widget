@@ -1,6 +1,6 @@
 package com.egkonovalov.htcsenseclock;
 
-/** Exact digit-layer selection rules recovered from the original HTC DigitControl.setDigit(). */
+/** Digit-layer selection for the port: hours and minutes always render as two digits. */
 public final class HtcDigitLayoutState {
     public final int tensFrame;
     public final int onesFrame;
@@ -21,9 +21,9 @@ public final class HtcDigitLayoutState {
         int current = Math.floorMod(number, maxNumber);
         int tens = current / 10;
         int ones = current % 10;
-        // Original DigitControl.setDigit(): only 24-hour controls center 0..9.
-        // Other counters (notably minutes, maxNumber=60) always show two slots.
-        boolean useDouble = current >= 10 || maxNumber != 24;
+        // Keep a leading zero for every single-digit hour (00..09) as well as minutes.
+        // The center-only shortcut from the original control is intentionally disabled.
+        boolean useDouble = true;
         return new HtcDigitLayoutState(tens, ones, useDouble);
     }
 }
