@@ -10,8 +10,11 @@ SPEC.loader.exec_module(MODULE)
 class HtcM10V2TextureAliasTests(unittest.TestCase):
     def test_audited_resource_aliases_are_explicit(self):
         expected = {
+            "sun 2": "sun.png",
             "sun 3": "sun.png",
             "sun 4": "sun.png",
+            "cloud_1": "cloud_01.png",
+            "cloud_7": "cloud_07.png",
             "raw8_Lens_Flare2.png": "gl_lens_flare2.png",
             "mirage_lightyellow.png": "gl_mirage_lightyellow.png",
             "lighting_01": "lightning_01.png",
