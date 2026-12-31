@@ -61,6 +61,10 @@ public class NewDesireWeatherProviderTest {
         assertEquals(14,NewDesireWeatherProvider.displayTemperature(-10,true));
     }
 
+    @Test public void usesThirtyMinuteDefaultRefreshWhenNoPreferenceIsStored() {
+        assertEquals(30,NewDesireWeatherProvider.DEFAULT_UPDATE_INTERVAL_MINUTES);
+    }
+
     @Test public void defaultsUnknownUpdateScheduleToOriginalSixtyMinutes() {
         assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(0));
         assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(45));
