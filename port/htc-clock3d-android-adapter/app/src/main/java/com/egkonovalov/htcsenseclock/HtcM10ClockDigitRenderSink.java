@@ -143,6 +143,13 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         invalidate();
     }
 
+    /** Reports missing image textures before the first frame is published. */
+    public synchronized java.util.List<String> missingTextureControls() {
+        if (textureLoader == null)
+            return java.util.Collections.singletonList("htc_textures/texture-map.json");
+        return textureLoader.missingTextureControls(scene);
+    }
+
     /** Renders the latest sampled original M10 pose, including digit texture frames. */
     public synchronized Bitmap render() {
         return HtcM10CanvasRenderer.renderClockWeatherScene(assets, scene,
