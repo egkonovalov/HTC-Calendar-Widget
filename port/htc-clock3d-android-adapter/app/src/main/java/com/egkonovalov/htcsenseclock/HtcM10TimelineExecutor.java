@@ -102,10 +102,10 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             int delay,FusionFxTimeMapFunction map) {
         if(marker==null)return;
         for(HtcM10SceneAssetLoader.Marker item:control.markers) {
-            if(!item.truncated&&marker.equals(item.name)) {
+            if(markerMatches(item,marker)) {
                 int endFrame=Integer.MAX_VALUE;
                 for(HtcM10SceneAssetLoader.Marker next:control.markers)
-                    if(!next.truncated&&next.frame>item.frame&&next.frame<endFrame)
+                    if(isUsableMarkerBoundary(next)&&next.frame>item.frame&&next.frame<endFrame)
                         endFrame=next.frame;
                 if(endFrame==Integer.MAX_VALUE) {
                     endFrame=lastDescendantFrame(control);
@@ -120,6 +120,18 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             }
         }
     }
+    /** The original M10 marker declares 10 chars but the payload only retains "position". */
+    private static boolean markerMatches(HtcM10SceneAssetLoader.Marker item,String requested) {
+        if(item==null||requested==null)return false;
+        if(!item.truncated)return requested.equals(item.name);
+        return item.frame==10&&"position".equals(item.name)&&"position_3".equals(requested);
+    }
+
+    private static boolean isUsableMarkerBoundary(HtcM10SceneAssetLoader.Marker item) {
+        return item!=null&&(!item.truncated
+                ||(item.frame==10&&"position".equals(item.name)));
+    }
+
     /** Last decoded keyframe among controls owned by this timeline. */
     private int lastDescendantFrame(HtcM10SceneAssetLoader.Control root) {
         int last=-1;
