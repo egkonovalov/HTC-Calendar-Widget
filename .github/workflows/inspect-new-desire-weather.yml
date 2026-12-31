@@ -82,9 +82,10 @@ jobs:
           import pathlib,shutil
           root=pathlib.Path('/tmp/htc-clock/decompiled')
           out=pathlib.Path('/tmp/htc-clock/relevant')
-          tokens=('DigitControl','setDestNumber','nextNumber','bottom_0','bottom_1',
-                  'top_0','top_1','timeline.first','timeline.second',
-                  'clock_weather_half','clock_weather_small','flip_minu','flip_ho')
+          tokens=('DigitControl','setDestNumber','nextNumber','doTiltChanged','convertTiltAngleToFrame',
+                  'mTiltAnime','tilt_P','bottom_0','bottom_1','top_0','top_1',
+                  'timeline.first','timeline.second','clock_weather_half','clock_weather_small',
+                  'flip_minu','flip_ho','timeline.tile_flip_anim')
           matches=[]
           for source in root.rglob('*.java'):
               try: body=source.read_text(errors='ignore')
@@ -106,6 +107,31 @@ jobs:
               '\n'.join(lines)+'\n')
           print(f'original_htc_matching_source_files={len(matches)}')
           for source in matches: print(source)
+          weather_tokens=('setWeatherCondition','mWeatherType','mConditionView',
+                          'scenecontainer.forecast_weather_sta','weather_m_',
+                          'timeline.weather_type','weatherclock_','mCityRest',
+                          'forecast_weather_sta','weatherType')
+          weather_out=pathlib.Path('/tmp/htc-clock/weather-control-relevant')
+          weather_matches=[]
+          for source in root.rglob('*.java'):
+              try: body=source.read_text(errors='ignore')
+              except Exception: continue
+              if any(token in body for token in weather_tokens):
+                  weather_matches.append(source)
+          for source in weather_matches:
+              target=weather_out/source.relative_to(root)
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(source,target)
+          weather_lines=['# Original HTC weather control source evidence','',
+                         f'Matching Java files: {len(weather_matches)}','']
+          for source in weather_matches:
+              weather_lines.append(f'## {source.relative_to(root)}')
+              for number,line in enumerate(source.read_text(errors='ignore').splitlines(),1):
+                  if any(token in line for token in weather_tokens):
+                      weather_lines.append(f'{number}: {line}')
+          pathlib.Path('/tmp/htc-clock/HTC-WEATHER-CONTROL-SOURCE-MAP.md').write_text(
+              '\\n'.join(weather_lines)+'\\n')
+          print(f'original_htc_weather_source_files={len(weather_matches)}')
           PY
           cat /tmp/htc-clock/*-jadx.log > /tmp/htc-clock/JADX-LOG.txt
           rm -rf /tmp/htc-clock/decompiled
