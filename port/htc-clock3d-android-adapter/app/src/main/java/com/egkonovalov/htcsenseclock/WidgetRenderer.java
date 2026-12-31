@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.provider.AlarmClock;
+import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 import org.json.JSONException;
 import java.io.IOException;
@@ -48,6 +49,11 @@ final class WidgetRenderer {
         int widthPx=Math.max(1,Math.round(widthDp*density));
         int heightPx=Math.max(1,Math.round(heightDp*density));
         boolean landscape=widthDp>heightDp;
+        java.time.LocalTime initialTime=java.time.LocalTime.now();
+        int initialHour24=initialTime.getHour();
+        int initialMinute=initialTime.getMinute();
+        boolean twentyFourHour=DateFormat.is24HourFormat(context);
+        int initialDisplayHour=HtcClockDigitPlaybackController.displayHour(initialHour24,twentyFourHour);
         try {
             HtcM10SceneAssetLoader.Scene scene=HtcM10SceneAssetLoader.load(
                     context.getAssets(),"clock_weather_half.m10");
@@ -62,7 +68,7 @@ final class WidgetRenderer {
             if(weather.wmoCode<0) labels.put(names.noWeather,"Погодные данные недоступны");
             HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                     context.getAssets(),scene,widthPx,heightPx,density,landscape,labels,
-                    java.time.LocalTime.now().getHour(),java.time.LocalTime.now().getMinute());
+                    initialDisplayHour,initialMinute);
             HtcM10SceneAssetLoader.Scene conditionScene=null;
             if(weather.wmoCode>=0) {
                 try {
@@ -75,7 +81,8 @@ final class WidgetRenderer {
                 }
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
-                    manager,widgetId,scene,sink,conditionScene,names.weatherTypeTimelineOffset);
+                    manager,widgetId,scene,sink,conditionScene,names.weatherTypeTimelineOffset,
+                    initialHour24,initialMinute,twentyFourHour);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
             session.applyWeatherLayout(weather);
@@ -144,12 +151,13 @@ final class WidgetRenderer {
         static final String CONDITION_CONTAINER="scenecontainer.forecast_weather_sta";
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
-                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset) {
+                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset,
+                int initialHour24,int initialMinute,boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
-                    sink,sink.completedHour(),sink.completedMinute(),33L);
+                    sink,initialHour24,initialMinute,33L,twentyFourHour);
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
