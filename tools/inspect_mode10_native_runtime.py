@@ -464,6 +464,14 @@ def inspect(item: dict) -> list[str]:
                 + disassemble(lib, 0x5556c, 0x2e0).strip(),
                 "### Mask::GenerateNormals (0x558d8)\n"
                 + disassemble(lib, 0x558d8, 0x1dc).strip(),
+                "### ICUFontImageInterface base constructor / LayoutParameters (0x533cc)\n"
+                + disassemble(lib, 0x533cc, 0x130).strip(),
+                "### LayoutICU constructor (0x540b0)\n"
+                + disassemble(lib, 0x540b0, 0x40).strip(),
+                "### TextLayoutWorker::LayoutImplementation (0x6fc74)\n"
+                + disassemble(lib, 0x6fc74, 0x268).strip(),
+                "### Text::CalcTextRenderRect (0x6b030)\n"
+                + disassemble(lib, 0x6b030, 0x430).strip(),
             ])
             # FontLibrary::FindFont is exported but absent from the earlier target report.
             font_library_disassembly = disassemble(lib, 0x4d360, 0x2d4)
