@@ -38,7 +38,9 @@ public final class HtcClockDigitPlaybackController {
         if (initialHour < 0 || initialHour > 23 || initialMinute < 0 || initialMinute > 59)
             throw new IllegalArgumentException("initial time must be 24-hour time");
         this.sink=sink;
-        this.twentyFourHour=twentyFourHour;
+        // The Sense 3D clock port is intentionally fixed to 24-hour HH:mm,
+        // regardless of the Android system's 12/24-hour preference.
+        this.twentyFourHour=true;
         this.lastHour=initialHour;
         this.lastMinute=initialMinute;
         minute=new HtcDigitFlipRuntime(scene,scheduler,
