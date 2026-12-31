@@ -125,6 +125,25 @@ final class WidgetRenderer {
         for(AnimationSession session:SESSIONS.values())session.stop();
         SESSIONS.clear();
     }
+    static synchronized void onDateChanged(Context context) {
+        AppWidgetManager manager=AppWidgetManager.getInstance(context);
+        int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(
+                context,HtcSenseClockWidgetProvider.class));
+        int hour=java.time.LocalTime.now().getHour();
+        int minute=java.time.LocalTime.now().getMinute();
+        String date=new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date());
+        for(int id:ids) {
+            AnimationSession session=SESSIONS.get(id);
+            if(session==null) update(context,manager,id);
+            else {
+                // Refresh the calendar label and clock digits in place. Do not
+                // recreate the animation session or interrupt a running flip.
+                session.controller.onTimeChanged(hour,minute);
+                session.sink.setTextLabel(session.dateControl,date);
+            }
+        }
+    }
+
     static synchronized void onTimeTick(Context context) {
         int hour=java.time.LocalTime.now().getHour(), minute=java.time.LocalTime.now().getMinute();
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
