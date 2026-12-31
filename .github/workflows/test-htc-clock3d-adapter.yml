@@ -202,6 +202,32 @@ jobs:
           if-no-files-found: ignore
       - name: Assemble Android debug APK
         run: gradle :app:assembleDebug
+      - name: Run original M10 digit flip tests on Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            cd port/htc-clock3d-android-adapter
+            set +e
+            gradle :app:connectedDebugAndroidTest --stacktrace
+            test_status=$?
+            adb pull /sdcard/Android/data/com.egkonovalov.htcsenseclock/files/clock-render-diagnostics ./clock-render-diagnostics || true
+            exit $test_status
+      - name: Upload Android instrumentation failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-clock3d-android16-render-diagnostics
+          path: |
+            clock-render-diagnostics/
+            port/htc-clock3d-android-adapter/app/build/reports/androidTests/connected/
+            port/htc-clock3d-android-adapter/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: ignore
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
