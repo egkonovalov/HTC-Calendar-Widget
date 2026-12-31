@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.AlarmClock;
 import android.widget.RemoteViews;
 import org.json.JSONException;
@@ -224,6 +226,7 @@ final class WidgetRenderer {
         final String dateControl;
         final String weatherLayoutTimelineOffset;
         final String forecastContainerOffset;
+        boolean pendingWeatherApplyPosted;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
                 HtcM10SceneAssetLoader.Scene conditionScene,String dateControl,String weatherLayoutTimelineOffset,
@@ -302,6 +305,33 @@ final class WidgetRenderer {
             views.setViewVisibility(R.id.city,android.view.View.GONE);
             views.setViewVisibility(R.id.clock,android.view.View.GONE);
             manager.updateAppWidget(widgetId,views);
+            schedulePendingWeatherApply(this);
         }
+    }
+
+    /**
+     * A digit-complete frame is published after the sequence marks itself idle.
+     * Apply deferred weather on the main queue, outside the M10 playback callback,
+     * rather than waiting for the next minute tick.
+     */
+    private static synchronized void schedulePendingWeatherApply(AnimationSession session) {
+        if (session == null || session.pendingWeatherApplyPosted
+                || WeatherRefreshGate.shouldDefer(
+                        session.controller.isHourAnimating(),
+                        session.controller.isMinuteAnimating())
+                || !PENDING_WEATHER.containsKey(session.widgetId)) return;
+        session.pendingWeatherApplyPosted = true;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            synchronized (WidgetRenderer.class) {
+                session.pendingWeatherApplyPosted = false;
+                if (SESSIONS.get(session.widgetId) != session) return;
+                WeatherSnapshot pending = PENDING_WEATHER.get(session.widgetId);
+                if (pending == null || WeatherRefreshGate.shouldDefer(
+                        session.controller.isHourAnimating(),
+                        session.controller.isMinuteAnimating())) return;
+                PENDING_WEATHER.remove(session.widgetId);
+                update(session.context, session.manager, session.widgetId, pending);
+            }
+        });
     }
 }
