@@ -33,8 +33,6 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    env:
-      ANDROID_I_WANT_MY_TCG: yes
     defaults:
       run:
         working-directory: port/htc-clock3d-android-adapter
@@ -213,7 +211,6 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 300
-          disable-linux-hw-accel: true
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
