@@ -303,7 +303,8 @@ jobs:
             assets/htc_m10_weather/weather_m_44.m10.json \
             assets/htc_textures/texture-map.json \
             assets/htc_textures/common_m_weather_01.png \
-            assets/htc_textures/common_digit_0.png; do
+            assets/htc_textures/common_digit_0.png \
+            assets/new_desire/lang/ru.txt; do
             grep -Fx "$entry" /tmp/apk-files.txt
           done
           python3 - <<'PY'
