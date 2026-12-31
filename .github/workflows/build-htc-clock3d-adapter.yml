@@ -258,7 +258,10 @@ jobs:
               raise SystemExit(f"Expected 44 same-ID HTC medium weather icon aliases, got {len(icon_aliases)}")
           if texture_map.get("weather_m_01.pn",{}).get("asset")!="htc_textures/common_m_weather_01.png":
               raise SystemExit("weather_m_01 does not resolve to its matching HTC medium icon")
-          for icon_id in range(1,45):
+          icon_ids=list(range(1,9))+list(range(11,27))+list(range(29,45))+list(range(51,55))
+          if len(icon_ids)!=44:
+              raise SystemExit(f"Unexpected original HTC medium weather icon ID set: {len(icon_ids)}")
+          for icon_id in icon_ids:
               scene_path=base/f"htc_m10_weather/weather_m_{icon_id:02d}.m10.json"
               model=json.loads(scene_path.read_text())
               icon_name=f"weather_m_{icon_id:02d}.pn"
