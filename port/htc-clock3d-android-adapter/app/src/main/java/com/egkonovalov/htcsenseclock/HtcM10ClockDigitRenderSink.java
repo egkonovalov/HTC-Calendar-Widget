@@ -34,6 +34,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
     private final Map<String,HtcM10ControlFrame> conditionFrames = new LinkedHashMap<>();
     private final Map<String,Float> digitFrames = new LinkedHashMap<>();
     private final Map<String,Boolean> visibility = new LinkedHashMap<>();
+    private HtcDigitControlBinding hourBinding;
     private int completedHour, completedMinute;
 
     public HtcM10ClockDigitRenderSink(AssetManager assets,
@@ -94,6 +95,7 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
                 ? ClockWeatherControlNames.HOUR_FLIP_TIMELINE
                 : ClockWeatherControlNames.MINUTE_FLIP_TIMELINE;
         HtcDigitControlBinding binding=HtcDigitControlBinding.bind(scene,step.slotState(),root);
+        if("hour".equals(component)) hourBinding=binding;
         if(incoming==null) {
             visibility.putAll(binding.visibilityOverrides());
             digitFrames.putAll(binding.frameOverrides());
@@ -101,6 +103,13 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
             visibility.putAll(binding.visibilityOverrides(incoming.booleanValue()));
             digitFrames.putAll(binding.frameOverrides(incoming.booleanValue()));
         }
+        invalidate();
+    }
+
+    @Override public synchronized void onAmPmChanged(int amPm) {
+        if(hourBinding==null) return;
+        digitFrames.putAll(hourBinding.amPmFrameOverrides(amPm));
+        visibility.putAll(hourBinding.amPmVisibilityOverrides(amPm));
         invalidate();
     }
 
