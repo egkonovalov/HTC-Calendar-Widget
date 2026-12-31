@@ -1,0 +1,65 @@
+name: Integrate original Sense4 Weather into HTC Sense Clock
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/integrate-sense4-weather.sh"
+      - ".github/workflows/integrate-sense4-weather.yml"
+      - "port/htc-clock3d-android-adapter/**"
+permissions:
+  contents: read
+jobs:
+  integrate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Install APK and Java decompilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool jadx
+      - name: Download and verify original Sense4 Weather v0.2.2
+        run: |
+          curl -fL --retry 3 "https://raw.githubusercontent.com/egkonovalov/AndroidForge/main/input/Sense4-Weather-v0.2.2.apk" -o /tmp/Sense4-Weather-v0.2.2.apk
+          echo "063f8ede581164341b6f9adb845fd56bd9d0a517cff848d79f14b2bf9cbe37da  /tmp/Sense4-Weather-v0.2.2.apk" | sha256sum -c -
+      - name: Integrate original Sense4 Java, UI, resources and assets
+        run: bash tools/integrate-sense4-weather.sh /tmp/Sense4-Weather-v0.2.2.apk
+      - name: Build combined HTC Sense and Sense4 APK
+        working-directory: port/htc-clock3d-android-adapter
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Verify original Sense4 screen and HTC widget in APK
+        working-directory: port/htc-clock3d-android-adapter
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -Z1 "$APK" > /tmp/combined-apk-files.txt
+          for entry in             "io/github/neptaligonzalez7/weather4/WeatherActivity.class"             "res/layout/activity_weather.xml"             "assets"; do
+            grep -F "$entry" /tmp/combined-apk-files.txt
+          done
+          grep -F "com/egkonovalov/htcsenseclock/HtcSenseClockWidgetProvider.class" /tmp/combined-apk-files.txt
+          aapt dump badging "$APK" | grep -E "package:|launchable-activity:"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: htc-sense4-integrated-debug-apk
+          path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: sense4-integration-diagnostics
+          path: |
+            port/htc-clock3d-android-adapter/app/build/outputs/logs/
+            port/htc-clock3d-android-adapter/app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
