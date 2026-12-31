@@ -7,7 +7,10 @@ package com.egkonovalov.htcsenseclock;
  */
 public final class HtcDigitFlipRuntime {
     public interface DigitStateSink {
+        /** Apply old slots (1,2) before the original tile timeline resets to frame zero. */
         void onDigitStep(HtcDigitFlipSequence.Step step);
+        /** Apply incoming slots (0,3) after reset and immediately before the 0..10 flip. */
+        default void onDigitFlipStart(HtcDigitFlipSequence.Step step) {}
         void onDigitComplete(int finalNumber);
     }
 
@@ -34,10 +37,11 @@ public final class HtcDigitFlipRuntime {
         this.sequence=new HtcDigitFlipSequence(initialNumber,maxNumber,new HtcDigitFlipSequence.Listener(){
             @Override public void onStep(HtcDigitFlipSequence.Step step) {
                 digitSink.onDigitStep(step);
-                // Exact original order: silent reset, then event-triggering 0..10 playback.
+                // Original DigitControl: old slots first, reset mRoot, then incoming slots.
                 executor.playFrames(HtcDigitFlipRuntime.this.playbackTimelineOffset,0,0,
                         FusionFxPlaybackMode.STOP_AT_END,step.playbackSpeed,false,0,
                         FusionFxTimeMapFunction.LINEAR);
+                digitSink.onDigitFlipStart(step);
                 executor.playFrames(HtcDigitFlipRuntime.this.playbackTimelineOffset,0,10,
                         FusionFxPlaybackMode.STOP_AT_END,step.playbackSpeed,true,0,
                         FusionFxTimeMapFunction.LINEAR);
@@ -48,6 +52,9 @@ public final class HtcDigitFlipRuntime {
             if (event && HtcDigitFlipRuntime.this.playbackTimelineOffset.equals(name))
                 sequence.onPlaybackComplete();
         });
+        // Original DigitControl.setCurrentNumber leaves its nested mRoot at frame 10.
+        executor.setFrameAtOffset(playbackTimelineOffset,0f);
+        executor.setFrameAtOffset(playbackTimelineOffset,10f);
     }
 
     public boolean setNumber(int number,int flipCount) {
