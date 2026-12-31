@@ -287,6 +287,8 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         long start=decodeOffset(root.offset), target=decodeOffset(child.offset);
         long end=Long.MAX_VALUE;
         String scopeName=root.name;
+        // Keep the fallback deliberately limited to the two verified clock
+        // DigitControl roots; never widen unrelated weather/container timelines.
         // HTC DigitControl actually plays the nested tile_flip_anim timeline,
         // while the M10 export flattens its sprite/text descendants and drops
         // their parent offsets. Recover that nested timeline's enclosing
