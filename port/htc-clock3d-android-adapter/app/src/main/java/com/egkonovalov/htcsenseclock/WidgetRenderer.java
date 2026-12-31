@@ -160,6 +160,7 @@ final class WidgetRenderer {
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
         final HtcM10TimelineExecutor conditionSceneTimeline;
+        final HtcM10SceneAssetLoader.Scene conditionScene;
         final String weatherLayoutTimelineOffset;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
@@ -167,6 +168,7 @@ final class WidgetRenderer {
                 int initialHour24,int initialMinute,
                 boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
+            this.conditionScene=conditionScene;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
