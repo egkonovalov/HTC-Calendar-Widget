@@ -52,7 +52,9 @@ public final class NewDesireWeatherProvider {
                 &&app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
             return;
         long now=System.currentTimeMillis();
-        if(now-p.getLong(KEY_UPDATED,0L)<30L*60L*1000L) return;
+        int updateMinutes=updateIntervalMinutes(app.getSharedPreferences(
+                "weather_settings",Context.MODE_PRIVATE).getInt("update_minutes",60));
+        if(now-p.getLong(KEY_UPDATED,0L)<updateMinutes*60L*1000L) return;
         if(now-p.getLong(KEY_ATTEMPT,0L)<15L*60L*1000L) return;
         p.edit().putLong(KEY_ATTEMPT,now).apply();
         EXECUTOR.execute(() -> {
@@ -61,6 +63,14 @@ public final class NewDesireWeatherProvider {
             catch(Exception failure) { return; }
             if(callback!=null) callback.onWeather(snapshot);
         });
+    }
+
+    /** New Desire weather_settings update_minutes choices: 15, 30, 60, 120, 240; default 60. */
+    static int updateIntervalMinutes(int value) {
+        switch(value) {
+            case 15: case 30: case 60: case 120: case 240: return value;
+            default: return 60;
+        }
     }
 
     private static WeatherSnapshot load(Context context) throws Exception {
