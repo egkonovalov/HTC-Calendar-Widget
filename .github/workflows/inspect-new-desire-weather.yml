@@ -143,18 +143,6 @@ jobs:
             python3 tools/m10_v14_reader.py /tmp/htc-clock/rom-m10 --json /tmp/htc-clock/rom-m10-tree.json
             python3 tools/decode_m10_v14_properties.py /tmp/htc-clock/rom-m10 --json /tmp/htc-clock/rom-m10-properties.json
             python3 tools/export_m10_android_runtime.py /tmp/htc-clock/rom-m10-properties.json --tree-json /tmp/htc-clock/rom-m10-tree.json --output-dir /tmp/htc-clock/rom-runtime
-            python3 - <<'PY'
-            import json,pathlib
-            root=pathlib.Path('/tmp/htc-clock/rom-runtime')
-            for file in root.glob('*clock_weather_half*.json'):
-                data=json.loads(file.read_text())
-                controls=data.get('controls',[])
-                print(file.name,'controls',len(controls))
-                for control in controls:
-                    name=control.get('name','')
-                    if name.startswith(('timeline.flip','timeline.tile_flip_anim','timeline.bottom_','timeline.top_')):
-                        print(name,control.get('offset'),control.get('parent_offset'))
-            PY
           else
             echo "ROM APKs contain no M10 scene assets; verified Widgets+HTC archive remains the M10 source." > /tmp/htc-clock/ROM-M10-ASSET-STATUS.md
           fi
