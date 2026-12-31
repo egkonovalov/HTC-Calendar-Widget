@@ -154,4 +154,38 @@ public class HtcM10CanvasRendererTest {
         assertEquals("0x30",HtcM10CanvasRenderer.digitTimelineForControl(scene,sprite,frames));
     }
 
+    @Test public void routesEveryOriginalMinuteDigitFaceToItsOwnTimeline() {
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=new java.util.ArrayList<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byOffset=new LinkedHashMap<>();
+        addControl(controls,byName,byOffset,"0x3778","timeline.flip_minu","FxTimelineControl");
+        String[][] faces={
+                {"0x421c","timeline.top_0_minu","0x4cf8","0x5298","0x8bd8","0x917c"},
+                {"0xd068","timeline.top_1_minu","0xdb58","0xe0f8","0x11a38","0x11fdc"},
+                {"0x15e88","timeline.bottom_0_minu","0x169a8","0x16f48","0x1a888","0x1ae2c"},
+                {"0x1f430","timeline.bottom_1_minu","0x1ff24","0x204c4","0x23e04","0x243a8"}
+        };
+        Map<String,Float> frames=new LinkedHashMap<>();
+        for(int i=0;i<faces.length;i++) {
+            String[] f=faces[i];
+            addControl(controls,byName,byOffset,f[0],f[1],"FxTimelineControl");
+            addControl(controls,byName,byOffset,f[2],"timeline.first","FxTimelineControl");
+            addControl(controls,byName,byOffset,f[3],"9_top","FxTextureControl");
+            addControl(controls,byName,byOffset,f[4],"timeline.second","FxTimelineControl");
+            addControl(controls,byName,byOffset,f[5],"9_top","FxTextureControl");
+            frames.put(f[2],(float)(i+1));
+            frames.put(f[4],(float)(i+5));
+        }
+        addControl(controls,byName,byOffset,"0x28a6c","timeline.flip_ho","FxTimelineControl");
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,byName,byOffset);
+        for(int i=0;i<faces.length;i++) {
+            String[] f=faces[i];
+            assertEquals("first face in "+f[1],f[2],
+                    HtcM10CanvasRenderer.digitTimelineForControl(scene,byOffset.get(f[3]),frames));
+            assertEquals("second face in "+f[1],f[4],
+                    HtcM10CanvasRenderer.digitTimelineForControl(scene,byOffset.get(f[5]),frames));
+        }
+    }
+
 }
