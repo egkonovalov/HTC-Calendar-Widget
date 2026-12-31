@@ -3,6 +3,8 @@ name: Extract New Desire clock and weather widget
 on:
   workflow_dispatch:
   push:
+    branches:
+      - port/new-desire-clock-weather
     paths:
       - ".github/workflows/extract-new-desire-clock-weather.yml"
       - "tools/extract_new_desire_clock_weather.py"
