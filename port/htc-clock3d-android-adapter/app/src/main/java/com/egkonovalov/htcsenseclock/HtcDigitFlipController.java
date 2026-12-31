@@ -29,8 +29,7 @@ public final class HtcDigitFlipController implements
         this.scene = scene;
         this.executor = executor;
         this.rootTimeline = rootTimeline;
-        this.playbackTimelineOffset=HtcDigitControlTopology.inspect(scene,rootTimeline)
-                .playbackTimelineOffset();
+        this.playbackTimelineOffset=HtcDigitControlTopology.playbackTimelineOffset(scene,rootTimeline);
         if(!executor.hasControl(playbackTimelineOffset))
             throw new IllegalArgumentException("original tile flip animation timeline is missing");
         this.listener = listener;
