@@ -66,6 +66,22 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         emit(name, frame, false, false);
     }
 
+    /**
+     * Reproduce FxScene.playMarker(): dispatch the marker to every timeline
+     * in the child scene. The original HTC clock uses this scene-wide path
+     * when ClockUtils.SUPPORT_TIMELINE is false.
+     */
+    public void playSceneMarker(String marker,FusionFxPlaybackMode mode,float speed,
+            boolean trigger,int delay,FusionFxTimeMapFunction map) {
+        if(marker==null)return;
+        for(HtcM10SceneAssetLoader.Control control:scene.timelines())
+            playMarkerOnControl(control.offset,control,marker,mode,speed,trigger,delay,map);
+    }
+
+    /** Stop every timeline currently running in this scene. */
+    public void stopAll() {
+        for(String key:new ArrayList<>(active.keySet())) stop(key);
+    }
     /** Set a repeated-name timeline by its lossless M10 source offset. */
     public void setFrameAtOffset(String offset, float frame) {
         HtcM10SceneAssetLoader.Control control = scene.controlAtOffset(offset);
