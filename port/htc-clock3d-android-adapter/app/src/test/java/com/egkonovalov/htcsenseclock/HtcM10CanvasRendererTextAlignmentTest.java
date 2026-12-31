@@ -21,6 +21,16 @@ public class HtcM10CanvasRendererTextAlignmentTest {
                 Collections.emptyList(),properties);
     }
 
+    @Test public void decodesAuthoredM10LineHeightAsIntegerWrapperWord() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("LineHeight",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e",null,65L,"0x00000000"));
+        HtcM10SceneAssetLoader.Control control=new HtcM10SceneAssetLoader.Control(
+                "0x1",null,Collections.emptyList(),"label","FxTextLabel",null,null,false,
+                new JSONObject(),new JSONObject(),Collections.emptyList(),properties);
+        assertEquals(65,HtcM10CanvasRenderer.lineHeightFromControl(control));
+    }
+
     @Test public void readsNativeVerticalAlignmentEnumFromWrapperWord() throws Exception {
         assertEquals(0,HtcM10CanvasRenderer.verticalAlignmentFromControl(label(0L)));
         assertEquals(1,HtcM10CanvasRenderer.verticalAlignmentFromControl(label(1L)));
