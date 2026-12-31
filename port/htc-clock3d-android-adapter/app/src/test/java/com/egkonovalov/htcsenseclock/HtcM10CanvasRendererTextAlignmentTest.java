@@ -72,6 +72,14 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertTrue(lines[1].endsWith("…"));
     }
 
+    @Test public void doesNotSplitSurrogatePairsAtNarrowWidths() {
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(20f);
+        String[] lines=HtcM10CanvasRenderer.layoutLines("😀abc",paint,1f,true,2);
+        assertEquals(2,lines.length);
+        assertEquals("😀",lines[0]);
+    }
+
     @Test public void keepsSingleLineWhenMultilineIsDisabled() {
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(20f);
