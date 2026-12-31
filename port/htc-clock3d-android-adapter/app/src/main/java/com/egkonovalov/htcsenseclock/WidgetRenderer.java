@@ -28,12 +28,12 @@ final class WidgetRenderer {
     static synchronized void updateAll(Context context, AppWidgetManager manager, int[] ids) {
         if (ids == null) return;
         for (int id : ids) update(context, manager, id);
-        NewDesireWeatherProvider.refreshIfStale(context, snapshot ->
+        Sense4WeatherProvider.refreshIfStale(context, snapshot ->
                 publishWeatherSnapshot(context, manager, ids, snapshot));
     }
 
     static synchronized void update(Context context, AppWidgetManager manager, int widgetId) {
-        update(context,manager,widgetId,NewDesireWeatherProvider.cached(context));
+        update(context,manager,widgetId,Sense4WeatherProvider.cached(context));
     }
 
     private static synchronized void update(Context context, AppWidgetManager manager,
@@ -171,7 +171,7 @@ final class WidgetRenderer {
                 }
             }
         }
-        if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot ->
+        if(ids.length>0) Sense4WeatherProvider.refreshIfStale(context,snapshot ->
                 publishWeatherSnapshot(context,manager,ids,snapshot));
     }
 
@@ -211,7 +211,7 @@ final class WidgetRenderer {
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     private static PendingIntent weatherPendingIntent(Context context,int id) {
-        Intent intent=new Intent(context,HtcWeatherSetupActivity.class);
+        Intent intent=new Intent(context,Sense4WeatherActivity.class);
         return PendingIntent.getActivity(context,id*2+1,intent,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
