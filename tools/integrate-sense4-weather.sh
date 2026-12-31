@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI integration entrypoint: verified Sense4 v0.2.2 APK -> host Android module.
+# CI integration entrypoint: verified Sense4 v0.2.2 APK -> host Android module. Stable JADX 1.4.7 is selected by the workflow.
 set -euo pipefail
 APK="${1:?usage: integrate-sense4.sh /path/to/Sense4-Weather-v0.2.2.apk}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
