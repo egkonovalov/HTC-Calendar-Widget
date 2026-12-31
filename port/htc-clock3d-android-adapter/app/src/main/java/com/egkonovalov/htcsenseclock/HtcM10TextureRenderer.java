@@ -349,13 +349,17 @@ public final class HtcM10TextureRenderer {
         return Math.max(0,Math.min(255,Math.round(value*255f)));
     }
 
-    private static boolean booleanProperty(HtcM10SceneAssetLoader.Control control,
+    static boolean booleanProperty(HtcM10SceneAssetLoader.Control control,
             String name) {
         HtcM10SceneAssetLoader.Property property=control.properties.get(name);
         if (property==null || property.isAnimated()) return false;
         if (property.value instanceof Boolean) return (Boolean)property.value;
         if (property.value instanceof Number)
             return ((Number)property.value).doubleValue()!=0.0;
+        // M10 v14 stores native boolean properties as raw byte 0x22 and
+        // carries the boolean payload in wrapper_word (true is 0xffffffff).
+        // Without this path DepthSort silently stays disabled for real scenes.
+        if ("22".equals(property.rawHex)) return property.wrapperWord!=0L;
         return false;
     }
 
