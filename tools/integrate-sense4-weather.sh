@@ -109,6 +109,11 @@ def add(tag,attrs):
     name=attrs.get(A+"name")
     if not any(x.attrib.get(A+"name")==name for x in app.findall(tag)): ET.SubElement(app,tag,attrs)
 add("activity",{A+"name":"io.github.neptaligonzalez7.weather4.WeatherActivity",A+"exported":"true",A+"label":"@string/sense4_app_name",A+"screenOrientation":"portrait",A+"theme":"@style/Theme.Weather"})
+weather_activity=next(x for x in app.findall("activity") if x.attrib.get(A+"name")=="io.github.neptaligonzalez7.weather4.WeatherActivity")
+if not any(y.tag=="intent-filter" and any(a.attrib.get(A+"name")=="android.intent.action.MAIN" for a in y.findall("action")) for y in weather_activity.findall("intent-filter")):
+    launcher=ET.SubElement(weather_activity,"intent-filter")
+    ET.SubElement(launcher,"action",{A+"name":"android.intent.action.MAIN"})
+    ET.SubElement(launcher,"category",{A+"name":"android.intent.category.LAUNCHER"})
 for cls in ("AddCityActivity","EditCitiesActivity","ZonePickerActivity","WeatherCityActivity"):
     add("activity",{A+"name":"io.github.neptaligonzalez7.weather4."+cls,A+"exported":"false",A+"theme":"@style/Theme.Weather.List"})
 add("service",{A+"name":"io.github.neptaligonzalez7.weather4.WeatherRefreshJob",A+"exported":"false",A+"permission":"android.permission.BIND_JOB_SERVICE"})
