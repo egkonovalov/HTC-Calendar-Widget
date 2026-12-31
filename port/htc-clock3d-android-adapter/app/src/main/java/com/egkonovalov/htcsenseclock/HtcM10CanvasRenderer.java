@@ -776,7 +776,7 @@ public final class HtcM10CanvasRenderer {
     }
 
     /** Resolves a flattened sprite to its enclosing first/second tile timeline by source range. */
-    private static String digitTimelineForControl(HtcM10SceneAssetLoader.Scene scene,
+    static String digitTimelineForControl(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control,Map<String,Float> frames) {
         if(frames==null||frames.isEmpty()) return null;
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
