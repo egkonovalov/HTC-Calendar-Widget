@@ -43,6 +43,13 @@ public class NewDesireWeatherProviderTest {
         assertEquals(240,NewDesireWeatherProvider.updateIntervalMinutes(240));
     }
 
+    @Test public void preservesOriginalCelsiusAndFahrenheitConversion() {
+        assertEquals(20,NewDesireWeatherProvider.displayTemperature(20,false));
+        assertEquals(68,NewDesireWeatherProvider.displayTemperature(20,true));
+        assertEquals(32,NewDesireWeatherProvider.displayTemperature(0,true));
+        assertEquals(14,NewDesireWeatherProvider.displayTemperature(-10,true));
+    }
+
     @Test public void defaultsUnknownUpdateScheduleToOriginalSixtyMinutes() {
         assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(0));
         assertEquals(60,NewDesireWeatherProvider.updateIntervalMinutes(45));
