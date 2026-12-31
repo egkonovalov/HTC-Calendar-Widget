@@ -121,7 +121,12 @@ public final class HtcM10SceneAssetLoader {
         if (childArray != null) {
             for (int i = 0; i < childArray.length(); i++) childOffsets.add(childArray.getString(i));
         }
-        return new Control(item.optString("offset", ""), item.optString("parent_offset", null),
+        Object parentValue=item.opt("parent_offset");
+        String parentOffset=parentValue==null||JSONObject.NULL.equals(parentValue)
+                ?null:String.valueOf(parentValue);
+        if(parentOffset!=null&&(parentOffset.isEmpty()||"null".equalsIgnoreCase(parentOffset)))
+            parentOffset=null;
+        return new Control(item.optString("offset", ""), parentOffset,
                 childOffsets, name, nativeClass, guid, bagUuid, truncated,
                 bag == null ? new JSONObject() : bag,
                 playback == null ? new JSONObject() : playback, markers, properties,
