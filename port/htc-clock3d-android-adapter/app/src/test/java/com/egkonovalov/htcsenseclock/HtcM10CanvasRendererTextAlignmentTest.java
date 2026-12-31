@@ -39,6 +39,28 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertEquals(1,HtcM10CanvasRenderer.ellipsisModeFromControl(control));
     }
 
+    @Test public void decodesAuthoredTextAreaWidthFromTypedSizePayload() throws Exception {
+        HtcM10SceneAssetLoader.Control control=label(0L);
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Size",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e00809043",null,1065353216L,"0x00000000"));
+        control=new HtcM10SceneAssetLoader.Control("0x1",null,Collections.emptyList(),
+                "label","FxTextLabel",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),properties);
+        assertEquals(289f,HtcM10CanvasRenderer.textAreaWidthFromControl(control),0f);
+    }
+
+    @Test public void zeroTextAreaWidthRemainsUnbounded() throws Exception {
+        HtcM10SceneAssetLoader.Control control=label(0L);
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Size",HtcM10SceneAssetLoader.Property.raw(
+                "22474a0e00000000",null,1065353216L,"0x00000000"));
+        control=new HtcM10SceneAssetLoader.Control("0x1",null,Collections.emptyList(),
+                "label","FxTextLabel",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),properties);
+        assertEquals(0f,HtcM10CanvasRenderer.textAreaWidthFromControl(control),0f);
+    }
+
     @Test public void mirrorsNativeVerticalPositionAdjustmentFactors() {
         Paint.FontMetrics metrics=new Paint.FontMetrics();
         metrics.ascent=-10f;
