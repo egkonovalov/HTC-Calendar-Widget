@@ -1,4 +1,4 @@
-name: Build HTC Clock Weather Android adapter
+name: Test HTC Clock Weather Android adapter (source-only)
 
 on:
   push:
@@ -41,11 +41,3 @@ jobs:
           gradle-version: '8.9'
       - name: Run Android unit tests
         run: gradle -p port/htc-clock3d-android-adapter testDebugUnitTest
-      - name: Assemble Android adapter
-        run: gradle -p port/htc-clock3d-android-adapter assembleDebug
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-Clock-Weather-Adapter-debug
-          path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
