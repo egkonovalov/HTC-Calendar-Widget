@@ -52,28 +52,54 @@ jobs:
         run: bash tools/integrate-sense4-weather.sh /tmp/Sense4-Weather-v0.2.2.apk
       - name: Prepare original HTC M10 scenes, textures and animation assets
         run: bash tools/prepare_htc_m10_android_assets.sh
-      - name: Verify required original HTC clock-panel textures
+      - name: Verify original HTC clock-scene texture coverage
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, pathlib
+          import json, pathlib, re
           root=pathlib.Path("port/htc-clock3d-android-adapter/app/src/main/assets")
           mapping=json.loads((root/"htc_textures/texture-map.json").read_text(encoding="utf-8"))
+          scene=json.loads((root/"htc_m10/clock_weather_half.m10.json").read_text(encoding="utf-8"))
+          missing=[]
+          checked=0
+          # In 24-hour mode the authored AM/PM layers are intentionally hidden.
+          hidden_12h={"clock_weather_am.pn","clock_weather_pm.pn",
+                      "clock_weather_am.png","clock_weather_pm.png"}
+          for control in scene.get("controls",[]):
+              name=(control.get("name") or "").strip()
+              if name in hidden_12h:
+                  continue
+              if re.fullmatch(r"[0-9]_(?:top|bottom)",name):
+                  key="common_digit_"+name[0]+".png"
+              elif name.lower().endswith(".pn"):
+                  key=name[:-3]+".png"
+              elif name.lower().endswith(".png"):
+                  key=name
+              else:
+                  continue
+              entry=mapping.get(key) or mapping.get(name)
+              if not entry:
+                  missing.append(name)
+                  continue
+              asset=root/entry["asset"]
+              if not asset.is_file() or asset.stat().st_size==0:
+                  missing.append(name+" (mapped file absent)")
+              else:
+                  checked+=1
           required=("clock_weather_panel.png","clock_weather_panel_l.png")
-          missing=[name for name in required if name not in mapping]
           for name in required:
               entry=mapping.get(name)
-              if entry:
-                  asset=root/entry["asset"]
-                  if not asset.is_file() or asset.stat().st_size==0:
-                      missing.append(name+" (mapped file absent)")
+              if not entry:
+                  missing.append(name+" (required HTC panel mapping absent)")
+              elif not (root/entry["asset"]).is_file():
+                  missing.append(name+" (required HTC panel file absent)")
           if missing:
-              print("BLOCKED: original HTC clock background textures are not resolved:")
-              for name in missing: print(" - "+name)
+              print("BLOCKED: unresolved original HTC clock-scene textures:")
+              for name in sorted(set(missing)): print(" - "+name)
               report=root/"htc_textures/texture-report.md"
               if report.exists(): print(report.read_text(encoding="utf-8"))
               raise SystemExit(1)
-          print("Both original HTC clock-panel textures are present.")
+          print(f"Original HTC clock-scene textures verified: {checked} mapped controls; 24-hour AM/PM layers intentionally hidden.")
           PY
       - name: Build combined HTC Sense and Sense4 APK
         working-directory: port/htc-clock3d-android-adapter
