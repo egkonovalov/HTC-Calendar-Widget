@@ -448,7 +448,7 @@ public final class HtcM10CanvasRenderer {
                         verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
-                        propertyFloat(control,"ShadowDistance",0f)!=0f,
+                        false, // Native font-correction state is not serialized/decoded yet.
                         fontSizeFromFontId(fontId(control),style.textSizePx/style.pixelsPerM10Unit)));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
