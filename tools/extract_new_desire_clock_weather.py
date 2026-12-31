@@ -8,6 +8,10 @@ out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 NL = chr(10)
 terms = re.compile("weather|forecast|flip.?clock|clock.?widget|weather.?clock|clock|widget", re.I)
+host_terms = re.compile(
+    "IHostInterface|GraphicsDevice|DrawText|HorzAlignment|VertAlignment|"
+    "LayoutICU|TextLayout|FxView|FxHost|FontLibrary|FxTextLabel", re.I
+)
 
 manifest = root / "AndroidManifest.xml"
 if manifest.exists():
@@ -22,7 +26,9 @@ for smali_root in smali_roots:
         except OSError:
             continue
         hits = sorted(set(m.group(0).lower() for m in terms.finditer(content)))
-        if not hits or not any(("clock" in h or "weather" in h or "forecast" in h or "flip" in h) for h in hits):
+        host_hits = sorted(set(m.group(0).lower() for m in host_terms.finditer(content)))
+        clock_candidate = any(("clock" in h or "weather" in h or "forecast" in h or "flip" in h) for h in hits)
+        if not clock_candidate and not host_hits:
             continue
         rel = f.relative_to(root)
         dest = out / "classes" / rel
@@ -32,7 +38,7 @@ for smali_root in smali_roots:
         for line_no, line in enumerate(content.splitlines(), 1):
             if "const-string" in line and terms.search(line):
                 constants.append(f"{line_no}: {line.strip()[:240]}")
-        candidates.append((str(rel), ",".join(hits), constants))
+        candidates.append((str(rel), ",".join(hits + host_hits), constants))
 
 # These short obfuscated model classes are directly referenced by the
 # recovered aclock scene parser, but do not contain searchable clock strings.
