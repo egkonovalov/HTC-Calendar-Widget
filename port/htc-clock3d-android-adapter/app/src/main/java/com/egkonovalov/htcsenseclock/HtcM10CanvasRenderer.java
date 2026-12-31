@@ -449,6 +449,8 @@ public final class HtcM10CanvasRenderer {
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
                         textAreaWidthFromControl(control),
+                        propertyFloat(control,"Multiline",0f)>0f,
+                        Math.max(1,propertyInt(control,"MaxLineCount",1)),
                         false, // Native font-correction state is not serialized/decoded yet.
                         fontSizeFromFontId(fontId(control),style.textSizePx/style.pixelsPerM10Unit)));
             } catch(IllegalArgumentException malformedTransform) {
@@ -470,12 +472,16 @@ public final class HtcM10CanvasRenderer {
             Paint.FontMetrics metrics=paint.getFontMetrics();
             float textWidth=paint.measureText(label.text);
             if(!Float.isFinite(textWidth)||textWidth<=0f) continue;
-            float layoutHeight=metrics.descent-metrics.ascent;
+            float areaWidth=label.areaWidth>0f?label.areaWidth:textWidth;
+            String[] lines=layoutLines(label.text,paint,areaWidth,label.multiline,label.maxLineCount);
+            if(lines.length==0) continue;
+            float lineHeight=metrics.descent-metrics.ascent+metrics.leading;
+            if(!Float.isFinite(lineHeight)||lineHeight<=0f) lineHeight=paint.getTextSize();
+            float layoutHeight=lineHeight*lines.length;
             float baseline=nativeVerticalPositionAdjustment(metrics,label.verticalAlignment,
                     label.ellipsisMode,label.fontSize,label.fadingEdgeStrength,
                     label.labelHeightMode,label.fontCorrection,layoutHeight);
-            float top=metrics.ascent+baseline,bottom=metrics.descent+baseline;
-            float areaWidth=label.areaWidth>0f?label.areaWidth:textWidth;
+            float top=metrics.ascent+baseline,bottom=top+layoutHeight;
             float[] local={0f,top,areaWidth,top,areaWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
             float[] projected=new float[8];
@@ -513,7 +519,7 @@ public final class HtcM10CanvasRenderer {
             int save=canvas.save();
             canvas.clipPath(clipPath);
             canvas.concat(localToSurface);
-            canvas.drawText(label.text,0f,baseline,paint);
+            for(int line=0;line<lines.length;line++) canvas.drawText(lines[line],0f,baseline+line*lineHeight,paint);
             canvas.restoreToCount(save);
         }
     }
@@ -585,6 +591,32 @@ public final class HtcM10CanvasRenderer {
         }
     }
 
+    /** Wrap text to the authored M10 area, preserving explicit newlines and a line cap. */
+    static String[] layoutLines(String text,Paint paint,float width,boolean multiline,int maxLineCount) {
+        if(text==null||text.isEmpty()) return new String[0];
+        int limit=Math.max(1,maxLineCount);
+        if(!multiline||limit==1||!Float.isFinite(width)||width<=0f) return new String[]{text};
+        java.util.List<String> result=new java.util.ArrayList<>();
+        boolean truncated=false;
+        for(String paragraph:text.split("\\n",-1)) {
+            String remaining=paragraph;
+            if(remaining.isEmpty()) { if(result.size()<limit) result.add(""); else truncated=true; }
+            while(!remaining.isEmpty()&&!truncated) {
+                if(result.size()>=limit) { truncated=true; break; }
+                int count=paint.breakText(remaining,true,width,null);
+                if(count<=0) count=1;
+                if(count<remaining.length()) { int boundary=remaining.lastIndexOf(' ',count); if(boundary>0) count=boundary; }
+                String line=remaining.substring(0,count).trim();
+                if(line.isEmpty()) line=remaining.substring(0,count);
+                result.add(line); remaining=remaining.substring(count).trim();
+            }
+            if(truncated) break;
+        }
+        if(result.isEmpty()) return new String[]{text};
+        if(truncated) { int last=result.size()-1; result.set(last,android.text.TextUtils.ellipsize(result.get(last)+"…",paint,width,android.text.TextUtils.TruncateAt.END).toString()); }
+        return result.toArray(new String[0]);
+    }
+
     static int verticalAlignmentFromControl(HtcM10SceneAssetLoader.Control control) {
         int value=propertyInt(control,"VertAlignment",0);
         return value>=0&&value<=2?value:0;
@@ -642,14 +674,17 @@ public final class HtcM10CanvasRenderer {
         final String fontId;
         final int verticalAlignment,ellipsisMode,labelHeightMode;
         final float fontSize,fadingEdgeStrength,areaWidth;
-        final boolean fontCorrection;
+        final boolean multiline,fontCorrection;
+        final int maxLineCount;
         PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder,
                 String fontId,int verticalAlignment,int ellipsisMode,float fadingEdgeStrength,
-                int labelHeightMode,float areaWidth,boolean fontCorrection,float fontSize) {
+                int labelHeightMode,float areaWidth,boolean multiline,int maxLineCount,
+                boolean fontCorrection,float fontSize) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
             this.fontId=fontId; this.verticalAlignment=verticalAlignment;
             this.ellipsisMode=ellipsisMode; this.fadingEdgeStrength=fadingEdgeStrength;
             this.labelHeightMode=labelHeightMode; this.areaWidth=areaWidth;
+            this.multiline=multiline; this.maxLineCount=maxLineCount;
             this.fontCorrection=fontCorrection; this.fontSize=fontSize;
         }
     }
