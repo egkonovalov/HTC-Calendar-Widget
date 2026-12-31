@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 
 public class WmoToHtcWeatherSceneTest {
     @Test public void clearDayUsesSharedAccuweatherConditionId() {
-        assertEquals(1, NewDesireWeatherIconMap.iconId(0, false));
+        assertEquals(1, Sense4HtcWeatherSceneMap.iconId(0, true));
         assertEquals("s_01.m10", WmoToHtcWeatherScene.assetName(0, false));
         assertEquals("htc_m10_weather_clock/s_01.m10.json",
                 WmoToHtcWeatherScene.assetPath(0, false));
@@ -14,13 +14,13 @@ public class WmoToHtcWeatherSceneTest {
     }
 
     @Test public void clearNightUsesNightConditionScene() {
-        assertEquals(33, NewDesireWeatherIconMap.iconId(0, true));
+        assertEquals(33, Sense4HtcWeatherSceneMap.iconId(0, false));
         assertEquals("s_33.m10", WmoToHtcWeatherScene.assetName(0, true));
     }
 
     @Test public void thunderstormMapsToOriginalHtcConditionId() {
-        assertEquals(15, NewDesireWeatherIconMap.iconId(95, false));
-        assertEquals(41, NewDesireWeatherIconMap.iconId(95, true));
+        assertEquals(15, Sense4HtcWeatherSceneMap.iconId(95, true));
+        assertEquals(41, Sense4HtcWeatherSceneMap.iconId(95, false));
         assertEquals("s_15.m10", WmoToHtcWeatherScene.assetName(95, false));
         assertEquals("s_41.m10", WmoToHtcWeatherScene.assetName(95, true));
     }
