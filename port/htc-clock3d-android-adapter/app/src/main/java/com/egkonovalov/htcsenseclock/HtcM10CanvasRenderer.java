@@ -779,6 +779,16 @@ public final class HtcM10CanvasRenderer {
     static String digitTimelineForControl(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control,Map<String,Float> frames) {
         if(frames==null||frames.isEmpty()) return null;
+        // Prefer the decoded native parent chain whenever it is present. A
+        // source-range fallback is needed only for M10 dumps that flatten the
+        // Fusion hierarchy and omit parent offsets for sprite controls.
+        String parent=control.parentOffset;
+        int guard=0;
+        while(parent!=null&&guard++<=scene.controls.size()) {
+            if(frames.containsKey(parent)) return parent;
+            HtcM10SceneAssetLoader.Control ancestor=scene.controlAtOffset(parent);
+            parent=ancestor==null?null:ancestor.parentOffset;
+        }
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
             if(c.name.startsWith("Clock_weather_type")&&offset(c.offset)>target)
