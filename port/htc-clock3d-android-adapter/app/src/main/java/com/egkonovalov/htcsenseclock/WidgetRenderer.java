@@ -261,9 +261,12 @@ final class WidgetRenderer {
         int[] pixels=new int[width*height];
         bitmap.getPixels(pixels,0,width,0,0,width,height);
         int visible=0,minX=width,minY=height,maxX=-1,maxY=-1;
+        java.util.HashSet<Integer> distinctColors=new java.util.HashSet<>();
         for(int y=0;y<height;y++) for(int x=0;x<width;x++) {
-            if(android.graphics.Color.alpha(pixels[y*width+x])>8) {
+            int color=pixels[y*width+x];
+            if(android.graphics.Color.alpha(color)>8) {
                 visible++;
+                if(distinctColors.size()<8) distinctColors.add(color);
                 if(x<minX)minX=x;
                 if(x>maxX)maxX=x;
                 if(y<minY)minY=y;
@@ -273,7 +276,11 @@ final class WidgetRenderer {
         if(visible<12||maxX-minX<2||maxY-minY<2)
             throw new IOException("M10 renderer returned an effectively transparent frame: "
                     +visible+" visible pixels in "+width+"x"+height);
+        if(distinctColors.size()<4)
+            throw new IOException("M10 renderer returned a nearly uniform blank rectangle: "
+                    +distinctColors.size()+" distinct visible colors in "+width+"x"+height);
         Log.i(TAG,"M10 frame validated: "+width+"x"+height+", visiblePixels="+visible
+                +", distinctColors="+distinctColors.size()
                 +", bounds=["+minX+","+minY+".."+maxX+","+maxY+"]");
         return bitmap;
     }
