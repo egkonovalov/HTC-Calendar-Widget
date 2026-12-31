@@ -51,7 +51,7 @@ class HtcM10TextureExtractionTests(unittest.TestCase):
             framework_apk = root / "com.htc.resources.apk"
             scene = root / "clock_weather_half.m10"
             output = root / "out"
-            scene.write_bytes("clock_weather_panel.png\\0clock_weather_panel_l.png\\0".encode("utf-16le"))
+            scene.write_bytes("clock_weather_panel.png\0clock_weather_panel_l.png\0".encode("utf-16le"))
             with zipfile.ZipFile(clock_apk, "w") as archive:
                 archive.writestr("assets/Port/clock_weather_half.m10", b"scene")
             with zipfile.ZipFile(framework_apk, "w") as archive:
