@@ -41,7 +41,7 @@ public class HtcDigitFlipControllerTest {
         controls.add(root);
         byName.put(root.name, root);
         HtcM10SceneAssetLoader.Control tile=control("0x15",root.offset,
-                ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE,"FxTimelineControl");
+                ClockWeatherControlNames.MINUTE_FLIP_ANIMATION,"FxTimelineControl");
         controls.add(tile);byName.put(tile.name,tile);
         String[] layers={"bottom_0","bottom_1","top_0","top_1"};
         int offset=0x20;
