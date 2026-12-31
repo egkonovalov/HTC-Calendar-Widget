@@ -48,6 +48,35 @@ public class HtcM10SceneHitTesterTest {
         assertTrue(bounds.height()>0f);
     }
 
+    @Test public void selectsSeparateVertexListForEachNativeMaskKeyframe() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
+        properties.put("Type",HtcM10SceneAssetLoader.Property.value(0));
+        properties.put("Keyframes",HtcM10SceneAssetLoader.Property.value(new JSONArray("[30,31]")));
+        properties.put("MaskVertices",HtcM10SceneAssetLoader.Property.raw("header"));
+        properties.put("MaskNormals",HtcM10SceneAssetLoader.Property.raw("normals",new JSONArray("[[0,0,1]]")));
+        properties.put("MaskPlanes",HtcM10SceneAssetLoader.Property.raw("planes",new JSONArray("[[0,1,0]]")));
+        Map<String,List<HtcM10SceneAssetLoader.Property>> instances=new LinkedHashMap<>();
+        List<HtcM10SceneAssetLoader.Property> vertexLists=new ArrayList<>();
+        vertexLists.add(HtcM10SceneAssetLoader.Property.raw("frame30",
+                new JSONArray("[[0,0,0],[10,0,0],[0,10,0]]")));
+        vertexLists.add(HtcM10SceneAssetLoader.Property.raw("frame31",
+                new JSONArray("[[20,0,0],[30,0,0],[20,10,0]]")));
+        instances.put("MaskVertices",vertexLists);
+        HtcM10SceneAssetLoader.Control mask=new HtcM10SceneAssetLoader.Control(
+                "m",null,Collections.emptyList(),"mask","unmapped",null,null,false,
+                new JSONObject(),new JSONObject(),Collections.emptyList(),properties,
+                instances,Collections.emptyList());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "fixture.m10",Collections.singletonList(mask),Collections.emptyMap());
+        HtcM10CameraMatrices camera=new HtcM10CameraMatrices(HtcM10DeviceCameraSetup.create(200,100));
+        HtcM10SceneHitTester.Bounds first=HtcM10SceneHitTester.screenBoundsForMask(
+                scene,mask,Collections.emptyMap(),30f,camera,1f,0f,0f);
+        HtcM10SceneHitTester.Bounds second=HtcM10SceneHitTester.screenBoundsForMask(
+                scene,mask,Collections.emptyMap(),31f,camera,1f,0f,0f);
+        assertNotNull(first);assertNotNull(second);
+        assertTrue(second.left>first.left);
+        assertTrue(second.right>first.right);
+    }
     @Test public void transformsScenePointIntoMaskParentLocalSpace() throws Exception {
         Map<String,HtcM10SceneAssetLoader.Property> parentProperties=new LinkedHashMap<>();
         parentProperties.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[100,50,0]")));
