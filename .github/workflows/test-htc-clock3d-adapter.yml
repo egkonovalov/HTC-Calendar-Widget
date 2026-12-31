@@ -22,6 +22,7 @@ on:
       - 'tests/test_decode_m10_transform_properties.py'
       - 'tests/test_export_m10_v2_android_runtime.py'
       - 'tests/test_export_m10_android_runtime.py'
+      - 'tests/test_extract_m10_v2_named_textures.py'
 
 permissions:
   contents: read
@@ -122,6 +123,7 @@ jobs:
           python3 tools/extract_m10_v2_named_textures.py --scenes /tmp/htc-m10-v2.json --apk /tmp/HtcClock3DWidget.apk /tmp/HtcWeather3DWidget.apk /tmp/NewDesireLauncher.apk /tmp/com.htc.resources.apk /tmp/framework-res.apk /tmp/HtcWeatherWallpaper.apk /tmp/IdleScreen_Weather.apk /tmp/HtcWidget3DWeather.apk /tmp/Weather.apk /tmp/WeatherLiveWallpaper.apk /tmp/WeatherProvider.apk --output port/htc-clock3d-android-adapter/app/src/main/assets/htc_textures
           python3 -m unittest discover -s tests -p 'test_decode_m10_transform_properties.py' -v
           python3 -m unittest discover -s tests -p 'test_export_m10_v2_android_runtime.py' -v
+          python3 -m unittest discover -s tests -p 'test_extract_m10_v2_named_textures.py' -v
           python3 -m unittest discover -s tests -p 'test_m10_v14_properties.py' -v
           python3 -m unittest discover -s tests -p 'test_extract_htc_m10_textures.py' -v
           python3 -m unittest discover -s tests -p 'test_export_m10_android_runtime.py' -v
