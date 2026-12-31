@@ -65,21 +65,18 @@ public final class HtcClockDigitPlaybackController {
         if (hour24 < 0 || hour24 > 23 || minuteOfHour < 0 || minuteOfHour > 59)
             throw new IllegalArgumentException("time must be in 24-hour range");
         if (minuteOfHour != lastMinute) {
-            int flips=changedDigitCount(lastMinute,minuteOfHour);
-            minute.setNumber(minuteOfHour,flips);
+            // Original HtcDigitalClock42View always calls setDestNumber(minutes, 2).
+            // DigitControl therefore performs the intermediate previous-minute
+            // step followed by the destination minute, even when only ones change.
+            minute.setNumber(minuteOfHour,2);
             lastMinute=minuteOfHour;
         }
         if (hour24 != lastHour) {
-            int flips=changedDigitCount(lastHour,hour24);
-            hour.setNumber(hour24,flips);
+            // Original HtcDigitalClock42View calls setDestNumber(hour) with its
+            // default flipCount=1, including transitions such as 09 -> 10.
+            hour.setNumber(hour24,1);
             lastHour=hour24;
         }
-    }
-
-    static int changedDigitCount(int before,int after) {
-        int tensBefore=before/10, tensAfter=after/10;
-        int onesBefore=before%10, onesAfter=after%10;
-        return (tensBefore==tensAfter ? 0 : 1)+(onesBefore==onesAfter ? 0 : 1);
     }
 
     public int lastHour() { return lastHour; }
