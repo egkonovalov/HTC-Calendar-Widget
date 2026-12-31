@@ -104,7 +104,7 @@ new="""        }
         return out;
     }
 
-    static void refreshSoon(Context c) {"""
+    private static void schedule(Context c, boolean on) {"""
 if old not in s: raise SystemExit("WeatherWidgets.widgetCities patch target missing")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
