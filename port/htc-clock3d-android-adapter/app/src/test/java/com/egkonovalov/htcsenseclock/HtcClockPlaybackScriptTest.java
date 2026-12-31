@@ -67,8 +67,10 @@ public class HtcClockPlaybackScriptTest {
         HtcDigitLayoutState hour=HtcDigitLayoutState.forNumber(3,24);
         assertEquals(0,hour.tensFrame);
         assertEquals(3,hour.onesFrame);
-        assertFalse(hour.showDoubleDigits);
-        assertTrue(hour.showCenterDigit);
+        assertTrue(hour.showDoubleDigits);
+        assertFalse(hour.showCenterDigit);
+        assertEquals(0,hour.tensFrame);
+        assertEquals(3,hour.onesFrame);
 
         HtcDigitLayoutState doubleHour=HtcDigitLayoutState.forNumber(23,24);
         assertTrue(doubleHour.showDoubleDigits);
