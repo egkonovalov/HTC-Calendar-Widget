@@ -78,10 +78,17 @@ final class WidgetRenderer {
             HtcM10SceneAssetLoader.Scene conditionScene=null;
             if(weather.wmoCode>=0) {
                 try {
-                    String conditionAsset=WmoToHtcWeatherScene.assetName(weather.wmoCode,weather.night);
-                    conditionScene=HtcM10SceneAssetLoader.loadOriginalClockWeatherScene(
+                    // The clock's v14 forecast container uses the matching static
+                    // weather_m_XX scene, not the legacy animated Port/s_XX weather-widget scene.
+                    int iconId=NewDesireWeatherIconMap.iconId(weather.wmoCode,weather.night);
+                    String conditionAsset=String.format(Locale.ROOT,"weather_m_%02d.m10",iconId);
+                    conditionScene=HtcM10SceneAssetLoader.loadWeatherConditionScene(
                             context.getAssets(),conditionAsset);
                     sink.setConditionScene(conditionScene);
+                    // The icon's FxDynamicImage reaches full opacity at frame 30.
+                    // It is a static loaded icon; do not play the unrelated legacy "In"/sunlight timelines.
+                    sink.setConditionSceneFrames(HtcM10ConditionSceneRenderer.staticFrameOverrides(
+                            conditionScene,30f));
                 } catch(IOException|JSONException conditionSceneUnavailable) {
                     // Keep weather text even when the original M10 condition scene is unavailable.
                 }
@@ -92,7 +99,6 @@ final class WidgetRenderer {
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
             session.applyWeatherLayout(weather);
-            session.playConditionIntro();
             Bitmap bitmap=sink.render();
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
             views.setViewVisibility(R.id.date,android.view.View.GONE);
@@ -176,10 +182,8 @@ final class WidgetRenderer {
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
-            conditionSceneTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
-                    conditionScene,scheduler,
-                    (name,frame,controls,completed,event)->sink.setConditionSceneFrames(controls),
-                    null,33L);
+            // The v14 weather_m_XX child is a static icon scene. Its loaded
+            // frame is sampled once by HtcM10ConditionSceneRenderer above.
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
@@ -188,26 +192,11 @@ final class WidgetRenderer {
                     marker,FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                     FusionFxTimeMapFunction.LINEAR);
         }
-        void playConditionIntro() {
-            if(conditionSceneTimeline==null)return;
-            conditionSceneTimeline.playSceneMarker(WmoToHtcWeatherScene.entryMarker(),
-                    FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
-                    FusionFxTimeMapFunction.LINEAR);
-            // HTC WeatherView.setSunAnimate() starts this separate overlay only
-            // for condition 1 (clear daytime); it is not part of the scene's "In" marker.
-            if(conditionScene!=null && "s_01.m10".equals(conditionScene.fileName)
-                    && context.getSharedPreferences("weather_settings",Context.MODE_PRIVATE)
-                            .getBoolean("weather_animation",true)) {
-                conditionSceneTimeline.playMarker("sunlight","weather_overlay_light",
-                        FusionFxPlaybackMode.STOP_AT_END,1.0f,false,0,
-                        FusionFxTimeMapFunction.LINEAR);
-            }
-        }
+
         void stop() {
             controller.stop();
             weatherLayout.stop(weatherLayoutTimelineOffset);
-            if(conditionSceneTimeline!=null)
-                conditionSceneTimeline.stopAll();
+
         }
         void publish() {
             Bitmap bitmap=sink.render();
