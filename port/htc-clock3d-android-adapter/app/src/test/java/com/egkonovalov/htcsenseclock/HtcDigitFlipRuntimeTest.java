@@ -30,8 +30,15 @@ public class HtcDigitFlipRuntimeTest {
                 "0x10",null,Collections.emptyList(),ClockWeatherControlNames.MINUTE_FLIP_TIMELINE,
                 "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
                 Collections.emptyList(),Collections.emptyMap());
-        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",
-                Collections.singletonList(root),Collections.singletonMap(root.name,root));
+        HtcM10SceneAssetLoader.Control tile=new HtcM10SceneAssetLoader.Control(
+                "0x20",root.offset,Collections.emptyList(),
+                ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE,"FxTimelineControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
+                Collections.emptyMap());
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,tile);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new java.util.LinkedHashMap<>();
+        names.put(root.name,root);names.put(tile.name,tile);
+        return new HtcM10SceneAssetLoader.Scene("clock_weather_half.m10",controls,names);
     }
 
     @Test public void twoStepRequestRunsTwoRootAnimationsAndCompletes(){
