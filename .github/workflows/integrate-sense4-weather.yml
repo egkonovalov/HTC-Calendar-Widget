@@ -64,7 +64,7 @@ jobs:
           for name in required:
               entry=mapping.get(name)
               if entry:
-                  asset=root/entry["asset"].removeprefix("htc_textures/")
+                  asset=root/entry["asset"]
                   if not asset.is_file() or asset.stat().st_size==0:
                       missing.append(name+" (mapped file absent)")
           if missing:
