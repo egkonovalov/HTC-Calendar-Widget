@@ -149,6 +149,10 @@ jobs:
                   if name.startswith(('timeline.flip','timeline.tile_flip_anim','timeline.bottom_','timeline.top_')):
                       print(name)
           PY
+          else
+            echo "ROM APKs contain no M10 scene assets; verified Widgets+HTC archive remains the M10 source." \
+              > /tmp/htc-clock/ROM-M10-ASSET-STATUS.md
+          fi
 
       - name: Decompile original New Desire weather implementation
         shell: bash
