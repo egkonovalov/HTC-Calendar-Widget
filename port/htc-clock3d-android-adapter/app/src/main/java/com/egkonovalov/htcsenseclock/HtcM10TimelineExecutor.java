@@ -286,10 +286,21 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         // Its known DigitControl roots delimit the original source ranges.
         long start=decodeOffset(root.offset), target=decodeOffset(child.offset);
         long end=Long.MAX_VALUE;
-        if("timeline.flip_minu".equals(root.name)) {
+        String scopeName=root.name;
+        // HTC DigitControl actually plays the nested tile_flip_anim timeline,
+        // while the M10 export flattens its sprite/text descendants and drops
+        // their parent offsets. Recover that nested timeline's enclosing
+        // flip_minu/flip_ho source range before sampling the animated pose.
+        if("timeline.tile_flip_anim_minu".equals(scopeName)) scopeName="timeline.flip_minu";
+        else if("timeline.tile_flip_anim_ho".equals(scopeName)) scopeName="timeline.flip_ho";
+        if("timeline.flip_minu".equals(scopeName)) {
+            HtcM10SceneAssetLoader.Control outer=scene.timeline(scopeName);
             HtcM10SceneAssetLoader.Control hour=scene.timeline("timeline.flip_ho");
+            if(outer==null||target<decodeOffset(outer.offset)) return false;
             if(hour!=null) end=decodeOffset(hour.offset);
-        } else if("timeline.flip_ho".equals(root.name)) {
+        } else if("timeline.flip_ho".equals(scopeName)) {
+            HtcM10SceneAssetLoader.Control outer=scene.timeline(scopeName);
+            if(outer==null||target<decodeOffset(outer.offset)) return false;
             for(HtcM10SceneAssetLoader.Control candidate:scene.controls)
                 if(candidate.name.startsWith("Clock_weather_type")
                         &&decodeOffset(candidate.offset)>start)
