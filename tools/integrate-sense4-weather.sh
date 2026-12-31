@@ -117,6 +117,19 @@ new=old+'\n        com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider.ref
 if old not in s: raise SystemExit("WeatherActivity onPause selection save target missing")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
+
+# Mirror vertical city swipes to the HTC widget immediately, not only on activity pause.
+p=root/"WeatherActivity.java"
+s=p.read_text(encoding="utf-8")
+old="""        this.index = next;
+        show();"""
+new="""        this.index = next;
+        this.store.prefs.edit().putInt(INDEX, this.index).apply();
+        com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider.refreshFromSense4(this);
+        show();"""
+if old not in s: raise SystemExit("WeatherActivity switchCity target missing")
+s=s.replace(old,new,1)
+p.write_text(s,encoding="utf-8")
 PYFIX
 python3 - "$TMP/decoded" "$APP/src/main" <<'PY'
 import pathlib,shutil,sys,xml.etree.ElementTree as ET
