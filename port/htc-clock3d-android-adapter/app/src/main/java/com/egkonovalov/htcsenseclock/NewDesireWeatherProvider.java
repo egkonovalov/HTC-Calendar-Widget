@@ -133,7 +133,7 @@ public final class NewDesireWeatherProvider {
                     .putString(KEY_CONDITION,snapshot.condition).putString(KEY_HIGH,snapshot.high)
                     .putString(KEY_LOW,snapshot.low).putInt(KEY_WMO,wmo).putInt(KEY_ICON,icon)
                     .putBoolean(KEY_NIGHT,night).putLong(KEY_UPDATED,System.currentTimeMillis());
-            if(tempC!=null)editor.putInt(KEY_TEMP_C,tempC);
+            if(tempC!=null)editor.putInt(KEY_TEMP_C,tempC);else editor.remove(KEY_TEMP_C);
             if(highC!=null)editor.putInt(KEY_HIGH_C,highC);else editor.remove(KEY_HIGH_C);
             if(lowC!=null)editor.putInt(KEY_LOW_C,lowC);else editor.remove(KEY_LOW_C);
             editor.apply();
