@@ -94,7 +94,7 @@ final class WidgetRenderer {
                 }
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
-                    manager,widgetId,scene,sink,conditionScene,
+                    manager,widgetId,scene,sink,conditionScene,names.date,
                     names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
@@ -135,7 +135,14 @@ final class WidgetRenderer {
         for(int id:ids) {
             AnimationSession session=SESSIONS.get(id);
             if(session==null) update(context,manager,id);
-            else session.controller.onTimeChanged(hour,minute);
+            else {
+                session.controller.onTimeChanged(hour,minute);
+                // Keep the date label in step with local calendar time. The
+                // DATE_CHANGED broadcast is the midnight fast path; this tick
+                // also repairs missed broadcasts without waiting for weather refresh.
+                session.sink.setTextLabel(session.dateControl,
+                        new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date()));
+            }
         }
         if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot -> {
             synchronized (WidgetRenderer.class) {
@@ -168,15 +175,17 @@ final class WidgetRenderer {
         final HtcM10TimelineExecutor weatherLayout;
         HtcM10TimelineExecutor forecastContainerTimeline;
         final HtcM10SceneAssetLoader.Scene conditionScene;
+        final String dateControl;
         final String weatherLayoutTimelineOffset;
         final String forecastContainerOffset;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
-                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset,
+                HtcM10SceneAssetLoader.Scene conditionScene,String dateControl,String weatherLayoutTimelineOffset,
                 int initialHour24,int initialMinute,
                 boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.conditionScene=conditionScene;
+            this.dateControl=dateControl;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
             HtcM10SceneAssetLoader.Control forecastContainer=
                     scene.control(ClockWeatherControlNames.FORECAST_CONTAINER);
