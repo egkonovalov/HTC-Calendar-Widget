@@ -58,7 +58,7 @@ jobs:
           import json, pathlib
           root=pathlib.Path("port/htc-clock3d-android-adapter/app/src/main/assets")
           mapping=json.loads((root/"htc_textures/texture-map.json").read_text(encoding="utf-8"))
-          required=("clock_weather_panel.pn","clock_weather_panel_l.pn")
+          required=("clock_weather_panel.png","clock_weather_panel_l.png")
           missing=[name for name in required if name not in mapping]
           for name in required:
               entry=mapping.get(name)
