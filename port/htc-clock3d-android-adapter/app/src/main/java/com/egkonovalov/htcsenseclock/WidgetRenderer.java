@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.provider.AlarmClock;
 import android.widget.RemoteViews;
 import org.json.JSONException;
@@ -24,16 +25,52 @@ final class WidgetRenderer {
     private WidgetRenderer() {}
     private static final Map<Integer, AnimationSession> SESSIONS = new LinkedHashMap<>();
     private static final Map<Integer, WeatherSnapshot> PENDING_WEATHER = new LinkedHashMap<>();
+    private static final String TAG = "HtcSenseWidget";
 
     static synchronized void updateAll(Context context, AppWidgetManager manager, int[] ids) {
         if (ids == null) return;
-        for (int id : ids) update(context, manager, id);
-        Sense4WeatherProvider.refreshIfStale(context, snapshot ->
-                publishWeatherSnapshot(context, manager, ids, snapshot));
+        for (int id : ids) {
+            try { update(context, manager, id); }
+            catch (RuntimeException failure) {
+                Log.e(TAG, "Widget update failed before RemoteViews publication; publishing safe fallback", failure);
+                publishFallback(context, manager, id, WeatherSnapshot.unavailable());
+            }
+        }
+        try {
+            Sense4WeatherProvider.refreshIfStale(context, snapshot ->
+                    publishWeatherSnapshot(context, manager, ids, snapshot));
+        } catch (RuntimeException failure) {
+            Log.e(TAG, "Sense4 refresh scheduling failed; clock fallback remains visible", failure);
+        }
     }
 
     static synchronized void update(Context context, AppWidgetManager manager, int widgetId) {
-        update(context,manager,widgetId,Sense4WeatherProvider.cached(context));
+        WeatherSnapshot snapshot;
+        try { snapshot = Sense4WeatherProvider.cached(context); }
+        catch (RuntimeException failure) {
+            Log.e(TAG, "Unable to read Sense4 cache; showing clock and no-weather state", failure);
+            snapshot = WeatherSnapshot.unavailable();
+        }
+        update(context, manager, widgetId, snapshot);
+    }
+
+    private static void publishFallback(Context context, AppWidgetManager manager,
+            int widgetId, WeatherSnapshot weather) {
+        try {
+            RemoteViews views = baseViews(context, widgetId);
+            views.setViewVisibility(R.id.m10_scene, android.view.View.GONE);
+            views.setViewVisibility(R.id.clock, android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.date, android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.temperature, android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.condition, android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.city, android.view.View.VISIBLE);
+            views.setTextViewText(R.id.temperature, weather.temperature);
+            views.setTextViewText(R.id.condition, weather.condition);
+            views.setTextViewText(R.id.city, weather.city);
+            manager.updateAppWidget(widgetId, views);
+        } catch (RuntimeException publicationFailure) {
+            Log.e(TAG, "Even fallback RemoteViews publication failed", publicationFailure);
+        }
     }
 
     private static synchronized void update(Context context, AppWidgetManager manager,
@@ -109,7 +146,13 @@ final class WidgetRenderer {
             views.setViewVisibility(R.id.city,android.view.View.GONE);
             views.setViewVisibility(R.id.clock,android.view.View.GONE);
         } catch(IOException|JSONException|RuntimeException sceneUnavailable) {
+            Log.e(TAG, "Original HTC M10 scene could not be loaded/rendered; using visible clock fallback", sceneUnavailable);
             views.setViewVisibility(R.id.m10_scene,android.view.View.GONE);
+            views.setViewVisibility(R.id.clock,android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.date,android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.temperature,android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.condition,android.view.View.VISIBLE);
+            views.setViewVisibility(R.id.city,android.view.View.VISIBLE);
             views.setTextViewText(R.id.temperature,weather.temperature);
             views.setTextViewText(R.id.condition,weather.condition+" · "+weather.dailyRange());
             views.setTextViewText(R.id.city,weather.city);
