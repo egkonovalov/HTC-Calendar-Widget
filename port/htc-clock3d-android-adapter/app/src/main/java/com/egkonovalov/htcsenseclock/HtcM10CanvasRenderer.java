@@ -448,6 +448,7 @@ public final class HtcM10CanvasRenderer {
                         verticalAlignmentFromControl(control),ellipsisModeFromControl(control),
                         propertyFloat(control,"FadingEdgeStrength",0f),
                         propertyInt(control,"LabelHeightMode",0),
+                        propertyFloat(control,"Size",0f),
                         false, // Native font-correction state is not serialized/decoded yet.
                         fontSizeFromFontId(fontId(control),style.textSizePx/style.pixelsPerM10Unit)));
             } catch(IllegalArgumentException malformedTransform) {
@@ -474,7 +475,11 @@ public final class HtcM10CanvasRenderer {
                     label.ellipsisMode,label.fontSize,label.fadingEdgeStrength,
                     label.labelHeightMode,label.fontCorrection,layoutHeight);
             float top=metrics.ascent+baseline,bottom=metrics.descent+baseline;
-            float[] local={0f,top,textWidth,top,textWidth,bottom,0f,bottom};
+            // FxTextLabel.Size is the authored horizontal text-area extent in M10 units.
+            // Keep glyph scale unchanged: project the visible text portion into the
+            // source rectangle and clip overflow instead of stretching the string.
+            float clipWidth=label.width>0f?Math.min(textWidth,label.width):textWidth;
+            float[] local={0f,top,clipWidth,top,clipWidth,bottom,0f,bottom};
             float[][] clipVertices=new float[4][6];
             float[] projected=new float[8];
             boolean valid=true;
@@ -620,16 +625,16 @@ public final class HtcM10CanvasRenderer {
         final int sourceOrder;
         final String fontId;
         final int verticalAlignment,ellipsisMode,labelHeightMode;
-        final float fontSize,fadingEdgeStrength;
+        final float fontSize,fadingEdgeStrength,width;
         final boolean fontCorrection;
         PerspectiveLabel(String text,HtcM10HierarchyTransform.World world,int sourceOrder,
                 String fontId,int verticalAlignment,int ellipsisMode,float fadingEdgeStrength,
-                int labelHeightMode,boolean fontCorrection,float fontSize) {
+                int labelHeightMode,float width,boolean fontCorrection,float fontSize) {
             this.text=text; this.world=world; this.sourceOrder=sourceOrder;
             this.fontId=fontId; this.verticalAlignment=verticalAlignment;
             this.ellipsisMode=ellipsisMode; this.fadingEdgeStrength=fadingEdgeStrength;
-            this.labelHeightMode=labelHeightMode; this.fontCorrection=fontCorrection;
-            this.fontSize=fontSize;
+            this.labelHeightMode=labelHeightMode; this.width=width;
+            this.fontCorrection=fontCorrection; this.fontSize=fontSize;
         }
     }
 
