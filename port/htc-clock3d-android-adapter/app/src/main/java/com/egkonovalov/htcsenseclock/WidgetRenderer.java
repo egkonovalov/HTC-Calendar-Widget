@@ -21,15 +21,13 @@ import java.util.Map;
 final class WidgetRenderer {
     private WidgetRenderer() {}
     private static final Map<Integer, AnimationSession> SESSIONS = new LinkedHashMap<>();
+    private static final Map<Integer, WeatherSnapshot> PENDING_WEATHER = new LinkedHashMap<>();
 
     static synchronized void updateAll(Context context, AppWidgetManager manager, int[] ids) {
         if (ids == null) return;
         for (int id : ids) update(context, manager, id);
-        NewDesireWeatherProvider.refreshIfStale(context, snapshot -> {
-            synchronized (WidgetRenderer.class) {
-                for(int id:ids) update(context,manager,id,snapshot);
-            }
-        });
+        NewDesireWeatherProvider.refreshIfStale(context, snapshot ->
+                publishWeatherSnapshot(context, manager, ids, snapshot));
     }
 
     static synchronized void update(Context context, AppWidgetManager manager, int widgetId) {
@@ -120,10 +118,12 @@ final class WidgetRenderer {
     static synchronized void remove(int widgetId) {
         AnimationSession session=SESSIONS.remove(widgetId);
         if(session!=null)session.stop();
+        PENDING_WEATHER.remove(widgetId);
     }
     static synchronized void removeAll() {
         for(AnimationSession session:SESSIONS.values())session.stop();
         SESSIONS.clear();
+        PENDING_WEATHER.clear();
     }
     static synchronized void onDateChanged(Context context) {
         AppWidgetManager manager=AppWidgetManager.getInstance(context);
@@ -161,14 +161,41 @@ final class WidgetRenderer {
                 // also repairs missed broadcasts without waiting for weather refresh.
                 session.sink.setTextLabel(session.dateControl,
                         new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date()));
+                WeatherSnapshot pending=PENDING_WEATHER.get(id);
+                if(pending!=null&&!WeatherRefreshGate.shouldDefer(
+                        session.controller.isHourAnimating(),session.controller.isMinuteAnimating())) {
+                    PENDING_WEATHER.remove(id);
+                    update(context,manager,id,pending);
+                }
             }
         }
-        if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot -> {
-            synchronized (WidgetRenderer.class) {
-                for(int id:ids) update(context,manager,id,snapshot);
-            }
-        });
+        if(ids.length>0) NewDesireWeatherProvider.refreshIfStale(context,snapshot ->
+                publishWeatherSnapshot(context,manager,ids,snapshot));
     }
+
+    private static synchronized void publishWeatherSnapshot(Context context,
+            AppWidgetManager manager,int[] requestedIds,WeatherSnapshot snapshot) {
+        if(requestedIds==null||snapshot==null)return;
+        int[] currentIds=manager.getAppWidgetIds(new android.content.ComponentName(
+                context,HtcSenseClockWidgetProvider.class));
+        for(int id:requestedIds) {
+            boolean stillPresent=false;
+            for(int currentId:currentIds)if(currentId==id){stillPresent=true;break;}
+            if(!stillPresent) {
+                PENDING_WEATHER.remove(id);
+                continue;
+            }
+            AnimationSession session=SESSIONS.get(id);
+            if(session!=null&&WeatherRefreshGate.shouldDefer(
+                    session.controller.isHourAnimating(),session.controller.isMinuteAnimating())) {
+                PENDING_WEATHER.put(id,snapshot);
+            } else {
+                PENDING_WEATHER.remove(id);
+                update(context,manager,id,snapshot);
+            }
+        }
+    }
+
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
         views.setOnClickPendingIntent(R.id.clock_hitbox,clockPendingIntent(context,id));
