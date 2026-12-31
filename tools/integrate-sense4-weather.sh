@@ -97,6 +97,15 @@ new="""        }
 if old not in s: raise SystemExit("WeatherWidgets.widgetCities patch target missing")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
+
+# Persist the Sense4-selected city into the HTC widget immediately when the app closes.
+p=root/"WeatherActivity.java"
+s=p.read_text(encoding="utf-8")
+old='this.store.prefs.edit().putInt(INDEX, this.index).putInt(TAB, this.tab).apply();'
+new=old+'\\n        com.egkonovalov.htcsenseclock.HtcSenseClockWidgetProvider.refreshFromSense4(this);'
+if old not in s: raise SystemExit("WeatherActivity onPause selection save target missing")
+s=s.replace(old,new,1)
+p.write_text(s,encoding="utf-8")
 PYFIX
 python3 - "$TMP/decoded" "$APP/src/main" <<'PY'
 import pathlib,shutil,sys,xml.etree.ElementTree as ET
