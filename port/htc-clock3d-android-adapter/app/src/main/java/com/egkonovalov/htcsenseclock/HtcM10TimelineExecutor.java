@@ -91,12 +91,35 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
                 for(HtcM10SceneAssetLoader.Marker next:control.markers)
                     if(!next.truncated&&next.frame>item.frame&&next.frame<endFrame)
                         endFrame=next.frame;
-                if(endFrame==Integer.MAX_VALUE) endFrame=item.frame;
+                if(endFrame==Integer.MAX_VALUE) {
+                    // A final marker (notably the weather container's "Rest")
+                    // runs to the last decoded keyframe of its descendant scene.
+                    // Treating it as a zero-length range completes synchronously;
+                    // a looping completion listener then recursively starts it
+                    // again until the stack overflows.
+                    endFrame=lastDescendantFrame(control);
+                    if(endFrame<=item.frame) return;
+                }
                 playFrames(name,item.frame,endFrame,mode,speed,trigger,delay,map);
                 return;
             }
         }
     }
+    /** Last decoded keyframe among controls owned by this timeline. */
+    private int lastDescendantFrame(HtcM10SceneAssetLoader.Control root) {
+        int last=-1;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if(!isDescendantOrSelf(control,root)) continue;
+            for(HtcM10SceneAssetLoader.Property property:control.properties.values()) {
+                HtcM10DecodedTrack track=property.track;
+                if(track==null) continue;
+                int[] frames=track.frames();
+                if(frames.length>0) last=Math.max(last,frames[frames.length-1]);
+            }
+        }
+        return last;
+    }
+
     @Override public void playFrames(String name, int start, int end,
             FusionFxPlaybackMode mode, float speed, boolean trigger,
             int delay, FusionFxTimeMapFunction map) {
