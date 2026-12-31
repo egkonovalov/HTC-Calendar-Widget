@@ -32,7 +32,7 @@ public class HtcDigitFlipRuntimeTest {
                 Collections.emptyList(),Collections.emptyMap());
         HtcM10SceneAssetLoader.Control tile=new HtcM10SceneAssetLoader.Control(
                 "0x20",root.offset,Collections.emptyList(),
-                ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE,"FxTimelineControl",
+                ClockWeatherControlNames.MINUTE_FLIP_ANIMATION,"FxTimelineControl",
                 null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
                 Collections.emptyMap());
         List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,tile);
