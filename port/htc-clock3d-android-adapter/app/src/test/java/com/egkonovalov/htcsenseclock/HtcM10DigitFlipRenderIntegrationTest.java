@@ -72,6 +72,48 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         controller.stop();
     }
 
+    @Test public void originalM10HourFlipChangesSpritePoseAndRenderedPixels() throws Exception {
+        Application app=RuntimeEnvironment.getApplication();
+        AssetManager assets=app.getAssets();
+        try { assets.open("htc_m10/clock_weather_half.m10.json").close(); }
+        catch(IOException notStaged) { Assume.assumeTrue("M10 runtime assets are staged in full build workflow",false); }
+        HtcM10SceneAssetLoader.Scene scene=HtcM10SceneAssetLoader.load(
+                assets,"clock_weather_half.m10");
+        ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(true);
+        Map<String,String> labels=new LinkedHashMap<>();
+        labels.put(names.date,"ср, 31 дек");
+        labels.put(names.cityName,"Киев");
+        labels.put(names.condition,"Переменная облачность");
+        labels.put(names.currentTemperature,"-3°");
+        labels.put(names.infoLabel,"В 0° Н -6°");
+        labels.put(names.highIndicator,"В");
+        HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
+                assets,scene,530,344,1f,true,labels,12,34);
+        Bitmap initial=sink.render();
+        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x2a6b4");
+        assertNotNull("expected original hour digit sprite",sprite);
+        HtcM10HierarchyTransform.World before=HtcM10HierarchyTransform.resolve(
+                scene,sprite,sink.sampledFrames());
+
+        FakeScheduler scheduler=new FakeScheduler();
+        HtcClockDigitPlaybackController controller=new HtcClockDigitPlaybackController(
+                scene,scheduler,sink,12,34,33L,true);
+        controller.onTimeChanged(13,34);
+        scheduler.advanceTo(165L);
+
+        HtcM10HierarchyTransform.World during=HtcM10HierarchyTransform.resolve(
+                scene,sprite,sink.sampledFrames());
+        float rotationDelta=Math.abs(before.rotation[0]-during.rotation[0])
+                +Math.abs(before.rotation[1]-during.rotation[1])
+                +Math.abs(before.rotation[2]-during.rotation[2])
+                +Math.abs(before.rotation[3]-during.rotation[3]);
+        assertTrue("sampled original hour flip track must rotate its digit sprite",
+                rotationDelta>0.01f);
+        assertTrue("hour mid-flip must alter the rendered M10 image",
+                differentPixels(initial,sink.render())>20);
+        controller.stop();
+    }
+
     private static int nonTransparentPixels(Bitmap bitmap) {
         int count=0;
         for(int y=0;y<bitmap.getHeight();y++) for(int x=0;x<bitmap.getWidth();x++)
