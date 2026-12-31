@@ -1,7 +1,7 @@
 package com.egkonovalov.htcsenseclock;
 
 /**
- * Maps New Desire's WMO weather code to the original HTC clock widget's M10 v2
+ * Maps Sense4's WMO weather code to the original HTC clock widget's M10 v2
  * s_XX scene. These are the exact assets loaded by WeatherView.setTodayImage().
  */
 public final class WmoToHtcWeatherScene {
@@ -9,7 +9,7 @@ public final class WmoToHtcWeatherScene {
 
     /** Returns the HTC weather condition scene ID (1..44). */
     public static int sceneId(int wmoCode, boolean night) {
-        return NewDesireWeatherIconMap.iconId(wmoCode, night);
+        return Sense4HtcWeatherSceneMap.iconId(wmoCode, !night);
     }
 
     /** Exact same-release HTC M10 v14 asset basename. */
