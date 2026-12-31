@@ -621,7 +621,7 @@ public final class HtcM10CanvasRenderer {
             if(truncated) break;
         }
         if(result.isEmpty()) return new String[]{text};
-        if(truncated) { int last=result.size()-1; result.set(last,android.text.TextUtils.ellipsize(result.get(last)+"…",paint,width,android.text.TextUtils.TruncateAt.END).toString()); }
+        if(truncated) { int last=result.size()-1; android.text.TextPaint textPaint=new android.text.TextPaint(paint); result.set(last,android.text.TextUtils.ellipsize(result.get(last)+"…",textPaint,width,android.text.TextUtils.TruncateAt.END).toString()); }
         return result.toArray(new String[0]);
     }
 
