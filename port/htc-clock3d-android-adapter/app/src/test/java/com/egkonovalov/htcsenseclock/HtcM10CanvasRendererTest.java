@@ -134,4 +134,24 @@ public class HtcM10CanvasRendererTest {
         byName.put(name,control);
         byOffset.put(offset,control);
     }
+    @Test public void digitTexturePrefersExplicitParentOverFlattenedSourceOrder() {
+        java.util.List<HtcM10SceneAssetLoader.Control> controls=new java.util.ArrayList<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byName=new LinkedHashMap<>();
+        Map<String,HtcM10SceneAssetLoader.Control> byOffset=new LinkedHashMap<>();
+        addControl(controls,byName,byOffset,"0x10","timeline.flip_minu","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x20","timeline.bottom_0_minu","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x30","timeline.first","FxTimelineControl");
+        addControl(controls,byName,byOffset,"0x40","timeline.second","FxTimelineControl");
+        HtcM10SceneAssetLoader.Control sprite=new HtcM10SceneAssetLoader.Control(
+                "0x50","0x30",Collections.emptyList(),"9_top","FxTextureControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),Collections.emptyMap());
+        controls.add(sprite); byName.put(sprite.name,sprite); byOffset.put(sprite.offset,sprite);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,byName,byOffset);
+        Map<String,Float> frames=new LinkedHashMap<>();
+        frames.put("0x30",7f);
+        frames.put("0x40",2f);
+        assertEquals("0x30",HtcM10CanvasRenderer.digitTimelineForControl(scene,sprite,frames));
+    }
+
 }
