@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Lazy, cached access to the exact APK textures extracted from HTC resources. */
 public final class HtcM10TextureAssetLoader {
@@ -65,6 +67,19 @@ public final class HtcM10TextureAssetLoader {
             bitmapCache.put(key, decoded);
             return decoded;
         }
+    }
+
+    /** Returns M10 image-control names that have no exact texture-map entry. */
+    public List<String> missingTextureControls(HtcM10SceneAssetLoader.Scene scene) {
+        List<String> missing = new ArrayList<>();
+        if (scene == null) return missing;
+        for (HtcM10SceneAssetLoader.Control control : scene.controls) {
+            if (HtcM10TextureNameResolver.looksLikeTextureControl(control.name)
+                    && resolveKey(control.name) == null) {
+                missing.add(control.name);
+            }
+        }
+        return Collections.unmodifiableList(missing);
     }
 
     public Map<String, String> assetPaths() { return assetByKey; }
