@@ -79,7 +79,7 @@ final class WidgetRenderer {
             if(weather.wmoCode>=0) {
                 try {
                     String conditionAsset=WmoToHtcWeatherScene.assetName(weather.wmoCode,weather.night);
-                    conditionScene=HtcM10SceneAssetLoader.loadWeatherConditionScene(
+                    conditionScene=HtcM10SceneAssetLoader.loadOriginalClockWeatherScene(
                             context.getAssets(),conditionAsset);
                     sink.setConditionScene(conditionScene);
                 } catch(IOException|JSONException conditionSceneUnavailable) {
@@ -87,8 +87,9 @@ final class WidgetRenderer {
                 }
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
-                    manager,widgetId,scene,sink,conditionScene,names.weatherTypeTimelineOffset,
-                    initialHour24,initialMinute,twentyFourHour);
+                    manager,widgetId,scene,sink,conditionScene,
+                    WmoToHtcWeatherScene.timelineName(weather.wmoCode,weather.night),
+                    names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
             session.applyWeatherLayout(weather);
@@ -159,28 +160,27 @@ final class WidgetRenderer {
         final HtcM10ClockDigitRenderSink sink;
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
-        final HtcM10TimelineExecutor conditionContainerTimeline;
+        final HtcM10TimelineExecutor conditionSceneTimeline;
+        final String conditionTimelineName;
         final String weatherLayoutTimelineOffset;
-        static final String CONDITION_CONTAINER="scenecontainer.forecast_weather_sta";
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
-                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset,
-                int initialHour24,int initialMinute,boolean twentyFourHour) {
+                HtcM10SceneAssetLoader.Scene conditionScene,String conditionTimelineName,
+                String weatherLayoutTimelineOffset,int initialHour24,int initialMinute,
+                boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
+            this.conditionTimelineName=conditionTimelineName;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
                     sink,initialHour24,initialMinute,33L,twentyFourHour);
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
-            conditionContainerTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
-                    scene,scheduler,
-                    (name,frame,controls,completed,event)->sink.onConditionContainerFrame(controls),
-                    (name,event)->onConditionContainerPlaybackComplete(name),33L);
-            if(conditionScene!=null)
-                sink.setConditionSceneFrames(
-                        HtcM10ConditionSceneRenderer.staticFrameOverrides(conditionScene,30f));
+            conditionSceneTimeline=conditionScene==null?null:new HtcM10TimelineExecutor(
+                    conditionScene,scheduler,
+                    (name,frame,controls,completed,event)->sink.setConditionSceneFrames(controls),
+                    null,33L);
         }
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
@@ -190,22 +190,16 @@ final class WidgetRenderer {
                     FusionFxTimeMapFunction.LINEAR);
         }
         void playConditionIntro() {
-            if(conditionContainerTimeline!=null)
-                conditionContainerTimeline.playMarker(CONDITION_CONTAINER,"In",
-                        FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
-                        FusionFxTimeMapFunction.LINEAR);
-        }
-        void onConditionContainerPlaybackComplete(String name) {
-            if(conditionContainerTimeline!=null&&CONDITION_CONTAINER.equals(name))
-                conditionContainerTimeline.playMarker(CONDITION_CONTAINER,"Rest",
-                        FusionFxPlaybackMode.LOOPING,1.0f,true,0,
-                        FusionFxTimeMapFunction.LINEAR);
+            if(conditionSceneTimeline!=null)
+                conditionSceneTimeline.playMarker(conditionTimelineName,
+                        WmoToHtcWeatherScene.entryMarker(),FusionFxPlaybackMode.STOP_AT_END,
+                        1.0f,true,0,FusionFxTimeMapFunction.LINEAR);
         }
         void stop() {
             controller.stop();
             weatherLayout.stop(weatherLayoutTimelineOffset);
-            if(conditionContainerTimeline!=null)
-                conditionContainerTimeline.stop(CONDITION_CONTAINER);
+            if(conditionSceneTimeline!=null)
+                conditionSceneTimeline.stop(conditionTimelineName);
         }
         void publish() {
             Bitmap bitmap=sink.render();
