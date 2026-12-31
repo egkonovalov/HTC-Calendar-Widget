@@ -198,6 +198,7 @@ jobs:
           path: |
             port/htc-clock3d-android-adapter/app/build/reports/tests/testDebugUnitTest/
             port/htc-clock3d-android-adapter/app/build/test-results/testDebugUnitTest/
+            port/htc-clock3d-android-adapter/app/build/reports/clock-render-diagnostics/
           if-no-files-found: ignore
       - name: Assemble Android debug APK
         run: gradle :app:assembleDebug
