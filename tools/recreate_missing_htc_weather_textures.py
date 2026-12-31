@@ -63,11 +63,12 @@ def over(pixels, x, y, rgba):
     out_a = a + pa * (255 - a) // 255
     if out_a == 0:
         return
+    # Clamp channel values: integer alpha rounding can otherwise produce 256.
     pixels[i] = (
-        (r * a + pr * pa * (255 - a) // 255) // out_a,
-        (g * a + pg * pa * (255 - a) // 255) // out_a,
-        (b * a + pb * pa * (255 - a) // 255) // out_a,
-        out_a,
+        min(255, (r * a + pr * pa * (255 - a) // 255) // out_a),
+        min(255, (g * a + pg * pa * (255 - a) // 255) // out_a),
+        min(255, (b * a + pb * pa * (255 - a) // 255) // out_a),
+        min(255, out_a),
     )
 
 
