@@ -17,6 +17,7 @@ done
 curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire+Launcher+0.1.23-ru_sign.apk" -o "$TMP/NewDesireLauncher.apk"
 echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  $TMP/NewDesireLauncher.apk" | sha256sum -c -
 mkdir -p "$TMP/htc-m10-source/Port"
+unzip -j -o "$TMP/HtcWeather3DWidget.apk" 'assets/Port/*.m10' -d "$TMP/htc-m10-source/Port"
 python3 - "$TMP" <<'PY'
 import io, pathlib, sys, zipfile
 tmp=pathlib.Path(sys.argv[1])
