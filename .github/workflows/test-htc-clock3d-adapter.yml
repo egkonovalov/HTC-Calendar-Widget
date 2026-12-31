@@ -150,6 +150,7 @@ jobs:
           print(f'original_new_desire_ru_txt_bytes={len(data)} weather_labels=39')
           PY
       - name: Upload original HTC M10 v14 source tree and properties
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: htc-m10-v14-source-structure
