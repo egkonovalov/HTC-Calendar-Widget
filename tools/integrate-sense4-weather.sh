@@ -40,8 +40,11 @@ s=re.sub(r'(?m)^(\s*)String json = OpenMeteo\.forecast\(c\.lat, c\.lon\);',
 p.write_text(s,encoding="utf-8")
 p=root/"WeatherScene.java"
 s=p.read_text(encoding="utf-8")
-s=s.replace("int i3 = true;", "boolean i3 = true;")
-s=s.replace("int c2 = 0;", "boolean c2 = false;")
+ s=s.replace("int i3 = true;", "int i3 = 1;")
+s=s.replace("weatherScene.sprite[i8] = in.readUnsignedByte() != 0 ? i3 : c2;",
+            "weatherScene.sprite[i8] = in.readUnsignedByte() != 0 ? i3 != 0 : c2 != 0;")
+s=s.replace("weatherScene.visible[i8] = in.readUnsignedByte() != 0 ? i3 : c2;",
+            "weatherScene.visible[i8] = in.readUnsignedByte() != 0 ? i3 != 0 : c2 != 0;")
 p.write_text(s,encoding="utf-8")
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
