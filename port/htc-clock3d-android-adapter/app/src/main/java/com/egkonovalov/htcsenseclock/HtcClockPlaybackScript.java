@@ -39,12 +39,12 @@ public final class HtcClockPlaybackScript {
 
     /** Play the original nested minute tile animation selected by HTC DigitControl.mRoot. */
     public static boolean playMinuteFlip(FusionFxControlPort port, int flipCount) {
-        return playDigitFlip(port, ClockWeatherControlNames.MINUTE_FLIP_ANIMATION, flipCount);
+        return playDigitFlip(port, ClockWeatherControlNames.MINUTE_TILE_FLIP_TIMELINE, flipCount);
     }
 
     /** Play the original nested hour tile animation selected by HTC DigitControl.mRoot. */
     public static boolean playHourFlip(FusionFxControlPort port, int flipCount) {
-        return playDigitFlip(port, ClockWeatherControlNames.HOUR_FLIP_ANIMATION, flipCount);
+        return playDigitFlip(port, ClockWeatherControlNames.HOUR_TILE_FLIP_TIMELINE, flipCount);
     }
 
     /** Original WeatherView selects layout from max(H-temp length, L-temp length). */
