@@ -75,7 +75,7 @@ final class WidgetRenderer {
                 }
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
-                    manager,widgetId,scene,sink,conditionScene);
+                    manager,widgetId,scene,sink,conditionScene,names.weatherTypeTimelineOffset);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
             session.applyWeatherLayout(weather);
@@ -140,11 +140,13 @@ final class WidgetRenderer {
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
         final HtcM10TimelineExecutor conditionContainerTimeline;
+        final String weatherLayoutTimelineOffset;
         static final String CONDITION_CONTAINER="scenecontainer.forecast_weather_sta";
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
-                HtcM10SceneAssetLoader.Scene conditionScene) {
+                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
+            this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
                     sink,sink.completedHour(),sink.completedMinute(),33L);
@@ -162,7 +164,7 @@ final class WidgetRenderer {
         void applyWeatherLayout(WeatherSnapshot weather) {
             String marker=HtcClockPlaybackScript.weatherTemperatureLayoutMarker(
                     weather.high,weather.low);
-            weatherLayout.playMarker(ClockWeatherControlNames.WEATHER_TYPE_TIMELINE,
+            weatherLayout.playMarkerAtOffset(weatherLayoutTimelineOffset,
                     marker,FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                     FusionFxTimeMapFunction.LINEAR);
         }
