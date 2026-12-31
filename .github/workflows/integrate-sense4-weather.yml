@@ -67,7 +67,8 @@ jobs:
           grep -E "^assets/htc_m10_weather/.*\\.json$" /tmp/combined-apk-files.txt
           grep -E "^assets/htc_m10_weather_clock/s_.*\\.m10\\.json$" /tmp/combined-apk-files.txt
           grep -E "^assets/htc_textures/.*\\.(webp|png)$" /tmp/combined-apk-files.txt
-          aapt dump badging "$APK" | grep -E "package:|launchable-activity:"
+          aapt dump badging "$APK" | grep "^package:"
+          aapt dump badging "$APK" | grep "^launchable-activity:"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,6 +76,13 @@ jobs:
           path: port/htc-clock3d-android-adapter/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sense4-decompiled-source-review
+          path: ${{ runner.temp }}/sense4-integration/jadx/sources/io/github/neptaligonzalez7/weather4/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
