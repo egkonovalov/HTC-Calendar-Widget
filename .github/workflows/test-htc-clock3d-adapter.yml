@@ -26,6 +26,10 @@ on:
       - 'tools/recreate_missing_htc_weather_textures.py'
       - 'tests/test_recreate_missing_htc_weather_textures.py'
 
+concurrency:
+  group: htc-clock3d-android16-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
