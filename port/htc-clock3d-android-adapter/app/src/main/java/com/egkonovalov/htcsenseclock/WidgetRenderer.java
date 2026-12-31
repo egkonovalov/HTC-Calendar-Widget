@@ -134,11 +134,17 @@ final class WidgetRenderer {
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
                     manager,widgetId,scene,sink,conditionScene,names.date,
                     names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
+            java.util.List<String> missingTextures=sink.missingTextureControls();
+            if(!missingTextures.isEmpty()) {
+                Log.w(TAG,"M10 scene has "+missingTextures.size()
+                        +" unresolved texture controls: "+missingTextures.subList(
+                                0,Math.min(20,missingTextures.size())));
+            }
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
             session.playForecastContainerIntro();
             session.applyWeatherLayout(weather);
-            Bitmap bitmap=sink.render();
+            Bitmap bitmap=requireVisibleBitmap(sink.render(),widthPx,heightPx);
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
             views.setViewVisibility(R.id.date,android.view.View.GONE);
             views.setViewVisibility(R.id.temperature,android.view.View.GONE);
@@ -241,6 +247,35 @@ final class WidgetRenderer {
         }
     }
 
+    private static Bitmap requireVisibleBitmap(Bitmap bitmap,int expectedWidth,int expectedHeight)
+            throws IOException {
+        if(bitmap==null||bitmap.isRecycled())
+            throw new IOException("M10 renderer returned a null or recycled Bitmap");
+        int width=bitmap.getWidth(),height=bitmap.getHeight();
+        if(width<=0||height<=0||(expectedWidth>0&&width!=expectedWidth)
+                ||(expectedHeight>0&&height!=expectedHeight))
+            throw new IOException("M10 Bitmap has invalid dimensions: "+width+"x"+height
+                    +", expected "+expectedWidth+"x"+expectedHeight);
+        int[] pixels=new int[width*height];
+        bitmap.getPixels(pixels,0,width,0,0,width,height);
+        int visible=0,minX=width,minY=height,maxX=-1,maxY=-1;
+        for(int y=0;y<height;y++) for(int x=0;x<width;x++) {
+            if(android.graphics.Color.alpha(pixels[y*width+x])>8) {
+                visible++;
+                if(x<minX)minX=x;
+                if(x>maxX)maxX=x;
+                if(y<minY)minY=y;
+                if(y>maxY)maxY=y;
+            }
+        }
+        if(visible<12||maxX-minX<2||maxY-minY<2)
+            throw new IOException("M10 renderer returned an effectively transparent frame: "
+                    +visible+" visible pixels in "+width+"x"+height);
+        Log.i(TAG,"M10 frame validated: "+width+"x"+height+", visiblePixels="+visible
+                +", bounds=["+minX+","+minY+".."+maxX+","+maxY+"]");
+        return bitmap;
+    }
+
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
         views.setOnClickPendingIntent(R.id.clock_hitbox,clockPendingIntent(context,id));
@@ -318,7 +353,19 @@ final class WidgetRenderer {
                 forecastContainerTimeline.stop(forecastContainerOffset);
         }
         void publish() {
-            Bitmap bitmap=sink.render();
+            Bitmap bitmap;
+            try {
+                bitmap=requireVisibleBitmap(sink.render(),-1,-1);
+            } catch(IOException|RuntimeException invalidFrame) {
+                Log.e(TAG,"M10 animation produced an invalid frame; restoring visible fallback",invalidFrame);
+                if(SESSIONS.get(widgetId)==this) SESSIONS.remove(widgetId);
+                stop();
+                WeatherSnapshot cached;
+                try { cached=Sense4WeatherProvider.cached(context); }
+                catch(RuntimeException unavailable) { cached=WeatherSnapshot.unavailable(); }
+                publishFallback(context,manager,widgetId,cached);
+                return;
+            }
             HtcM10SceneHitTester.Bounds weatherBounds=sink.weatherHitboxBounds();
             RemoteViews views=baseViews(context,widgetId);
             views.setImageViewBitmap(R.id.m10_scene,bitmap);
