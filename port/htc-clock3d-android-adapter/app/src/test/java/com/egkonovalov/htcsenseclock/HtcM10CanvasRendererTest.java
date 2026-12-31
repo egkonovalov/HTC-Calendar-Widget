@@ -9,6 +9,17 @@ import static org.junit.Assert.*;
 
 public class HtcM10CanvasRendererTest {
 
+
+    @Test public void unknownNativeFontCorrectionIsDisabledInsteadOfBorrowingShadowDistance()
+            throws Exception {
+        android.graphics.Paint.FontMetrics metrics=new android.graphics.Paint.FontMetrics();
+        metrics.ascent=-10f;
+        metrics.descent=3f;
+        float baseline=HtcM10CanvasRenderer.nativeVerticalPositionAdjustment(
+                metrics,1,0,20f,0f,0,false,13f);
+        assertEquals(0f,baseline,0f);
+    }
+
     @Test public void authoredRootViewportUsesClockSceneDimensionsNotRosieContainerPadding()
             throws org.json.JSONException {
         Map<String,HtcM10SceneAssetLoader.Property> properties=new LinkedHashMap<>();
