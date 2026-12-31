@@ -55,9 +55,9 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         labels.put(names.infoLabel,"В 0° Н -6°");
         labels.put(names.highIndicator,"В");
         HtcM10TextureAssetLoader textures=HtcM10TextureAssetLoader.open(assets);
-        HtcM10SceneAssetLoader.Control digitSprite=scene.controlAtOffset("0x5298");
+        HtcM10SceneAssetLoader.Control digitSprite=scene.controlAtOffset("0x74f4");
         assertNotNull("original digit sprite must exist",digitSprite);
-        assertEquals("common_digit_9.png",textures.resolveKey(digitSprite.name));
+        assertEquals("common_digit_3.png",textures.resolveKey(digitSprite.name));
         Bitmap digitTexture=textures.bitmapFor(digitSprite.name);
         assertNotNull("original digit PNG must decode",digitTexture);
         assertTrue("original digit PNG must contain visible pixels",
@@ -86,8 +86,8 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         assertTrue("original clock M10 must draw visible textured content",
                 nonTransparentPixels(initial)>100);
 
-        // This is the original 9_top texture in the minute first-digit stack.
-        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x5298");
+        // This is the original 3_top texture in the minute first-digit stack.
+        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x74f4");
         assertNotNull("expected original minute digit sprite",sprite);
         HtcM10HierarchyTransform.World before=HtcM10HierarchyTransform.resolve(
                 scene,sprite,sink.sampledFrames());
@@ -132,7 +132,7 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                 assets,scene,530,344,1f,true,labels,12,34);
         Bitmap initial=sink.render();
-        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x2a6b4");
+        HtcM10SceneAssetLoader.Control sprite=scene.controlAtOffset("0x2d488");
         assertNotNull("expected original hour digit sprite",sprite);
         HtcM10HierarchyTransform.World before=HtcM10HierarchyTransform.resolve(
                 scene,sprite,sink.sampledFrames());
