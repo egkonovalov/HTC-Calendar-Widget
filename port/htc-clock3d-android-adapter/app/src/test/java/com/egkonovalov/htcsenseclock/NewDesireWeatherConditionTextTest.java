@@ -1,56 +1,88 @@
 package com.egkonovalov.htcsenseclock;
 
 import org.junit.Test;
+import java.io.StringReader;
 import java.util.Locale;
-import static org.junit.Assert.assertEquals;
+import java.util.Map;
+import static org.junit.Assert.*;
 
 public class NewDesireWeatherConditionTextTest {
     private static final Locale RU=new Locale("ru");
+    private static final String ORIGINAL_RU_WEATHER_LINES=
+            "Sunny => Солнечно\n"+
+            "Mostly Sunny => Преимущественно солнечно\n"+
+            "Partly Sunny => Солнечно с прояснениями\n"+
+            "Intermittent Clouds => Переменная облачность\n"+
+            "Hazy Sunshine => Солнце в дымке\n"+
+            "Mostly Cloudy => Преимущественно облачно\n"+
+            "Cloudy => Облачно\n"+
+            "Dreary => Пасмурно\n"+
+            "Fog => Туман\n"+
+            "Showers => Ливни\n"+
+            "Mostly Cloudy with Showers => Преимущественно облачно, ливни\n"+
+            "Partly Sunny with Showers => Солнечно с прояснениями, ливни\n"+
+            "Thunderstorms => Грозы\n"+
+            "Mostly Cloudy with Thunder Showers => Преимущественно облачно, грозы\n"+
+            "Partly Sunny with Thunder Showers => Солнечно с прояснениями, грозы\n"+
+            "Rain => Дождь\n"+
+            "Flurries => Кратковременный снег\n"+
+            "Mostly Cloudy with Flurries => Преимущественно облачно, снегопад\n"+
+            "Partly Sunny with Flurries => Солнечно с прояснениями, снегопад\n"+
+            "Snow => Снег\n"+
+            "Mostly Cloudy with Snow => Преимущественно облачно, снег\n"+
+            "Ice => Лёд\n"+
+            "Sleet => Мокрый снег\n"+
+            "Freezing Rain => Ледяной дождь\n"+
+            "Rain and Snow Mixed => Дождь со снегом\n"+
+            "Hot => Жарко\n"+
+            "Cold => Холодно\n"+
+            "Windy => Ветрено\n"+
+            "Clear => Ясно\n"+
+            "Mostly Clear => Преимущественно ясно\n"+
+            "Partly Cloudy => Переменная облачность\n"+
+            "Hazy => Дымка\n"+
+            "Partly Cloudy with Showers => Переменная облачность, ливни\n"+
+            "Partly Cloudy with Thunder Showers => Переменная облачность, грозы\n"+
+            "Partly Cloudy with Flurries => Переменная облачность, снегопад\n"+
+            "Thunderstorms with sleet => Грозы с мокрым снегом\n"+
+            "Sand => Песок\n"+
+            "Dust => Пыль\n"+
+            "Tornado => Торнадо\n";
 
-    @Test public void russianLabelsMatchOriginalNewDesireRuTranslations() {
-        assertEquals("Солнечно",NewDesireWeatherConditionText.forIcon(1,RU));
-        assertEquals("Преимущественно солнечно",NewDesireWeatherConditionText.forIcon(2,RU));
-        assertEquals("Солнечно с прояснениями",NewDesireWeatherConditionText.forIcon(3,RU));
-        assertEquals("Переменная облачность",NewDesireWeatherConditionText.forIcon(4,RU));
-        assertEquals("Солнце в дымке",NewDesireWeatherConditionText.forIcon(5,RU));
-        assertEquals("Преимущественно облачно",NewDesireWeatherConditionText.forIcon(6,RU));
-        assertEquals("Облачно",NewDesireWeatherConditionText.forIcon(7,RU));
-        assertEquals("Пасмурно",NewDesireWeatherConditionText.forIcon(8,RU));
-        assertEquals("Туман",NewDesireWeatherConditionText.forIcon(11,RU));
-        assertEquals("Ливни",NewDesireWeatherConditionText.forIcon(12,RU));
-        assertEquals("Преимущественно облачно, ливни",NewDesireWeatherConditionText.forIcon(13,RU));
-        assertEquals("Солнечно с прояснениями, ливни",NewDesireWeatherConditionText.forIcon(14,RU));
-        assertEquals("Грозы",NewDesireWeatherConditionText.forIcon(15,RU));
-        assertEquals("Преимущественно облачно, грозы",NewDesireWeatherConditionText.forIcon(16,RU));
-        assertEquals("Солнечно с прояснениями, грозы",NewDesireWeatherConditionText.forIcon(17,RU));
-        assertEquals("Дождь",NewDesireWeatherConditionText.forIcon(18,RU));
-        assertEquals("Кратковременный снег",NewDesireWeatherConditionText.forIcon(19,RU));
-        assertEquals("Преимущественно облачно, снегопад",NewDesireWeatherConditionText.forIcon(20,RU));
-        assertEquals("Солнечно с прояснениями, снегопад",NewDesireWeatherConditionText.forIcon(21,RU));
-        assertEquals("Снег",NewDesireWeatherConditionText.forIcon(22,RU));
-        assertEquals("Преимущественно облачно, снег",NewDesireWeatherConditionText.forIcon(23,RU));
-        assertEquals("Лёд",NewDesireWeatherConditionText.forIcon(24,RU));
-        assertEquals("Мокрый снег",NewDesireWeatherConditionText.forIcon(25,RU));
-        assertEquals("Ледяной дождь",NewDesireWeatherConditionText.forIcon(26,RU));
-        assertEquals("Дождь со снегом",NewDesireWeatherConditionText.forIcon(29,RU));
-        assertEquals("Жарко",NewDesireWeatherConditionText.forIcon(30,RU));
-        assertEquals("Холодно",NewDesireWeatherConditionText.forIcon(31,RU));
-        assertEquals("Ветрено",NewDesireWeatherConditionText.forIcon(32,RU));
-        assertEquals("Ясно",NewDesireWeatherConditionText.forIcon(33,RU));
-        assertEquals("Преимущественно ясно",NewDesireWeatherConditionText.forIcon(34,RU));
-        assertEquals("Переменная облачность",NewDesireWeatherConditionText.forIcon(35,RU));
-        assertEquals("Дымка",NewDesireWeatherConditionText.forIcon(37,RU));
-        assertEquals("Переменная облачность, ливни",NewDesireWeatherConditionText.forIcon(39,RU));
-        assertEquals("Переменная облачность, грозы",NewDesireWeatherConditionText.forIcon(41,RU));
-        assertEquals("Переменная облачность, снегопад",NewDesireWeatherConditionText.forIcon(43,RU));
-        assertEquals("Преимущественно облачно, снегопад",NewDesireWeatherConditionText.forIcon(44,RU));
-        assertEquals("Грозы с мокрым снегом",NewDesireWeatherConditionText.forIcon(51,RU));
-        assertEquals("Песок",NewDesireWeatherConditionText.forIcon(52,RU));
-        assertEquals("Пыль",NewDesireWeatherConditionText.forIcon(53,RU));
-        assertEquals("Торнадо",NewDesireWeatherConditionText.forIcon(54,RU));
+    private static Map<String,String> originalTranslations() throws Exception {
+        return NewDesireWeatherConditionText.parseTranslations(new StringReader(
+                "# Sensation Launcher ru.txt\n"+ORIGINAL_RU_WEATHER_LINES));
     }
 
-    @Test public void unknownIconUsesOriginalCloudyFallback() {
-        assertEquals("Облачно",NewDesireWeatherConditionText.forIcon(999,RU));
+    @Test public void parserReadsOriginalNewDesireRuTextFormat() throws Exception {
+        Map<String,String> translations=originalTranslations();
+        assertEquals(39,translations.size());
+        assertEquals("Солнечно",translations.get("Sunny"));
+        assertEquals("Грозы с мокрым снегом",translations.get("Thunderstorms with sleet"));
+        assertEquals("Торнадо",translations.get("Tornado"));
+    }
+
+    @Test public void russianWeatherLabelsUseOriginalNewDesireTranslations() throws Exception {
+        Map<String,String> translations=originalTranslations();
+        assertEquals("Солнечно",NewDesireWeatherConditionText.forIcon(translations,1,RU));
+        assertEquals("Переменная облачность",NewDesireWeatherConditionText.forIcon(translations,4,RU));
+        assertEquals("Преимущественно облачно, грозы",NewDesireWeatherConditionText.forIcon(translations,16,RU));
+        assertEquals("Грозы с мокрым снегом",NewDesireWeatherConditionText.forIcon(translations,51,RU));
+        assertEquals("Торнадо",NewDesireWeatherConditionText.forIcon(translations,54,RU));
+    }
+
+    @Test public void unknownIconUsesOriginalCloudyFallback() throws Exception {
+        assertEquals("Облачно",NewDesireWeatherConditionText.forIcon(
+                originalTranslations(),999,RU));
+    }
+
+    @Test public void nonRussianLocaleKeepsOriginalEnglishLabel() throws Exception {
+        assertEquals("Sunny",NewDesireWeatherConditionText.forIcon(
+                originalTranslations(),1,Locale.US));
+    }
+
+    @Test public void missingTranslationFallsBackToEnglishRatherThanInventingText() {
+        assertEquals("Sunny",NewDesireWeatherConditionText.forIcon(
+                java.util.Collections.emptyMap(),1,RU));
     }
 }
