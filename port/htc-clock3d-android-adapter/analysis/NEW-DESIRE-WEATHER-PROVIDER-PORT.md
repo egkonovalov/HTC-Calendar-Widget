@@ -27,6 +27,13 @@ The clock widget's original M10 v14 scene contains a single weather container na
 
 The older `Port/s_XX.m10` scenes from the separate legacy `HtcWeather3DWidget.apk` contain layered weather effects, but they are M10 v2 and do not match this v14 static clock-widget container. They are kept in CI analysis only and are not packaged or used by the clock runtime.
 
+## Active clock-runtime binding (2026-12-31)
+
+The AppWidget runtime now selects the v14 static icon scene by the recovered New Desire icon ID:
+`weather_m_XX.m10` from `htc_m10_weather/`. It samples the child scene at frame 30, where the original `FxDynamicImage` has reached its loaded/full-opacity state, then draws that 120-unit icon through the parent `scenecontainer.forecast_weather_sta` transform into the 480-unit container.
+
+The older `WmoToHtcWeatherScene` / `Port/s_XX.m10` mapping is retained only as legacy weather-widget research and is no longer the clock AppWidget's condition-scene path. The clock's static icon must not receive the legacy scene-wide `In` marker or the legacy `sunlight/weather_overlay_light` animation.
+
 ## Rendering and remaining limits
 
 - M10 v14 parent scenes and all 44 matching weather icon scenes are decoded and exported to Android runtime JSON.
