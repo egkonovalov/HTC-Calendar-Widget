@@ -1,10 +1,8 @@
 package com.egkonovalov.htcsenseclock;
 
 /**
- * Maps New Desire's WMO weather code to the matching same-release HTC M10 v14
- * s_XX scene. The clock widget's parent control is explicitly named
- * forecast_weather_sta; each s_XX scene contains its medium-size condition
- * icon and its loading-state timeline.
+ * Maps New Desire's WMO weather code to the original HTC clock widget's M10 v2
+ * s_XX scene. These are the exact assets loaded by WeatherView.setTodayImage().
  */
 public final class WmoToHtcWeatherScene {
     private WmoToHtcWeatherScene() {}
