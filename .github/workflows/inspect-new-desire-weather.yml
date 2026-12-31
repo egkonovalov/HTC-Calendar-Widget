@@ -1,0 +1,72 @@
+name: Inspect New Desire weather runtime
+
+on:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port branch
+        uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+
+      - name: Download verified New Desire Launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/HTC-Calendar-Widget/releases/download/original-htc-assets/New%2BDesire%2BLauncher+0.1.23-ru_sign.apk" -o /tmp/New-Desire-Launcher.apk
+          echo "4c1bb9693e13c56113e2baadcd9724710e78748135692d3a3ff3ef85ca6b21eb  /tmp/New-Desire-Launcher.apk" | sha256sum -c -
+
+      - name: Install JADX
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y jq
+          JADX_URL=$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '[.assets[] | select(.name | startswith("jadx-") and endswith(".zip")) | .browser_download_url][0]')
+          test -n "$JADX_URL"
+          curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
+          sudo mkdir -p /opt/jadx
+          sudo unzip -q /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+
+      - name: Decompile and isolate original weather implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/new-desire/sources
+          jadx --no-res -d /tmp/new-desire/sources /tmp/New-Desire-Launcher.apk >/tmp/new-desire/jadx.log 2>&1 || true
+          mkdir -p /tmp/new-desire/relevant/defpackage
+          for src in bv2.java ye2.java aj2.java ar3.java q23.java eo2.java p21.java ir3.java zq3.java qh1.java vi3.java xj0.java nm1.java sw0.java o50.java uz1.java oa0.java; do
+            if [ -f "/tmp/new-desire/sources/defpackage/$src" ]; then
+              cp "/tmp/new-desire/sources/defpackage/$src" /tmp/new-desire/relevant/defpackage/
+            fi
+          done
+          {
+            echo "# New Desire Launcher 0.1.23 — weather source investigation"
+            echo
+            echo "APK SHA-256 verified against the archived original."
+            echo
+            echo "## Relevant decompiled classes"
+            find /tmp/new-desire/relevant -type f -maxdepth 3 | sort
+            echo
+            echo "## Weather/network/location references"
+            grep -RniE 'https?://|api\\.|weather|forecast|current|location|condition|provider|accuweather|openweather|weatherapi|temperature|zq3|WeatherNow' /tmp/new-desire/sources 2>/dev/null | head -n 5000 || true
+          } > /tmp/new-desire/NEW-DESIRE-WEATHER-SOURCE-MAP.md
+          cp /tmp/new-desire/jadx.log /tmp/new-desire/JADX-LOG.txt
+          rm -rf /tmp/new-desire/sources
+
+      - name: Upload decompiled weather source evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-desire-weather-source-evidence
+          path: /tmp/new-desire
+          retention-days: 30
