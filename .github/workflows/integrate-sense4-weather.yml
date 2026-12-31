@@ -20,6 +20,7 @@ permissions:
 jobs:
   integrate-and-build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +56,7 @@ jobs:
         run: gradle :app:assembleDebug --no-daemon
       - name: Run combined HTC M10 clock renderer on Android 16 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 30
         env:
           ANDROID_I_WANT_MY_TCG: yes
         with:
@@ -69,13 +71,21 @@ jobs:
           script: |
             cd port/htc-clock3d-android-adapter
             set +e
+            set -o pipefail
             mkdir -p app/build/outputs/clock-render-diagnostics app/build/outputs/logs
-            timeout --signal=TERM --kill-after=30s 12m gradle :app:connectedDebugAndroidTest --stacktrace > app/build/outputs/logs/android16-instrumentation.log 2>&1
-            test_status=$?
-            cat app/build/outputs/logs/android16-instrumentation.log
+            echo "=== ANDROID 16 EMULATOR READY ==="
+            adb devices -l
+            adb shell getprop ro.build.version.release
+            adb shell getprop ro.build.version.sdk
+            adb shell getprop ro.product.cpu.abi
+            timeout --signal=TERM --kill-after=30s 12m gradle :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee app/build/outputs/logs/android16-instrumentation.log
+            test_status=${PIPESTATUS[0]}
+            echo "=== INSTRUMENTATION EXIT: $test_status ==="
             adb logcat -d -v threadtime > app/build/outputs/logs/android16-logcat.txt 2>&1 || true
             adb shell dumpsys activity processes > app/build/outputs/logs/android16-processes.txt 2>&1 || true
+            adb shell dumpsys gfxinfo com.egkonovalov.htcsenseclock > app/build/outputs/logs/android16-gfxinfo.txt 2>&1 || true
             adb pull /sdcard/Android/data/com.egkonovalov.htcsenseclock/files/clock-render-diagnostics/. app/build/outputs/clock-render-diagnostics/ || true
+            find app/build/outputs/clock-render-diagnostics app/build/outputs/logs -maxdepth 2 -type f -printf '%p %s bytes\\n' || true
             exit "$test_status"
       - name: Verify original Sense4 screen and HTC widget in APK
         working-directory: port/htc-clock3d-android-adapter
@@ -102,7 +112,9 @@ jobs:
         if: always()
         with:
           name: htc-m10-render-diagnostics
-          path: port/htc-clock3d-android-adapter/app/build/outputs/clock-render-diagnostics/
+          path: |
+            port/htc-clock3d-android-adapter/app/build/outputs/clock-render-diagnostics/
+            port/htc-clock3d-android-adapter/app/build/outputs/logs/
           if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
