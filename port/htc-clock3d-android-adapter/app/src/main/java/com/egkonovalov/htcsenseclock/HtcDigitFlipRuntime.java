@@ -12,6 +12,7 @@ public final class HtcDigitFlipRuntime {
     }
 
     private final String timelineName;
+    private final String playbackTimelineOffset;
     private final HtcM10TimelineExecutor executor;
     private final HtcDigitFlipSequence sequence;
 
@@ -26,22 +27,26 @@ public final class HtcDigitFlipRuntime {
             throw new IllegalArgumentException("digit root timeline not found: " + timelineName);
         if (digitSink == null) throw new IllegalArgumentException("digitSink is required");
         this.timelineName=timelineName;
+        this.playbackTimelineOffset=HtcDigitControlTopology.inspect(scene,timelineName)
+                .playbackTimelineOffset();
+        if(scene.controlAtOffset(playbackTimelineOffset)==null)
+            throw new IllegalArgumentException("original tile flip animation timeline is missing");
         this.executor=new HtcM10TimelineExecutor(scene,scheduler,frameSink,null,frameDurationMs);
         this.sequence=new HtcDigitFlipSequence(initialNumber,maxNumber,new HtcDigitFlipSequence.Listener(){
             @Override public void onStep(HtcDigitFlipSequence.Step step) {
                 digitSink.onDigitStep(step);
                 // Exact original order: silent reset, then event-triggering 0..10 playback.
-                executor.playFrames(HtcDigitFlipRuntime.this.timelineName,0,0,
+                executor.playFrames(HtcDigitFlipRuntime.this.playbackTimelineOffset,0,0,
                         FusionFxPlaybackMode.STOP_AT_END,step.playbackSpeed,false,0,
                         FusionFxTimeMapFunction.LINEAR);
-                executor.playFrames(HtcDigitFlipRuntime.this.timelineName,0,10,
+                executor.playFrames(HtcDigitFlipRuntime.this.playbackTimelineOffset,0,10,
                         FusionFxPlaybackMode.STOP_AT_END,step.playbackSpeed,true,0,
                         FusionFxTimeMapFunction.LINEAR);
             }
             @Override public void onComplete(int value) { digitSink.onDigitComplete(value); }
         });
         executor.addPlaybackListener((name,event)->{
-            if (event && HtcDigitFlipRuntime.this.timelineName.equals(name))
+            if (event && HtcDigitFlipRuntime.this.playbackTimelineOffset.equals(name))
                 sequence.onPlaybackComplete();
         });
     }
@@ -50,7 +55,7 @@ public final class HtcDigitFlipRuntime {
         return sequence.setDestination(number,flipCount);
     }
     public void stop() {
-        executor.stop(timelineName);
+        executor.stop(playbackTimelineOffset);
     }
     public boolean isRunning() { return sequence.isRunning(); }
     public int currentNumber() { return sequence.currentNumber(); }
