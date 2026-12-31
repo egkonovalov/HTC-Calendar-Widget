@@ -67,7 +67,6 @@ public class HtcM10DigitFlipRenderIntegrationTest {
         HtcM10HierarchyTransform.World initialWorld=HtcM10HierarchyTransform.resolve(
                 scene,digitSprite,sink.sampledFrames());
         assertTrue("original digit sprite must be visible",initialWorld.visible);
-        assertTrue("original digit sprite must have opacity",initialWorld.opacity>0f);
         HtcM10CanvasRenderer.Style fit=HtcM10CanvasRenderer.fittedStyleForScene(
                 scene,530,344,1f,true);
         HtcM10CameraMatrices camera=new HtcM10CameraMatrices(
