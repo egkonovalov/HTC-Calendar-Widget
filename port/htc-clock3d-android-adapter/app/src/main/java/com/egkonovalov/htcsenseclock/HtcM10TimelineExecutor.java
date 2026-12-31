@@ -84,30 +84,38 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             FusionFxPlaybackMode mode, float speed, boolean trigger,
             int delay, FusionFxTimeMapFunction map) {
         HtcM10SceneAssetLoader.Control control=scene.timeline(name);
-        if (control == null || marker == null) return;
-        for (HtcM10SceneAssetLoader.Marker item:control.markers) {
-            if (!item.truncated && marker.equals(item.name)) {
+        if(control==null)return;
+        playMarkerOnControl(name,control,marker,mode,speed,trigger,delay,map);
+    }
+
+    /** Play a marker on an exact source control, avoiding collisions between repeated M10 names. */
+    public void playMarkerAtOffset(String offset,String marker,
+            FusionFxPlaybackMode mode,float speed,boolean trigger,
+            int delay,FusionFxTimeMapFunction map) {
+        HtcM10SceneAssetLoader.Control control=scene.controlAtOffset(offset);
+        if(control==null||!control.isTimeline())return;
+        playMarkerOnControl(offset,control,marker,mode,speed,trigger,delay,map);
+    }
+
+    private void playMarkerOnControl(String key,HtcM10SceneAssetLoader.Control control,
+            String marker,FusionFxPlaybackMode mode,float speed,boolean trigger,
+            int delay,FusionFxTimeMapFunction map) {
+        if(marker==null)return;
+        for(HtcM10SceneAssetLoader.Marker item:control.markers) {
+            if(!item.truncated&&marker.equals(item.name)) {
                 int endFrame=Integer.MAX_VALUE;
                 for(HtcM10SceneAssetLoader.Marker next:control.markers)
                     if(!next.truncated&&next.frame>item.frame&&next.frame<endFrame)
                         endFrame=next.frame;
                 if(endFrame==Integer.MAX_VALUE) {
-                    // A final marker (notably the weather container's "Rest")
-                    // runs to the last decoded keyframe of its descendant scene.
-                    // Treating it as a zero-length range completes synchronously;
-                    // a looping completion listener then recursively starts it
-                    // again until the stack overflows.
                     endFrame=lastDescendantFrame(control);
                     if(endFrame<=item.frame) {
-                        // Preserve one-shot markers on leaf timelines, which have
-                        // no animated descendants. A looping leaf has no valid
-                        // interval and must not recursively complete at one frame.
                         if(mode==FusionFxPlaybackMode.LOOPING
-                                ||mode==FusionFxPlaybackMode.PING_PONG) return;
+                                ||mode==FusionFxPlaybackMode.PING_PONG)return;
                         endFrame=item.frame;
                     }
                 }
-                playFrames(name,item.frame,endFrame,mode,speed,trigger,delay,map);
+                playFrames(key,item.frame,endFrame,mode,speed,trigger,delay,map);
                 return;
             }
         }
@@ -130,8 +138,10 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
     @Override public void playFrames(String name, int start, int end,
             FusionFxPlaybackMode mode, float speed, boolean trigger,
             int delay, FusionFxTimeMapFunction map) {
-        if (scene.timeline(name) == null || mode == null || map == null
-                || !Float.isFinite(speed) || speed <= 0f || delay < 0) return;
+        HtcM10SceneAssetLoader.Control target=scene.controlAtOffset(name);
+        if(target==null)target=scene.timeline(name);
+        if(target==null||!target.isTimeline()||mode==null||map==null
+                ||!Float.isFinite(speed)||speed<=0f||delay<0)return;
         stop(name);
         Playback playback=new Playback(name,start,end,mode,speed,trigger,map);
         active.put(name,playback);
