@@ -117,8 +117,10 @@ jobs:
           grep -E "^assets/htc_m10_weather/.*\\.json$" /tmp/combined-apk-files.txt
           grep -E "^assets/htc_m10_weather_clock/s_.*\\.m10\\.json$" /tmp/combined-apk-files.txt
           grep -E "^assets/htc_textures/.*\\.(webp|png)$" /tmp/combined-apk-files.txt
+          grep -Fx "res/layout/activity_weather.xml" /tmp/combined-apk-files.txt
+          grep -Fx "res/mipmap-xhdpi-v4/ic_launcher.png" /tmp/combined-apk-files.txt
           aapt dump badging "$APK" | grep "^package:"
-          aapt dump badging "$APK" | grep "^launchable-activity:"
+          aapt dump badging "$APK" | grep "^launchable-activity: name='io.github.neptaligonzalez7.weather4.WeatherActivity'"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
