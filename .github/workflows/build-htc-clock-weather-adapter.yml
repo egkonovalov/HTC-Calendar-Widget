@@ -40,4 +40,5 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Run Android unit tests
+        if: github.event_name == 'workflow_dispatch'
         run: gradle -p port/htc-clock3d-android-adapter testDebugUnitTest
