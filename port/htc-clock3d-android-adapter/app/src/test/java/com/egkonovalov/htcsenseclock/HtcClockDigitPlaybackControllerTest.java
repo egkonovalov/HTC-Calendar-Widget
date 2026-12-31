@@ -40,69 +40,67 @@ public class HtcClockDigitPlaybackControllerTest {
                 java.util.Arrays.asList(minute,minuteTile,hour,hourTile),names);
     }
 
-    @Test public void wallClockChangeSelectsOneOrTwoOriginalDigitSteps() {
-        FakeScheduler scheduler=new FakeScheduler();
-        List<String> steps=new ArrayList<>();
-        List<Float> frames=new ArrayList<>();
-        HtcClockDigitPlaybackController controller=new HtcClockDigitPlaybackController(
-                scene(),scheduler,new HtcClockDigitPlaybackController.Sink() {
+    private static HtcClockDigitPlaybackController controller(
+            FakeScheduler scheduler,List<String> steps,List<String> roots,
+            int initialHour,int initialMinute) {
+        return new HtcClockDigitPlaybackController(scene(),scheduler,
+                new HtcClockDigitPlaybackController.Sink() {
             @Override public void onDigitStep(String component,HtcDigitFlipSequence.Step step) {
                 steps.add(component+":"+step.fromNumber+">"+step.toNumber+":"+step.playbackSpeed);
             }
             @Override public void onTimelineFrame(String timeline,float frame,
                     java.util.Map<String,HtcM10ControlFrame> controls,boolean completed,boolean event) {
-                frames.add(frame);
+                if(roots!=null&&!roots.contains(timeline))roots.add(timeline);
             }
             @Override public void onDigitComplete(String component,int value) {}
-        },8,9,16);
+        },initialHour,initialMinute,16);
+    }
 
-        controller.onTimeChanged(8,10); // 09 -> 10 changes both digit positions.
-        assertEquals(1,steps.size());
-        assertEquals("minute:9>9:1.0",steps.get(0));
+    @Test public void everyMinuteUsesOriginalTwoStepSpeedOneSequence() {
+        FakeScheduler scheduler=new FakeScheduler();
+        List<String> steps=new ArrayList<>();
+        HtcClockDigitPlaybackController controller=controller(scheduler,steps,null,8,10);
+
+        controller.onTimeChanged(8,11); // Original setDestNumber(11, 2).
+        assertEquals(Collections.singletonList("minute:10>10:1.0"),steps);
         assertTrue(controller.isMinuteAnimating());
         assertFalse(controller.isHourAnimating());
+        assertEquals(8,controller.lastHour());
+        assertEquals(11,controller.lastMinute());
+    }
 
-        FakeScheduler nextScheduler=new FakeScheduler();
-        steps.clear();
-        HtcClockDigitPlaybackController nextController=new HtcClockDigitPlaybackController(
-                scene(),nextScheduler,new HtcClockDigitPlaybackController.Sink() {
-            @Override public void onDigitStep(String component,HtcDigitFlipSequence.Step step) {
-                steps.add(component+":"+step.fromNumber+">"+step.toNumber+":"+step.playbackSpeed);
-            }
-            @Override public void onTimelineFrame(String timeline,float frame,
-                    java.util.Map<String,HtcM10ControlFrame> controls,boolean completed,boolean event) {}
-            @Override public void onDigitComplete(String component,int value) {}
-        },8,10,16);
-        nextController.onTimeChanged(8,11); // 10 -> 11 changes only the ones position.
-        assertEquals(1,steps.size());
-        assertEquals("minute:10>11:0.5",steps.get(0));
-        assertEquals(8,nextController.lastHour());
-        assertEquals(11,nextController.lastMinute());
+    @Test public void minuteTensBoundaryStillUsesTwoStepSequence() {
+        FakeScheduler scheduler=new FakeScheduler();
+        List<String> steps=new ArrayList<>();
+        HtcClockDigitPlaybackController controller=controller(scheduler,steps,null,8,9);
+
+        controller.onTimeChanged(8,10); // Original first step is 09 -> 09, then 09 -> 10.
+        assertEquals(Collections.singletonList("minute:9>9:1.0"),steps);
+        assertTrue(controller.isMinuteAnimating());
+    }
+
+    @Test public void everyHourUsesOneStepEvenWhenBothDigitsChange() {
+        FakeScheduler scheduler=new FakeScheduler();
+        List<String> steps=new ArrayList<>();
+        HtcClockDigitPlaybackController controller=controller(scheduler,steps,null,9,59);
+
+        controller.onTimeChanged(10,59); // Original setDestNumber(10), default flipCount=1.
+        assertEquals(Collections.singletonList("hour:9>10:0.5"),steps);
+        assertFalse(controller.isMinuteAnimating());
+        assertTrue(controller.isHourAnimating());
+        assertEquals(10,controller.lastHour());
     }
 
     @Test public void hourAndMinuteUseSeparateOriginalRootTimelines() {
         FakeScheduler scheduler=new FakeScheduler();
+        List<String> steps=new ArrayList<>();
         List<String> roots=new ArrayList<>();
-        HtcClockDigitPlaybackController controller=new HtcClockDigitPlaybackController(
-                scene(),scheduler,new HtcClockDigitPlaybackController.Sink() {
-            @Override public void onDigitStep(String component,HtcDigitFlipSequence.Step step) {}
-            @Override public void onTimelineFrame(String timeline,float frame,
-                    java.util.Map<String,HtcM10ControlFrame> controls,boolean completed,boolean event) {
-                if(!roots.contains(timeline)) roots.add(timeline);
-            }
-            @Override public void onDigitComplete(String component,int value) {}
-        },9,59,16);
+        HtcClockDigitPlaybackController controller=controller(scheduler,steps,roots,9,59);
+
         controller.onTimeChanged(10,0);
         assertTrue(roots.contains("0x11"));
         assertTrue(roots.contains("0x21"));
         assertEquals(10,controller.lastHour());
         assertEquals(0,controller.lastMinute());
-    }
-
-    @Test public void changedDigitCountIsBasedOnTensAndOnes() {
-        assertEquals(1,HtcClockDigitPlaybackController.changedDigitCount(12,13));
-        assertEquals(2,HtcClockDigitPlaybackController.changedDigitCount(9,10));
-        assertEquals(2,HtcClockDigitPlaybackController.changedDigitCount(59,0));
-        assertEquals(0,HtcClockDigitPlaybackController.changedDigitCount(17,17));
     }
 }
