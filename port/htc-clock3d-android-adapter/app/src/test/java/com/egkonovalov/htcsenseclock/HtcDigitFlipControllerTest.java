@@ -85,8 +85,9 @@ public class HtcDigitFlipControllerTest {
         assertEquals(9, completed[0]);
         assertEquals(Float.valueOf(9f),
                 executor.manualFrames().get("0x23"));
-        assertEquals(Boolean.TRUE,
-                executor.visibilityAtOffset("0x23"));
+        assertEquals(Boolean.TRUE,executor.visibilityAtOffset("0x21"));
+        assertEquals(Boolean.TRUE,executor.visibilityAtOffset("0x22"));
+        assertEquals(Boolean.FALSE,executor.visibilityAtOffset("0x23"));
     }
 
     @Test public void twoStepFlipWaitsForTwoRootCompletionEvents() {
