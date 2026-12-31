@@ -1,0 +1,65 @@
+name: Inspect original Sense4 Weather APK
+
+on:
+  push:
+    branches:
+      - port/new-desire-clock-weather
+    paths:
+      - '.github/workflows/inspect-sense4-weather.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decode-sense4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: port/new-desire-clock-weather
+      - name: Install APK decoding tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool unzip
+      - name: Download and verify original Sense4 Weather APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://raw.githubusercontent.com/egkonovalov/AndroidForge/main/input/Sense4-Weather-v0.2.2.apk" \
+            -o /tmp/Sense4-Weather-v0.2.2.apk
+          echo "063f8ede581164341b6f9adb845fd56bd9d0a517cff848d79f14b2bf9cbe37da  /tmp/Sense4-Weather-v0.2.2.apk" | sha256sum -c -
+      - name: Decode manifest, resources, assets and smali
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sense4-analysis
+          apktool d -f /tmp/Sense4-Weather-v0.2.2.apk -o /tmp/sense4-analysis/decoded
+          cp /tmp/Sense4-Weather-v0.2.2.apk /tmp/sense4-analysis/
+          {
+            echo "# Sense4 Weather v0.2.2 APK inventory"
+            echo
+            echo "## Package and components"
+            grep -nE 'package=|<activity|<service|<receiver|<provider|uses-permission' /tmp/sense4-analysis/decoded/AndroidManifest.xml || true
+            echo
+            echo "## Resource inventory"
+            find /tmp/sense4-analysis/decoded/res -maxdepth 2 -type f | sort
+            echo
+            echo "## Assets inventory"
+            find /tmp/sense4-analysis/decoded/assets -type f | sort
+            echo
+            echo "## Smali class inventory"
+            find /tmp/sense4-analysis/decoded -type f -name '*.smali' | sort
+          } > /tmp/sense4-analysis/INVENTORY.md
+          grep -RniE 'activity_weather|Hourly|forecast|city|weather|temperature|sunrise|sunset' \
+            /tmp/sense4-analysis/decoded/res/layout \
+            /tmp/sense4-analysis/decoded/res/values \
+            /tmp/sense4-analysis/decoded/res/xml 2>/dev/null \
+            > /tmp/sense4-analysis/SCREEN_AND_RESOURCE_REFERENCES.txt || true
+      - name: Upload decoded original app for integration work
+        uses: actions/upload-artifact@v4
+        with:
+          name: sense4-weather-v0.2.2-decoded
+          path: /tmp/sense4-analysis/
+          if-no-files-found: error
+          retention-days: 14
