@@ -55,6 +55,8 @@ s=re.sub(r'try\s*\{\s*time2\s*=\s*d\.getTime\(\);\s*time\s*=\s*time2;\s*\}\s*cat
          'time2 = d.getTime();\n                            time = time2;', s, count=1)
 if "rfc822.parse(link)" not in s: raise SystemExit("RSS date parser patch failed")
 p.write_text(s,encoding="utf-8")
+print("RSS_DATE_BLOCK")
+subprocess.run(["sed","-n","255,275p",str(p)],check=True)
 p=root/"MinuteClocks.java"
 s=p.read_text(encoding="utf-8")
 s=s.replace("DateUtils.getRelativeTimeSpanString(s.time, System.currentTimeMillis(), 60000L) : \"\";",
