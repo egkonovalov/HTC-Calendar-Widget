@@ -25,6 +25,8 @@ public final class ClockWeatherControlNames {
     public final String date;
     public final String currentTemperature;
     public final String highIndicator;
+    /** Exact M10 source offset; the timeline name is duplicated across orientations. */
+    public final String weatherTypeTimelineOffset;
 
     private ClockWeatherControlNames(String suffix) {
         infoLabel = "textlabel.info" + suffix;
@@ -34,6 +36,7 @@ public final class ClockWeatherControlNames {
         date = "textlabel.weatherclock_date" + suffix;
         currentTemperature = "textlabel.weatherclock_todaytemp" + suffix;
         highIndicator = "textlabel.weatherclock_H" + suffix;
+        weatherTypeTimelineOffset = "_l".equals(suffix) ? "0x52348" : "0x599f4";
     }
 
     public static ClockWeatherControlNames forOrientation(boolean landscape) {
