@@ -88,7 +88,6 @@ final class WidgetRenderer {
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
                     manager,widgetId,scene,sink,conditionScene,
-                    WmoToHtcWeatherScene.timelineName(weather.wmoCode,weather.night),
                     names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
             sink.setRenderListener(session::publish);
             SESSIONS.put(widgetId,session);
@@ -161,16 +160,14 @@ final class WidgetRenderer {
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
         final HtcM10TimelineExecutor conditionSceneTimeline;
-        final String conditionTimelineName;
         final String weatherLayoutTimelineOffset;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
-                HtcM10SceneAssetLoader.Scene conditionScene,String conditionTimelineName,
-                String weatherLayoutTimelineOffset,int initialHour24,int initialMinute,
+                HtcM10SceneAssetLoader.Scene conditionScene,String weatherLayoutTimelineOffset,
+                int initialHour24,int initialMinute,
                 boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
-            this.conditionTimelineName=conditionTimelineName;
             AndroidHandlerScheduler scheduler=new AndroidHandlerScheduler();
             controller=new HtcClockDigitPlaybackController(scene,scheduler,
                     sink,initialHour24,initialMinute,33L,twentyFourHour);
@@ -191,15 +188,15 @@ final class WidgetRenderer {
         }
         void playConditionIntro() {
             if(conditionSceneTimeline!=null)
-                conditionSceneTimeline.playMarker(conditionTimelineName,
-                        WmoToHtcWeatherScene.entryMarker(),FusionFxPlaybackMode.STOP_AT_END,
-                        1.0f,true,0,FusionFxTimeMapFunction.LINEAR);
+                conditionSceneTimeline.playSceneMarker(WmoToHtcWeatherScene.entryMarker(),
+                        FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+                        FusionFxTimeMapFunction.LINEAR);
         }
         void stop() {
             controller.stop();
             weatherLayout.stop(weatherLayoutTimelineOffset);
             if(conditionSceneTimeline!=null)
-                conditionSceneTimeline.stop(conditionTimelineName);
+                conditionSceneTimeline.stopAll();
         }
         void publish() {
             Bitmap bitmap=sink.render();
