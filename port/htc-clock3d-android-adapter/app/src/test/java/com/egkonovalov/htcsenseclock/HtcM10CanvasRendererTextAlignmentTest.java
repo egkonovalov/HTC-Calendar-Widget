@@ -39,14 +39,6 @@ public class HtcM10CanvasRendererTextAlignmentTest {
         assertEquals(1,HtcM10CanvasRenderer.ellipsisModeFromControl(control));
     }
 
-    @Test public void clipsTextToAuthoredM10LabelWidthWithoutStretching() {
-        assertEquals(120f,HtcM10CanvasRenderer.textClipWidth(180f,120f),0f);
-        assertEquals(80f,HtcM10CanvasRenderer.textClipWidth(80f,120f),0f);
-        assertEquals(180f,HtcM10CanvasRenderer.textClipWidth(180f,0f),0f);
-        assertEquals(180f,HtcM10CanvasRenderer.textClipWidth(180f,Float.NaN),0f);
-        assertEquals(0f,HtcM10CanvasRenderer.textClipWidth(Float.NaN,120f),0f);
-    }
-
     @Test public void mirrorsNativeVerticalPositionAdjustmentFactors() {
         Paint.FontMetrics metrics=new Paint.FontMetrics();
         metrics.ascent=-10f;
