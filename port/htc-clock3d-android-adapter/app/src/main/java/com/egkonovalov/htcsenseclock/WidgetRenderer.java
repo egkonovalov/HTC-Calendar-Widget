@@ -8,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.provider.AlarmClock;
-import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 import org.json.JSONException;
 import java.io.IOException;
@@ -52,7 +51,9 @@ final class WidgetRenderer {
         java.time.LocalTime initialTime=java.time.LocalTime.now();
         int initialHour24=initialTime.getHour();
         int initialMinute=initialTime.getMinute();
-        boolean twentyFourHour=DateFormat.is24HourFormat(context);
+        // The recovered HTC Sense clock is required to stay 24-hour HH:mm,
+        // independent of the Android system's user-facing time preference.
+        boolean twentyFourHour=true;
         int initialDisplayHour=HtcClockDigitPlaybackController.displayHour(initialHour24,twentyFourHour);
         try {
             HtcM10SceneAssetLoader.Scene scene=HtcM10SceneAssetLoader.load(
