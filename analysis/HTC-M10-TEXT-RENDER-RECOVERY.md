@@ -112,3 +112,15 @@ ported together.
    for text and sprites that occupy the same native layer.
 4. Port shadow, multiline, ellipsis, background, and fade behavior only where
    the target clock/weather scenes actually use them.
+
+
+## Conservative baseline correction fix (2026-12-31)
+
+The Android adapter previously derived the native `fontCorrection` input to
+`Text::GetPositionAdjustment` from `ShadowDistance != 0`. These are unrelated
+properties: shadow displacement is not evidence that native font correction
+is enabled. That coupling has been removed. Until the actual native state or
+serialized flag is recovered, the adapter passes `false` and avoids an
+unsupported baseline shift. A JVM regression test covers the conservative
+center-alignment path. This is an accuracy fix, not a claim that the native
+font-correction rule is fully ported.
