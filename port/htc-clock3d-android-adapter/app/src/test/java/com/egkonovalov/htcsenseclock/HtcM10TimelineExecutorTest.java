@@ -220,6 +220,7 @@ public class HtcM10TimelineExecutorTest {
                 (name,frame,controlFrames,done,event)->frames.add(frame),null,10);
         player.playMarkerAtOffset("0x20","position_1",FusionFxPlaybackMode.STOP_AT_END,
                 1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        scheduler.advanceTo(0);
         assertEquals(12f,frames.get(0),0.001f);
         assertTrue(player.isPlaying("0x20"));
         scheduler.advanceTo(80);
