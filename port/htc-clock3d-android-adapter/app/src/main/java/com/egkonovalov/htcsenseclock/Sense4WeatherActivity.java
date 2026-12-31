@@ -41,10 +41,11 @@ public final class Sense4WeatherActivity extends Activity {
         content.setPadding(dp(20),dp(20),dp(20),dp(32)); content.setBackgroundColor(Color.rgb(23,29,38));
         scroll.addView(content); setContentView(scroll);
         TextView title=text("ПОГОДА",24,true); content.addView(title);
-        status=text("Загрузка прогноза…",14,false); add(status,10);
+        status=text("Загрузка прогноза…",14,false); LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2); statusParams.topMargin=dp(10); content.addView(status,statusParams);
         Button refresh=new Button(this); refresh.setText("Обновить"); content.addView(refresh);
         refresh.setOnClickListener(v->Sense4WeatherProvider.refreshNow(this,s->showForecast(false)));
-        Button units=new Button(this); units.setText("°C / °F"); content.addView(units);\n        forecastContent=new LinearLayout(this); forecastContent.setOrientation(LinearLayout.VERTICAL); content.addView(forecastContent);
+        Button units=new Button(this); units.setText("°C / °F"); content.addView(units);
+        forecastContent=new LinearLayout(this); forecastContent.setOrientation(LinearLayout.VERTICAL); content.addView(forecastContent);
         units.setOnClickListener(v->{android.content.SharedPreferences p=getSharedPreferences("weather_settings",0);
             p.edit().putBoolean("fahrenheit",!p.getBoolean("fahrenheit",false)).apply(); showForecast(false);});
     }
