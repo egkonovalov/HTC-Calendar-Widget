@@ -102,7 +102,11 @@ final class WidgetRenderer {
                 labels.put(names.cityName,weather.city);
                 labels.put(names.condition,weather.condition);
                 labels.put(names.currentTemperature,weather.temperature);
-                labels.put(names.infoLabel,weather.dailyRange());
+                String suffix=landscape?"_l":"_p";
+                labels.put("textlabel.weatherclock_tempHi"+suffix,weather.high);
+                labels.put("textlabel.weatherclock_templow"+suffix,weather.low);
+                labels.put("textlabel.weatherclock_L"+suffix,"Н");
+                labels.put("textlabel.temp_H"+suffix,weather.dailyRange());
                 labels.put(names.highIndicator,"В");
             } else {
                 // The original scene has a dedicated no-weather label. Do not
@@ -122,7 +126,7 @@ final class WidgetRenderer {
             if(weather.wmoCode>=0) {
                 sink.setControlVisible(names.condition,true);
                 sink.setControlVisible(names.currentTemperature,true);
-                sink.setControlVisible(names.infoLabel,true);
+                sink.setControlVisible(names.infoLabel,false);
                 sink.setControlVisible(names.highIndicator,true);
                 sink.setControlVisible("textlabel.weatherclock_L"+(landscape?"_l":"_p"),true);
                 sink.setControlVisible("textlabel.weatherclock_tempHi"+(landscape?"_l":"_p"),true);
