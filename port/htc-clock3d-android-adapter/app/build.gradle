@@ -11,6 +11,9 @@ android {
         versionName '0.2-stage1-host'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
 }
 
 dependencies {
