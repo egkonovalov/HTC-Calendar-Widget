@@ -55,6 +55,45 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                 !sink.sampledFrames().isEmpty());
         assertTrue("clock startup did not bind initial digit frames",
                 !sink.digitFrameOverrides().isEmpty());
+        HtcM10SceneAssetLoader.Control infoTimeline=scene.timeline(ClockWeatherControlNames.INFO_TIMELINE);
+        if(infoTimeline!=null) {
+            StringBuilder markers=new StringBuilder();
+            for(HtcM10SceneAssetLoader.Marker marker:infoTimeline.markers)
+                markers.append(marker.name).append('@').append(marker.frame)
+                        .append(marker.truncated?"(truncated)":"").append(';');
+            System.out.println("HTC_INFO_TIMELINE offset="+infoTimeline.offset+" markers="+markers);
+        } else System.out.println("HTC_INFO_TIMELINE missing");
+        for(String labelName:new String[]{names.date,names.cityName,names.condition,
+                names.currentTemperature,names.infoLabel,names.noWeather}) {
+            HtcM10SceneAssetLoader.Control label=scene.control(labelName);
+            if(label==null) { System.out.println("HTC_LABEL missing="+labelName); continue; }
+            StringBuilder chain=new StringBuilder();
+            HtcM10SceneAssetLoader.Control current=label;
+            int guard=0;
+            while(current!=null&&guard++<8) {
+                HtcM10ControlFrame sampled=sink.sampledFrames().get(current.offset);
+                HtcM10RenderTransform local=null;
+                try { local=HtcM10RenderTransform.resolve(current,sampled); }
+                catch(IllegalArgumentException ignored) { }
+                chain.append(current.name).append('@').append(current.offset)
+                        .append("[parent=").append(current.parentOffset)
+                        .append(",opacity=").append(local==null?"ERR":local.opacity)
+                        .append(",animated=").append(current.property("Opacity")!=null
+                                &&current.property("Opacity").isAnimated()).append("] <- ");
+                HtcM10SceneAssetLoader.Control parent=HtcM10HierarchyTransform.inferredParent(scene,current);
+                if(parent==null&&current.parentOffset!=null) parent=scene.controlAtOffset(current.parentOffset);
+                current=parent;
+            }
+            try {
+                HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
+                        scene,label,sink.sampledFrames());
+                System.out.println("HTC_LABEL name="+labelName+" worldOpacity="+world.opacity
+                        +" visible="+world.visible+" layer="+world.layer+" chain="+chain);
+            } catch(IllegalArgumentException failure) {
+                System.out.println("HTC_LABEL name="+labelName+" resolveError="+failure
+                        +" chain="+chain);
+            }
+        }
         Bitmap bitmap=sink.render();
         assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
         // Preserve the actual failing frame in the CI artifact so a blank
