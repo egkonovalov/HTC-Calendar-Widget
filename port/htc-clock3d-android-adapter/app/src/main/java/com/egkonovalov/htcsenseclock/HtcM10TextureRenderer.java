@@ -42,6 +42,9 @@ import java.util.Map;
 public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
 
+    private static volatile String lastDiagnosticSummary = "renderer not entered";
+    static String diagnosticSummary() { return lastDiagnosticSummary; }
+
     public static final class SpriteBounds {
         public final float left, top, right, bottom;
         private SpriteBounds(float left, float top, float right, float bottom) {
@@ -127,7 +130,7 @@ public final class HtcM10TextureRenderer {
                 HtcM10DeviceCameraSetup.create(canvas.getWidth(), canvas.getHeight()));
         List<Sprite> sprites = new ArrayList<>();
         int textureCandidates=0, hiddenTransforms=0, hiddenAncestors=0;
-        int missingGeometry=0, missingBitmaps=0, decodedSprites=0;
+        int missingGeometry=0, missingBitmaps=0, decodedSprites=0, cameraRejected=0;
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
             if (textures.resolveKey(control.name) == null) continue;
@@ -155,7 +158,7 @@ public final class HtcM10TextureRenderer {
             // Native GraphicsDevice::Render(Node*) only queues depth-sort
             // references with camera-space Z < 0; points behind the camera
             // are rejected before they enter the native radix queue.
-            if (depthContext.enabled && !(cameraDepth < 0f)) continue;
+            if (depthContext.enabled && !(cameraDepth < 0f)) { cameraRejected++; continue; }
             Bitmap bitmap;
             try {
                 bitmap=textures.bitmapFor(control.name);
@@ -173,7 +176,7 @@ public final class HtcM10TextureRenderer {
                     depthContext.enabled,depthContext.group,depthContext.level,cameraDepth,
                     booleanProperty(control,"AntiAliased"),diffuseColor(control)));
         }
-        Log.i("HtcM10Renderer","texture pass candidates="+textureCandidates
+        lastDiagnosticSummary="texture pass candidates="+textureCandidates
                 +" hiddenTransform="+hiddenTransforms+" hiddenAncestor="+hiddenAncestors
                 +" missingGeometry="+missingGeometry+" missingBitmap="+missingBitmaps
                 +" decoded="+decodedSprites+" queued="+sprites.size()
