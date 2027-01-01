@@ -248,11 +248,14 @@ public final class HtcM10TextureRenderer {
         if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) {
             diagBadHomography++;
             if (diagBadHomography == 1) {
-                Log.e("HtcM10Renderer", "Homography rejected source="
-                        + java.util.Arrays.toString(source) + " target="
-                        + java.util.Arrays.toString(uncutTarget)
-                        + " bitmap=" + sprite.bitmap.getWidth() + "x" + sprite.bitmap.getHeight()
-                        + " vertices=" + java.util.Arrays.deepToString(sprite.vertices));
+                lastDiagnosticSummary += " firstRejectedSource="
+                        + java.util.Arrays.toString(source)
+                        + " firstRejectedTarget=" + java.util.Arrays.toString(uncutTarget)
+                        + " firstRejectedBitmap=" + sprite.bitmap.getWidth() + "x" + sprite.bitmap.getHeight()
+                        + " firstRejectedVertices=" + java.util.Arrays.deepToString(sprite.vertices)
+                        + " firstRejectedTransform=" + sprite.transform.x + ","
+                        + sprite.transform.y + "," + sprite.transform.scaleX + ","
+                        + sprite.transform.scaleY + " opacity=" + sprite.transform.opacity;
             }
             return;
         }
