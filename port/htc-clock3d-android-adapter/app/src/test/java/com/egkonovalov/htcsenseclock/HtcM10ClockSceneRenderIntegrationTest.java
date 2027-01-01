@@ -51,6 +51,16 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
                 FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                 FusionFxTimeMapFunction.LINEAR);
+        // Mirror WeatherView.setWeatherViewVisibility(true) from HTC's original
+        // FxWeatherControls startup; M10-authored initial Visible flags are not
+        // the live weather widget state.
+        sink.setControlVisible(names.date,true);
+        sink.setControlVisible(names.cityName,true);
+        sink.setControlVisible(names.condition,true);
+        sink.setControlVisible(names.currentTemperature,true);
+        sink.setControlVisible(names.infoLabel,true);
+        sink.setControlVisible(names.highIndicator,true);
+        sink.setControlVisible(names.noWeather,false);
         assertTrue("clock startup did not seed any M10 timeline frames",
                 !sink.sampledFrames().isEmpty());
         assertTrue("clock startup did not bind initial digit frames",
