@@ -434,9 +434,17 @@ final class WidgetRenderer {
             // HTC's WeatherClock.doTiltChanged() continuously samples the
             // ancestor timeline.tiltan. Without its initial pose the parent
             // Clock_weather_type keeps opacity=0 and hides every weather label.
+            HtcM10SceneAssetLoader.Control weatherParent=weatherTypeParent(
+                    scene,weatherParentControlName);
+            float weatherPose=initialTiltFrame(scene,weatherParentControlName);
+            // Apply the exact active Clock_weather_type branch first. Some
+            // flattened M10 exports omit the reverse child edge from tiltan,
+            // so sampling only the ancestor timeline can leave this node at
+            // its hidden frame-zero opacity.
+            if(weatherParent!=null) weatherLayout.setFrameAtOffset(
+                    weatherParent.offset,weatherPose);
             HtcM10SceneAssetLoader.Control tilt=tiltTimelineForWeather(scene,weatherParentControlName);
-            if(tilt!=null) weatherLayout.setFrameAtOffset(
-                    tilt.offset,initialTiltFrame(scene,weatherParentControlName));
+            if(tilt!=null) weatherLayout.setFrameAtOffset(tilt.offset,weatherPose);
             // The v14 weather_m_XX child is a static icon scene. Its loaded
             // frame is sampled once by HtcM10ConditionSceneRenderer above.
             // The parent FxSceneContainer owns the In/Rest transition and its
