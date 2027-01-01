@@ -132,6 +132,7 @@ public final class HtcM10TextureRenderer {
         List<Sprite> sprites = new ArrayList<>();
         int textureCandidates=0, hiddenTransforms=0, hiddenAncestors=0;
         int missingGeometry=0, missingBitmaps=0, decodedSprites=0, cameraRejected=0;
+        StringBuilder hiddenSamples=new StringBuilder();
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
             if (textures.resolveKey(control.name) == null) continue;
@@ -142,6 +143,9 @@ public final class HtcM10TextureRenderer {
             if (!transform.visible || transform.opacity <= 0f
                     || transform.layer<minLayer || transform.layer>=maxLayer) {
                 hiddenTransforms++;
+                if(hiddenSamples.length()<2400) hiddenSamples.append(control.name).append('@').append(control.offset)
+                        .append("{visible=").append(transform.visible).append(",opacity=").append(transform.opacity)
+                        .append("}");
                 continue;
             }
             if(hasHiddenAncestor(scene,control,visibilityOverrides)) {
@@ -182,7 +186,8 @@ public final class HtcM10TextureRenderer {
                 +" missingGeometry="+missingGeometry+" missingBitmap="+missingBitmaps
                 +" decoded="+decodedSprites+" queued="+sprites.size()
                 +" cameraRejected="+cameraRejected
-                +" layerRange=["+minLayer+","+maxLayer+")";
+                +" layerRange=["+minLayer+","+maxLayer+")"
+                +" hiddenSamples=["+hiddenSamples+"]";
         Log.i("HtcM10Renderer",lastDiagnosticSummary);
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
