@@ -83,12 +83,12 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                         .append(marker.truncated?"(truncated)":"").append(';');
             System.out.println("HTC_INFO_TIMELINE offset="+infoTimeline.offset+" markers="+markers);
         } else System.out.println("HTC_INFO_TIMELINE missing");
-        HtcM10SceneAssetLoader.Control tiltTimeline=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
-        if(tiltTimeline!=null) {
+        HtcM10SceneAssetLoader.Control tiltTimelineDiagnostics=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+        if(tiltTimelineDiagnostics!=null) {
             StringBuilder tiltMarkers=new StringBuilder();
-            for(HtcM10SceneAssetLoader.Marker marker:tiltTimeline.markers)
+            for(HtcM10SceneAssetLoader.Marker marker:tiltTimelineDiagnostics.markers)
                 tiltMarkers.append(marker.name).append('@').append(marker.frame).append(';');
-            System.out.println("HTC_TILT_TIMELINE offset="+tiltTimeline.offset+" markers="+tiltMarkers);
+            System.out.println("HTC_TILT_TIMELINE offset="+tiltTimelineDiagnostics.offset+" markers="+tiltMarkers);
         } else System.out.println("HTC_TILT_TIMELINE missing");
         HtcM10SceneAssetLoader.Control weatherParent=scene.control(ClockWeatherControlNames.WEATHER_TYPE_PARENT);
         if(weatherParent!=null) {
