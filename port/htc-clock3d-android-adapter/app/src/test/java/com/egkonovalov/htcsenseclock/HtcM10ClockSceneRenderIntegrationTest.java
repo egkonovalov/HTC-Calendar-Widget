@@ -33,6 +33,19 @@ public class HtcM10ClockSceneRenderIntegrationTest {
 
         HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                 context.getAssets(),scene,530,344,1f,true,labels,10,8);
+        // Reproduce real widget startup: DigitControl runtimes seed their
+        // nested tile-flip timelines before the first bitmap is drawn.
+        HtcM10TimelineExecutor.Scheduler scheduler=new HtcM10TimelineExecutor.Scheduler() {
+            @Override public long nowMillis() { return 0L; }
+            @Override public void postDelayed(Runnable task,long delayMillis) { /* deterministic: no animation */ }
+            @Override public void remove(Runnable task) { }
+        };
+        HtcClockDigitPlaybackController clock=new HtcClockDigitPlaybackController(
+                scene,scheduler,sink,10,8,16L,true);
+        assertTrue("clock startup did not seed any M10 timeline frames",
+                !sink.sampledFrames().isEmpty());
+        assertTrue("clock startup did not bind initial digit frames",
+                !sink.digitFrameOverrides().isEmpty());
         Bitmap bitmap=sink.render();
         assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
         int[] pixels=new int[bitmap.getWidth()*bitmap.getHeight()];
