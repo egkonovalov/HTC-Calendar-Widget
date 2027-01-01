@@ -790,25 +790,19 @@ public final class HtcM10CanvasRenderer {
     static String digitTimelineForControl(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control,Map<String,Float> frames) {
         if(frames==null||frames.isEmpty()) return null;
-        // Prefer the decoded native parent chain whenever it is present. A
-        // source-range fallback is needed only for M10 dumps that flatten the
-        // Fusion hierarchy and omit parent offsets for sprite controls.
-        // M10 v14 omits parent_offset on many sprite records while the
-        // owning timeline still lists them in child_offsets. Walk the same
-        // recovered hierarchy used by transforms and visibility; otherwise
-        // digit sprites never inherit their live DigitControl frame and stay
-        // on their authored frame-zero (often fully transparent) pose.
-        // An explicit parent_offset is authoritative. M10 scene exports
-        // can contain both explicit parent links and recovered child_offsets;
-        // do not let a flattened source-range guess override the authored link.
+        // Use exactly the same ownership precedence as
+        // HtcM10HierarchyTransform.recoveredChain(): in this export the
+        // reverse child_offsets edge is authoritative, while parent_offset
+        // can resolve to a stale container. If this walk follows the stale
+        // pointer, the sprite misses its live DigitControl timeline and
+        // inherits frame zero (whose opacity is commonly zero).
         HtcM10SceneAssetLoader.Control ancestor=control;
         int guard=0;
         while(ancestor!=null&&guard++<=scene.controls.size()) {
-            HtcM10SceneAssetLoader.Control parent=null;
-            if(ancestor.parentOffset!=null)
+            HtcM10SceneAssetLoader.Control parent=
+                    HtcM10HierarchyTransform.inferredParent(scene,ancestor);
+            if(parent==null&&ancestor.parentOffset!=null)
                 parent=scene.controlAtOffset(ancestor.parentOffset);
-            else
-                parent=HtcM10HierarchyTransform.inferredParent(scene,ancestor);
             if(parent==null) break;
             if(frames.containsKey(parent.offset)) return parent.offset;
             ancestor=parent;
