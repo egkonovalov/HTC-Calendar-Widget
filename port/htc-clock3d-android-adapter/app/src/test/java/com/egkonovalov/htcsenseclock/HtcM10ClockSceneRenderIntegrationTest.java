@@ -87,5 +87,33 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         int drawCalls=drawn.find()?Integer.parseInt(drawn.group(1)):0;
         assertTrue("Original HTC scene did not draw its textured surfaces: "+renderer,
                 drawCalls>=10);
+
+        // A handful of surviving sprites is not a successful clock render.
+        // The reference composition has the flip clock on the left and the
+        // weather block on the right; require substantial pixels in both
+        // halves so a clipped/mis-parented scene cannot pass on the digits alone.
+        int leftVisible=0,rightVisible=0,lowerVisible=0;
+        int minX=bitmap.getWidth(),maxX=-1;
+        for(int y=0;y<bitmap.getHeight();y++) {
+            for(int x=0;x<bitmap.getWidth();x++) {
+                if((pixels[y*bitmap.getWidth()+x]>>>24)<=8) continue;
+                if(x<bitmap.getWidth()/2) leftVisible++; else rightVisible++;
+                if(y>=bitmap.getHeight()*2/3) lowerVisible++;
+                minX=Math.min(minX,x);
+                maxX=Math.max(maxX,x);
+            }
+        }
+        assertTrue("HTC clock face is missing from the left half: left="+leftVisible
+                        +", right="+rightVisible+", "+renderer,
+                leftVisible>200);
+        assertTrue("HTC weather panel is missing from the right half: left="+leftVisible
+                        +", right="+rightVisible+", "+renderer,
+                rightVisible>200);
+        assertTrue("HTC date/condition lower band is missing: lower="+lowerVisible
+                        +", "+renderer,
+                lowerVisible>80);
+        assertTrue("HTC composition is horizontally clipped: visible X span="
+                        +(maxX-minX+1)+" of "+bitmap.getWidth(),
+                maxX-minX+1>bitmap.getWidth()*0.60f);
     }
 }
