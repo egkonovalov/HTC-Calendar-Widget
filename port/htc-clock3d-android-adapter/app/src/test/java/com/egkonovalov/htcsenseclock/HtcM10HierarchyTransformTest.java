@@ -41,6 +41,32 @@ public class HtcM10HierarchyTransformTest {
         assertEquals(4f,local.y,1e-5f);
         assertEquals(0f,local.z,1e-5f);
     }
+    @Test public void reconstructsMissingParentOffsetFromOwnersChildOffsets() throws Exception {
+        Map<String,HtcM10SceneAssetLoader.Property> parentProps=new LinkedHashMap<>();
+        parentProps.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[390,172]")));
+        parentProps.put("PivotPosition",HtcM10SceneAssetLoader.Property.value(new JSONArray("[-500,-172]")));
+        Map<String,HtcM10SceneAssetLoader.Property> childProps=new LinkedHashMap<>();
+        childProps.put("Position",HtcM10SceneAssetLoader.Property.value(new JSONArray("[500,300]")));
+        childProps.put("PivotPosition",HtcM10SceneAssetLoader.Property.value(new JSONArray("[-240,-45]")));
+        HtcM10SceneAssetLoader.Control parent=new HtcM10SceneAssetLoader.Control(
+                "parent",null,Collections.singletonList("child"),"timeline.tiltan",
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),parentProps);
+        HtcM10SceneAssetLoader.Control child=new HtcM10SceneAssetLoader.Control(
+                "child",null,Collections.emptyList(),"clock_weather_panel.pn",
+                "unmapped",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),childProps);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",Arrays.asList(parent,child),Collections.emptyMap());
+        HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
+                scene,child,Collections.emptyMap());
+        HtcM10HierarchyTransform.Point origin=world.map(0,0,0);
+        // Parent T*R*S and pivot compensation must be applied to flattened
+        // image records just as they are for controls with explicit parent_offset.
+        assertEquals(150f,origin.x,0.001f);
+        assertEquals(255f,origin.y,0.001f);
+    }
+
     @Test public void animatedQuaternionRotatesLocalPoint() {
         Map<String,HtcM10SceneAssetLoader.Property> props=new LinkedHashMap<>();
         props.put("Rotation",HtcM10SceneAssetLoader.Property.track(
