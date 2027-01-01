@@ -28,7 +28,10 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         labels.put(names.cityName,"Киев");
         labels.put(names.condition,"Ясно");
         labels.put(names.currentTemperature,"+3°");
-        labels.put(names.infoLabel,"В 4°  Н -1°");
+        labels.put("textlabel.weatherclock_tempHi_l","4°");
+        labels.put("textlabel.weatherclock_templow_l","-1°");
+        labels.put("textlabel.weatherclock_L_l","Н");
+        labels.put("textlabel.temp_H_l","В 4°  Н -1°");
         labels.put(names.highIndicator,"В");
 
         HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
@@ -61,7 +64,11 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         sink.setControlVisible(names.cityName,true);
         sink.setControlVisible(names.condition,true);
         sink.setControlVisible(names.currentTemperature,true);
-        sink.setControlVisible(names.infoLabel,true);
+        sink.setControlVisible(names.infoLabel,false);
+        sink.setControlVisible("textlabel.weatherclock_tempHi_l",true);
+        sink.setControlVisible("textlabel.weatherclock_templow_l",true);
+        sink.setControlVisible("textlabel.weatherclock_L_l",true);
+        sink.setControlVisible("textlabel.temp_H_l",true);
         sink.setControlVisible(names.highIndicator,true);
         sink.setControlVisible(names.noWeather,false);
         assertTrue("clock startup did not seed any M10 timeline frames",
