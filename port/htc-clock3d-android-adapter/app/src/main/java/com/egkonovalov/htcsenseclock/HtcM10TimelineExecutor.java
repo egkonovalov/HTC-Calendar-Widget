@@ -281,13 +281,20 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
 
     private boolean isDescendantOrSelf(HtcM10SceneAssetLoader.Control child,
             HtcM10SceneAssetLoader.Control root) {
-        if(child.offset.equals(root.offset)) return true;
-        String parent=child.parentOffset;
+        HtcM10SceneAssetLoader.Control current=child;
         int guard=0;
-        while(parent!=null&&guard++<=scene.controls.size()) {
-            if(parent.equals(root.offset)) return true;
-            HtcM10SceneAssetLoader.Control ancestor=scene.controlAtOffset(parent);
-            parent=ancestor==null?null:ancestor.parentOffset;
+        while(current!=null&&guard++<=scene.controls.size()) {
+            if(current.offset.equals(root.offset)) return true;
+            // The M10 export often omits parent_offset on visual records while
+            // retaining the authoritative reverse edge in the owner's
+            // child_offsets list. Use that recovered ownership graph for every
+            // timeline (including weather/info/forecast), not only clock digits.
+            HtcM10SceneAssetLoader.Control ancestor;
+            if(current.parentOffset!=null)
+                ancestor=scene.controlAtOffset(current.parentOffset);
+            else
+                ancestor=HtcM10HierarchyTransform.inferredParent(scene,current);
+            current=ancestor;
         }
         // The recovered HTC clock scene is a flattened Fusion record stream.
         // Its known DigitControl roots delimit the original source ranges.
