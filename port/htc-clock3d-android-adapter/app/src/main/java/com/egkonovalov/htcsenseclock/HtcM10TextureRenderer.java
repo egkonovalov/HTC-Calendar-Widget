@@ -43,6 +43,7 @@ public final class HtcM10TextureRenderer {
     private HtcM10TextureRenderer() {}
 
     private static volatile String lastDiagnosticSummary = "renderer not entered";
+    private static int diagBadW, diagClippedAway, diagBadHomography, diagDrawCalls;
     static String diagnosticSummary() { return lastDiagnosticSummary; }
 
     public static final class SpriteBounds {
@@ -189,6 +190,7 @@ public final class HtcM10TextureRenderer {
                 sprite.depthGroup,sprite.depthSortLevel,sprite.cameraDepth));
         List<Sprite> drawOrder=HtcM10DepthSort.order(depthEntries);
 
+        diagBadW=diagClippedAway=diagBadHomography=diagDrawCalls=0;
         Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
         for (Sprite sprite:drawOrder) {
             drawClippedSprite(canvas,sprite,camera,style,paint);
@@ -213,7 +215,7 @@ public final class HtcM10TextureRenderer {
                     point.x*style.pixelsPerM10Unit+style.originX,
                     point.y*style.pixelsPerM10Unit+style.originY,
                     point.z*style.pixelsPerM10Unit);
-            if(Math.abs(clip[3])<1e-6f) return;
+            if(Math.abs(clip[3])<1e-6f) { diagBadW++; return; }
             float ndcX=clip[0]/clip[3], ndcY=clip[1]/clip[3];
             uncutTarget[corner*2]=(ndcX+1f)*0.5f*canvas.getWidth();
             uncutTarget[corner*2+1]=(1f-ndcY)*0.5f*canvas.getHeight();
@@ -223,11 +225,11 @@ public final class HtcM10TextureRenderer {
             };
         }
         List<float[]> polygon=HtcM10CameraClipper.clip(clipVertices);
-        if(polygon.size()<3) return;
+        if(polygon.size()<3) { diagClippedAway++; return; }
         Path clipPath=new Path();
         for(int i=0;i<polygon.size();i++) {
             float[] v=polygon.get(i);
-            if(v[3]<=0f) return;
+            if(v[3]<=0f) { diagBadW++; return; }
             float x=(v[0]/v[3]+1f)*0.5f*canvas.getWidth();
             float y=(1f-v[1]/v[3])*0.5f*canvas.getHeight();
             if(i==0) clipPath.moveTo(x,y); else clipPath.lineTo(x,y);
@@ -238,7 +240,7 @@ public final class HtcM10TextureRenderer {
         // only a coverage operation; mapping each clipped triangle affinely
         // would lose GL's perspective-correct texture interpolation.
         Matrix textureToSurface=new Matrix();
-        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) return;
+        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) { diagBadHomography++; return; }
         paint.setFilterBitmap(sprite.antiAliased);
         int diffuse=sprite.diffuseColor;
         paint.setColorFilter(new LightingColorFilter(
@@ -248,6 +250,7 @@ public final class HtcM10TextureRenderer {
         canvas.clipPath(clipPath);
         canvas.concat(textureToSurface);
         canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
+        diagDrawCalls++;
         canvas.restoreToCount(save);
     }
 
