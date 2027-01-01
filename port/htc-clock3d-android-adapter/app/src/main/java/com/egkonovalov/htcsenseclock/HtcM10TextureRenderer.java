@@ -196,11 +196,17 @@ public final class HtcM10TextureRenderer {
         List<Sprite> drawOrder=HtcM10DepthSort.order(depthEntries);
 
         diagBadW=diagClippedAway=diagBadHomography=diagDrawCalls=0;
+        StringBuilder projectedSamples=new StringBuilder();
         Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
         for (Sprite sprite:drawOrder) {
+            if(projectedSamples.length()<4200) projectedSamples.append(sprite.control.name)
+                    .append("{world=").append(sprite.transform.x).append(',')
+                    .append(sprite.transform.y).append(',')
+                    .append(sprite.transform.z).append(";opacity=")
+                    .append(sprite.transform.opacity).append("};");
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
-        lastDiagnosticSummary += " badW=" + diagBadW
+        lastDiagnosticSummary += " projectedSamples=["+projectedSamples+"] badW=" + diagBadW
                 + " clippedAway=" + diagClippedAway
                 + " badHomography=" + diagBadHomography
                 + " drawCalls=" + diagDrawCalls;
