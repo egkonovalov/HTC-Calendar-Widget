@@ -106,7 +106,7 @@ final class WidgetRenderer {
                 labels.put("textlabel.weatherclock_tempHi"+suffix,weather.high);
                 labels.put("textlabel.weatherclock_templow"+suffix,weather.low);
                 labels.put("textlabel.weatherclock_L"+suffix,"Н");
-                labels.put("textlabel.temp_H"+suffix,weather.dailyRange());
+                labels.put("textlabel.temp_H"+suffix,weather.high+" / "+weather.low);
                 labels.put(names.highIndicator,"В");
             } else {
                 // The original scene has a dedicated no-weather label. Do not
