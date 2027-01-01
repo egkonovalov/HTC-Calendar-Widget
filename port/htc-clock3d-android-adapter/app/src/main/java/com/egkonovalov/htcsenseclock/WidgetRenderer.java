@@ -325,6 +325,26 @@ final class WidgetRenderer {
         return bitmap;
     }
 
+    /** Select the visible neutral pose from the original weather parent opacity track. */
+    static float initialTiltFrame(HtcM10SceneAssetLoader.Scene scene) {
+        if(scene==null)return 0f;
+        HtcM10SceneAssetLoader.Control parent=scene.control(
+                ClockWeatherControlNames.WEATHER_TYPE_PARENT);
+        HtcM10SceneAssetLoader.Property opacity=parent==null?null:parent.property("Opacity");
+        if(opacity==null||opacity.track==null)return 0f;
+        int[] keyframes=opacity.track.frames();
+        float selected=keyframes.length==0?0f:keyframes[0];
+        float maximum=-Float.MAX_VALUE;
+        for(int frame:keyframes) {
+            float value=opacity.track.sampleScalar(frame,FusionFxTimeMapFunction.LINEAR);
+            if(value>maximum) {
+                maximum=value;
+                selected=frame;
+            }
+        }
+        return selected;
+    }
+
     private static RemoteViews baseViews(Context context,int id) {
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_clock_weather);
         views.setOnClickPendingIntent(R.id.clock_group,clockPendingIntent(context,id));
@@ -373,6 +393,12 @@ final class WidgetRenderer {
             weatherLayout=new HtcM10TimelineExecutor(scene,scheduler,
                     (name,frame,controls,completed,event)->sink.onTimelineFrame(
                             name,frame,controls,completed,event),null,33L);
+            // HTC's WeatherClock.doTiltChanged() continuously samples the
+            // ancestor timeline.tiltan. Without its initial pose the parent
+            // Clock_weather_type keeps opacity=0 and hides every weather label.
+            HtcM10SceneAssetLoader.Control tilt=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+            if(tilt!=null) weatherLayout.setFrameAtOffset(
+                    tilt.offset,initialTiltFrame(scene));
             // The v14 weather_m_XX child is a static icon scene. Its loaded
             // frame is sampled once by HtcM10ConditionSceneRenderer above.
             // The parent FxSceneContainer owns the In/Rest transition and its
