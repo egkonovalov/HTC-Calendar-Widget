@@ -245,7 +245,17 @@ public final class HtcM10TextureRenderer {
         // only a coverage operation; mapping each clipped triangle affinely
         // would lose GL's perspective-correct texture interpolation.
         Matrix textureToSurface=new Matrix();
-        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) { diagBadHomography++; return; }
+        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) {
+            diagBadHomography++;
+            if (diagBadHomography == 1) {
+                Log.e("HtcM10Renderer", "Homography rejected source="
+                        + java.util.Arrays.toString(source) + " target="
+                        + java.util.Arrays.toString(uncutTarget)
+                        + " bitmap=" + sprite.bitmap.getWidth() + "x" + sprite.bitmap.getHeight()
+                        + " vertices=" + java.util.Arrays.deepToString(sprite.vertices));
+            }
+            return;
+        }
         paint.setFilterBitmap(sprite.antiAliased);
         int diffuse=sprite.diffuseColor;
         paint.setColorFilter(new LightingColorFilter(
