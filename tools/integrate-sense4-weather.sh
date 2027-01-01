@@ -197,6 +197,47 @@ existing={x.attrib.get(A+"name") for x in root.findall("uses-permission")}
 for permission in ("android.permission.ACCESS_NETWORK_STATE","android.permission.USE_EXACT_ALARM"):
     if permission not in existing: ET.SubElement(root,"uses-permission",{A+"name":permission})
 app=root.find("application")
+# Restore every original Sense4 home-screen widget provider. The Java/resources
+# are integrated above, but the original APK manifest is a separate source of
+# AppWidgetProvider declarations and must be merged explicitly.
+sense_manifest=decoded/"AndroidManifest.xml"
+if sense_manifest.exists():
+    sense_root=ET.parse(sense_manifest).getroot()
+    sense_app=sense_root.find("application")
+    sense_package=sense_root.attrib.get("package","")
+    for receiver in sense_app.findall("receiver"):
+        is_widget=any(
+            meta.attrib.get(A+"name")=="android.appwidget.provider"
+            for meta in receiver.findall("meta-data")
+        )
+        if not is_widget:
+            continue
+        clone=ET.fromstring(ET.tostring(receiver,encoding="unicode"))
+        name=clone.attrib.get(A+"name","")
+        if name.startswith(".") and sense_package:
+            clone.set(A+"name",sense_package+name)
+        elif "." not in name and sense_package:
+            clone.set(A+"name",sense_package+"."+name)
+        resolved=clone.attrib.get(A+"name")
+        existing_receiver=next((x for x in app.findall("receiver")
+                                if x.attrib.get(A+"name")==resolved),None)
+        if existing_receiver is None:
+            app.append(clone)
+        else:
+            existing_meta={m.attrib.get(A+"name") for m in existing_receiver.findall("meta-data")}
+            for meta in clone.findall("meta-data"):
+                if meta.attrib.get(A+"name") not in existing_meta:
+                    existing_receiver.append(meta)
+            existing_actions={a.attrib.get(A+"name") for f in existing_receiver.findall("intent-filter")
+                              for a in f.findall("action")}
+            for intent_filter in clone.findall("intent-filter"):
+                actions={a.attrib.get(A+"name") for a in intent_filter.findall("action")}
+                if not actions.issubset(existing_actions):
+                    existing_receiver.append(intent_filter)
+    print("Restored original Sense4 AppWidgetProvider receivers:",
+          sum(1 for r in sense_app.findall("receiver")
+              if any(m.attrib.get(A+"name")=="android.appwidget.provider"
+                     for m in r.findall("meta-data"))))
 def add(tag,attrs):
     name=attrs.get(A+"name")
     if not any(x.attrib.get(A+"name")==name for x in app.findall(tag)): ET.SubElement(app,tag,attrs)
