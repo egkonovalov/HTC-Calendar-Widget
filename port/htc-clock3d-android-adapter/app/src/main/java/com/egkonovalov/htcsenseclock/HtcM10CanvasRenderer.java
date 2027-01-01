@@ -747,7 +747,11 @@ public final class HtcM10CanvasRenderer {
             Map<String,HtcM10ControlFrame> frames) throws org.json.JSONException {
         if(scene==null) return null;
         for(HtcM10SceneAssetLoader.Control control:scene.controls) {
-            if(control.parentOffset!=null || !control.isTimeline()) continue;
+            // M10 v14 often omits parent_offset even when the owner lists
+            // this control in child_offsets. Use the recovered hierarchy so
+            // nested timelines cannot be mistaken for the scene root viewport.
+            if(HtcM10HierarchyTransform.inferredParent(scene,control)!=null
+                    || !control.isTimeline()) continue;
             HtcM10SceneAssetLoader.Property property=control.property("Dimensions");
             if(property==null || !(property.value instanceof org.json.JSONArray)) continue;
             org.json.JSONArray dimensions=(org.json.JSONArray)property.value;
