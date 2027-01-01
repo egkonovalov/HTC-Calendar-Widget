@@ -75,6 +75,16 @@ public final class HtcM10ClockDigitRenderSink implements HtcClockDigitPlaybackCo
         invalidate();
     }
 
+    /** Mirrors FxTextLabel.setVisibility() from the original HTC WeatherView. */
+    public synchronized void setControlVisible(String controlName,boolean visible) {
+        if(controlName==null)return;
+        HtcM10SceneAssetLoader.Control control=scene.control(controlName);
+        if(control!=null) {
+            visibility.put(control.offset,visible);
+            invalidate();
+        }
+    }
+
     public synchronized void setConditionScene(HtcM10SceneAssetLoader.Scene scene) {
         conditionScene=scene;
         invalidate();
