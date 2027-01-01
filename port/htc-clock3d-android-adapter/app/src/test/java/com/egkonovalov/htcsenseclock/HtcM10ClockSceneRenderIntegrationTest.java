@@ -133,6 +133,28 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                         +" chain="+chain);
             }
         }
+        // Trace the exact opacity/frame inheritance for a few digit sprites.
+        int tracedDigitSprites=0;
+        for(HtcM10SceneAssetLoader.Control sprite:scene.controls) {
+            if(!sprite.name.matches("[0-9]_(top|bottom)")||tracedDigitSprites++>=6) continue;
+            StringBuilder chain=new StringBuilder();
+            HtcM10SceneAssetLoader.Control node=sprite;
+            int guard=0;
+            while(node!=null&&guard++<8) {
+                HtcM10ControlFrame sampled=sink.sampledFrames().get(node.offset);
+                HtcM10RenderTransform local=null;
+                try { local=HtcM10RenderTransform.resolve(node,sampled); }
+                catch(IllegalArgumentException ignored) { }
+                chain.append(node.name).append('@').append(node.offset)
+                        .append("{frame=").append(sampled==null?"none":"sampled")
+                        .append(",opacity=").append(local==null?"ERR":local.opacity).append("} <- ");
+                HtcM10SceneAssetLoader.Control parent=HtcM10HierarchyTransform.inferredParent(scene,node);
+                if(parent==null&&node.parentOffset!=null) parent=scene.controlAtOffset(node.parentOffset);
+                node=parent;
+            }
+            System.out.println("HTC_DIGIT_CHAIN sprite="+sprite.name+" offset="+sprite.offset
+                    +" selectedFrames="+sink.digitFrameOverrides()+" chain="+chain);
+        }
         Bitmap bitmap=sink.render();
         assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
         // Preserve the actual failing frame in the CI artifact so a blank
