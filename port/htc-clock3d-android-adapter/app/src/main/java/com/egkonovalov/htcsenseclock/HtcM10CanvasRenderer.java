@@ -213,6 +213,27 @@ public final class HtcM10CanvasRenderer {
                 }
             }
         }
+        // DigitControl timelines are flattened into the exported M10 hierarchy:
+        // the selected first/second tile frame also drives animated transforms on
+        // intermediate layer and group controls, not only the final sprite quad.
+        // Resolve the owning tile timeline for every descendant and sample the
+        // descendant at that same frame before hierarchy transforms are composed.
+        if(digitFrameOverrides!=null&&!digitFrameOverrides.isEmpty()) {
+            for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+                Float selectedFrame=digitFrameForControl(scene,control,digitFrameOverrides);
+                if(selectedFrame==null) continue;
+                Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+                for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                    if(entry.getValue().isAnimated())
+                        easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+                try {
+                    frames.put(control.offset,HtcM10ControlFrame.evaluate(
+                            control,selectedFrame.floatValue(),easing));
+                } catch(IllegalArgumentException malformedDigitTrack) {
+                    // Keep the last valid sampled pose for incomplete optional tracks.
+                }
+            }
+        }
         Map<String,HtcM10ControlFrame> projectionFrames=new java.util.LinkedHashMap<>();
         for(HtcM10SceneAssetLoader.Control source:scene.controls) {
             Map<String,FusionFxTimeMapFunction> baseEasing=new java.util.LinkedHashMap<>();
