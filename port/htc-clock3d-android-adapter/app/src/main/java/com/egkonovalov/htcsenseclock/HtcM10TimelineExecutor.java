@@ -177,6 +177,13 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
         stop(name);
         Playback playback=new Playback(name,start,end,mode,speed,trigger,map);
         active.put(name,playback);
+        // Fusion applies the marker's first pose synchronously when playback
+        // starts. Deferring this first sample to Handler.postDelayed() leaves
+        // AppWidget RemoteViews with frame-zero opacity/visibility (most of
+        // the HTC clock/weather scene is hidden there) until the process gets
+        // another scheduling opportunity; widget broadcasts may return and
+        // the process may be reclaimed before that callback runs.
+        emit(name,start,false,false);
         if (start == end) {
             emit(name, start, true, trigger);
             finish(playback);
