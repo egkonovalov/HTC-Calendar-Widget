@@ -1,0 +1,1 @@
+package io.github.neptaligonzalez7.weather4;final class Units{static String round(double c,boolean f){return Double.isNaN(c)?"--":String.valueOf(Math.round(f?c*9/5+32:c));}static String degrees(double c,boolean f){return round(c,f)+"°";}static String unit(boolean f){return f?"°F":"°C";}}
