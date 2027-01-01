@@ -793,12 +793,17 @@ public final class HtcM10CanvasRenderer {
         // Prefer the decoded native parent chain whenever it is present. A
         // source-range fallback is needed only for M10 dumps that flatten the
         // Fusion hierarchy and omit parent offsets for sprite controls.
-        String parent=control.parentOffset;
+        // M10 v14 omits parent_offset on many sprite records while the
+        // owning timeline still lists them in child_offsets. Walk the same
+        // recovered hierarchy used by transforms and visibility; otherwise
+        // digit sprites never inherit their live DigitControl frame and stay
+        // on their authored frame-zero (often fully transparent) pose.
+        HtcM10SceneAssetLoader.Control ancestor=control;
         int guard=0;
-        while(parent!=null&&guard++<=scene.controls.size()) {
-            if(frames.containsKey(parent)) return parent;
-            HtcM10SceneAssetLoader.Control ancestor=scene.controlAtOffset(parent);
-            parent=ancestor==null?null:ancestor.parentOffset;
+        while(ancestor!=null&&guard++<=scene.controls.size()) {
+            ancestor=HtcM10HierarchyTransform.inferredParent(scene,ancestor);
+            if(ancestor==null) break;
+            if(frames.containsKey(ancestor.offset)) return ancestor.offset;
         }
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
