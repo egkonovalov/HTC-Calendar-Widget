@@ -58,9 +58,12 @@ public class HtcM10TimelineExecutorTest {
         assertTrue(player.isPlaying("timeline.flip_minu"));
         scheduler.advanceTo(20);
         assertFalse(player.isPlaying("timeline.flip_minu"));
+        assertEquals(5,frames.size());
         assertEquals(0f,frames.get(0),0.001f);
-        assertEquals(1f,frames.get(1),0.001f);
-        assertEquals(2f,frames.get(frames.size()-1),0.001f);
+        assertEquals(0f,frames.get(1),0.001f);
+        assertEquals(1f,frames.get(2),0.001f);
+        assertEquals(2f,frames.get(3),0.001f);
+        assertEquals(2f,frames.get(4),0.001f);
         assertTrue(completion.get(completion.size()-1));
     }
 
@@ -287,12 +290,14 @@ public class HtcM10TimelineExecutorTest {
         player.playFrames("timeline.flip_minu",0,2,FusionFxPlaybackMode.LOOPING,
                 1f,false,0,FusionFxTimeMapFunction.LINEAR);
         scheduler.advanceTo(20);
+        assertEquals(5,frames.size());
         assertEquals(0f,frames.get(0),0.001f);
-        assertEquals(1f,frames.get(1),0.001f);
-        assertEquals(2f,frames.get(2),0.001f);
-        assertEquals(0f,frames.get(3),0.001f);
+        assertEquals(0f,frames.get(1),0.001f);
+        assertEquals(1f,frames.get(2),0.001f);
+        assertEquals(2f,frames.get(3),0.001f);
+        assertEquals(0f,frames.get(4),0.001f);
         scheduler.advanceTo(30);
-        assertEquals(1f,frames.get(4),0.001f);
+        assertEquals(1f,frames.get(5),0.001f);
         player.stop("timeline.flip_minu");
     }
 
@@ -305,7 +310,8 @@ public class HtcM10TimelineExecutorTest {
                 1f,false,0,FusionFxTimeMapFunction.LINEAR);
         player.stop("timeline.flip_minu");
         scheduler.advanceTo(1000);
-        assertTrue(frames.isEmpty());
+        assertEquals(1,frames.size());
+        assertEquals(0f,frames.get(0),0.001f);
         assertFalse(player.isPlaying("timeline.flip_minu"));
     }
     @Test public void duplicateM10NamesRemainDistinctBySourceOffset() {
@@ -413,6 +419,30 @@ public class HtcM10TimelineExecutorTest {
         HtcM10HierarchyTransform.Point midpoint=world.map(0f,1f,0f);
         assertEquals(0f,midpoint.y,1e-4f);
         assertEquals(1f,midpoint.z,1e-4f);
+    }
+
+    @Test public void timelineUsesChildOffsetsWhenVisualRecordsOmitParentOffset(){
+        HtcM10SceneAssetLoader.Control child=new HtcM10SceneAssetLoader.Control(
+                "0x20",null,Collections.emptyList(),"weather.icon","FxImageControl",
+                null,null,false,new JSONObject(),new JSONObject(),Collections.emptyList(),
+                Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control root=new HtcM10SceneAssetLoader.Control(
+                "0x10",null,Collections.singletonList("0x20"),"timeline.weather_type",
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+        List<HtcM10SceneAssetLoader.Control> controls=java.util.Arrays.asList(root,child);
+        java.util.Map<String,HtcM10SceneAssetLoader.Control> names=new LinkedHashMap<>();
+        names.put(root.name,root); names.put(child.name,child);
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "clock_weather_half.m10",controls,names);
+        FakeScheduler scheduler=new FakeScheduler();
+        final java.util.Map<String,HtcM10ControlFrame>[] captured=new java.util.Map[1];
+        HtcM10TimelineExecutor player=new HtcM10TimelineExecutor(scene,scheduler,
+                (name,frame,frames,done,event)->captured[0]=frames,null,10);
+        player.playFrames("0x10",0,1,FusionFxPlaybackMode.STOP_AT_END,
+                1f,false,0,FusionFxTimeMapFunction.LINEAR);
+        assertNotNull(captured[0]);
+        assertTrue(captured[0].containsKey("0x20"));
     }
 
 }
