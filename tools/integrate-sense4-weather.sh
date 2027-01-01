@@ -189,9 +189,9 @@ if assets.exists():
         if item.is_dir(): shutil.copytree(item,out)
         else: shutil.copy2(item,out)
 PY
-python3 - "$APP/src/main/AndroidManifest.xml" <<'PY'
+python3 - "$APP/src/main/AndroidManifest.xml" "$TMP/decoded" <<'PY'
 import pathlib,sys,xml.etree.ElementTree as ET
-p=pathlib.Path(sys.argv[1]); tree=ET.parse(p); root=tree.getroot()
+p=pathlib.Path(sys.argv[1]); decoded=pathlib.Path(sys.argv[2]); tree=ET.parse(p); root=tree.getroot()
 A="{http://schemas.android.com/apk/res/android}"
 existing={x.attrib.get(A+"name") for x in root.findall("uses-permission")}
 for permission in ("android.permission.ACCESS_NETWORK_STATE","android.permission.USE_EXACT_ALARM"):
