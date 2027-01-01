@@ -357,7 +357,7 @@ public final class HtcM10CanvasRenderer {
                     ||HtcM10TextureRenderer.hasHiddenAncestor(scene,control,visibilityOverrides)) continue;
             try {
                 HtcM10HierarchyTransform.World world=
-                        HtcM10HierarchyTransform.resolve(scene,control,frames);
+                        HtcM10HierarchyTransform.resolve(scene,control,frames,visibilityOverrides);
                 if(world.visible&&world.opacity>0f) layers.add(Math.round(world.layer));
             } catch(IllegalArgumentException malformedTransform) {
                 // An incomplete optional label track must not abort the clock scene.
@@ -448,7 +448,7 @@ public final class HtcM10CanvasRenderer {
                     ||HtcM10TextureRenderer.hasHiddenAncestor(scene,control,visibilityOverrides)) continue;
             try {
                 HtcM10HierarchyTransform.World world=
-                        HtcM10HierarchyTransform.resolve(scene,control,frames);
+                        HtcM10HierarchyTransform.resolve(scene,control,frames,visibilityOverrides);
                 if(!world.visible||world.opacity<=0f
                         ||world.layer<minLayer||world.layer>=maxLayer) continue;
                 labels.add(new PerspectiveLabel(text,world,i,fontId(control),
