@@ -164,7 +164,8 @@ final class WidgetRenderer {
             }
             AnimationSession session=new AnimationSession(context.getApplicationContext(),
                     manager,widgetId,scene,sink,conditionScene,names.date,
-                    names.weatherTypeTimelineOffset,initialHour24,initialMinute,twentyFourHour);
+                    names.weatherTypeTimelineOffset,names.currentTemperature,
+                    initialHour24,initialMinute,twentyFourHour);
             java.util.List<String> missingTextures=sink.missingTextureControls();
             if(!missingTextures.isEmpty()) {
                 Log.w(TAG,"M10 scene has "+missingTextures.size()
@@ -330,10 +331,41 @@ final class WidgetRenderer {
     }
 
     /** Select the visible neutral pose from the original weather parent opacity track. */
+    static HtcM10SceneAssetLoader.Control weatherTypeParent(
+            HtcM10SceneAssetLoader.Scene scene,String weatherControlName) {
+        if(scene==null||weatherControlName==null)return null;
+        HtcM10SceneAssetLoader.Control current=scene.control(weatherControlName);
+        int guard=0;
+        while(current!=null&&guard++<=scene.controls.size()) {
+            if(ClockWeatherControlNames.WEATHER_TYPE_PARENT.equals(current.name))return current;
+            HtcM10SceneAssetLoader.Control parent=HtcM10HierarchyTransform.inferredParent(scene,current);
+            if(parent==null&&current.parentOffset!=null)parent=scene.controlAtOffset(current.parentOffset);
+            current=parent;
+        }
+        return null;
+    }
+
+    static HtcM10SceneAssetLoader.Control tiltTimelineForWeather(
+            HtcM10SceneAssetLoader.Scene scene,String weatherControlName) {
+        HtcM10SceneAssetLoader.Control current=weatherTypeParent(scene,weatherControlName);
+        int guard=0;
+        while(current!=null&&guard++<=scene.controls.size()) {
+            if(ClockWeatherControlNames.TILT_TIMELINE.equals(current.name)&&current.isTimeline())
+                return current;
+            HtcM10SceneAssetLoader.Control parent=HtcM10HierarchyTransform.inferredParent(scene,current);
+            if(parent==null&&current.parentOffset!=null)parent=scene.controlAtOffset(current.parentOffset);
+            current=parent;
+        }
+        return null;
+    }
+
     static float initialTiltFrame(HtcM10SceneAssetLoader.Scene scene) {
+        return initialTiltFrame(scene,ClockWeatherControlNames.forOrientation(true).currentTemperature);
+    }
+
+    static float initialTiltFrame(HtcM10SceneAssetLoader.Scene scene,String weatherControlName) {
         if(scene==null)return 0f;
-        HtcM10SceneAssetLoader.Control parent=scene.control(
-                ClockWeatherControlNames.WEATHER_TYPE_PARENT);
+        HtcM10SceneAssetLoader.Control parent=weatherTypeParent(scene,weatherControlName);
         HtcM10SceneAssetLoader.Property opacity=parent==null?null:parent.property("Opacity");
         if(opacity==null||opacity.track==null)return 0f;
         int[] keyframes=opacity.track.frames();
@@ -377,6 +409,7 @@ final class WidgetRenderer {
         final HtcM10SceneAssetLoader.Scene conditionScene;
         final String dateControl;
         final String weatherLayoutTimelineOffset;
+        final String weatherParentControlName;
         final String forecastContainerOffset;
         boolean pendingWeatherApplyPosted;
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
@@ -388,6 +421,7 @@ final class WidgetRenderer {
             this.conditionScene=conditionScene;
             this.dateControl=dateControl;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
+            this.weatherParentControlName=weatherParentControlName;
             HtcM10SceneAssetLoader.Control forecastContainer=
                     scene.control(ClockWeatherControlNames.FORECAST_CONTAINER);
             this.forecastContainerOffset=forecastContainer==null?null:forecastContainer.offset;
@@ -400,9 +434,9 @@ final class WidgetRenderer {
             // HTC's WeatherClock.doTiltChanged() continuously samples the
             // ancestor timeline.tiltan. Without its initial pose the parent
             // Clock_weather_type keeps opacity=0 and hides every weather label.
-            HtcM10SceneAssetLoader.Control tilt=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+            HtcM10SceneAssetLoader.Control tilt=tiltTimelineForWeather(scene,weatherParentControlName);
             if(tilt!=null) weatherLayout.setFrameAtOffset(
-                    tilt.offset,initialTiltFrame(scene));
+                    tilt.offset,initialTiltFrame(scene,weatherParentControlName));
             // The v14 weather_m_XX child is a static icon scene. Its loaded
             // frame is sampled once by HtcM10ConditionSceneRenderer above.
             // The parent FxSceneContainer owns the In/Rest transition and its
