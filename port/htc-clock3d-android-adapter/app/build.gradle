@@ -13,6 +13,12 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
+        // Robolectric defaults to repo1.maven.org, which rate-limited the
+        // android-all-instrumented SDK download (HTTP 429) in GitHub Actions.
+        // Use Maven Central's canonical hostname for runtime SDK artifacts.
+        unitTests.all {
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        }
     }
 }
 
