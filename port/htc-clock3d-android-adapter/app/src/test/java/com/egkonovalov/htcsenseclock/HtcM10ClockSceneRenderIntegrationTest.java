@@ -92,17 +92,27 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         // The reference composition has the flip clock on the left and the
         // weather block on the right; require substantial pixels in both
         // halves so a clipped/mis-parented scene cannot pass on the digits alone.
+        // The Canvas background is opaque, so alpha is not a content mask.
+        // Compare each pixel with the same-row right-edge background sample;
+        // this rejects the grey gradient while retaining real M10 texture/text.
         int leftVisible=0,rightVisible=0,lowerVisible=0;
         int minX=bitmap.getWidth(),maxX=-1;
         for(int y=0;y<bitmap.getHeight();y++) {
+            int background=pixels[y*bitmap.getWidth()+bitmap.getWidth()-1];
             for(int x=0;x<bitmap.getWidth();x++) {
-                if((pixels[y*bitmap.getWidth()+x]>>>24)<=8) continue;
+                int color=pixels[y*bitmap.getWidth()+x];
+                int distance=Math.abs(((color>>16)&255)-((background>>16)&255))
+                        +Math.abs(((color>>8)&255)-((background>>8)&255))
+                        +Math.abs((color&255)-(background&255));
+                if(distance<24) continue;
                 if(x<bitmap.getWidth()/2) leftVisible++; else rightVisible++;
                 if(y>=bitmap.getHeight()*2/3) lowerVisible++;
                 minX=Math.min(minX,x);
                 maxX=Math.max(maxX,x);
             }
         }
+        System.out.println("HTC_COMPOSITION_PIXELS left="+leftVisible+" right="+rightVisible
+                +" lower="+lowerVisible+" span="+(maxX-minX+1));
         assertTrue("HTC clock face is missing from the left half: left="+leftVisible
                         +", right="+rightVisible+", "+renderer,
                 leftVisible>200);
