@@ -190,6 +190,29 @@ public final class HtcM10CanvasRenderer {
         // those samples so hierarchy transforms do not silently fall back
         // to frame zero when the textured child is drawn.
         mergeFrameOverrides(frames,frameOverrides);
+        // DigitControl selects a frame on each nested first/second tile
+        // timeline. Those timelines also own animated opacity/rotation on
+        // their flattened sprite descendants, so sampling only the sprite
+        // itself leaves its ancestors at frame zero (where most digit faces
+        // are transparent). Seed the selected timeline poses into the same
+        // hierarchy frame map before resolving any textured control.
+        if(digitFrameOverrides!=null&&!digitFrameOverrides.isEmpty()) {
+            for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+                Float selectedFrame=digitFrameOverrides.get(control.offset);
+                if(selectedFrame==null) selectedFrame=digitFrameOverrides.get(control.name);
+                if(selectedFrame==null) continue;
+                Map<String,FusionFxTimeMapFunction> easing=new java.util.LinkedHashMap<>();
+                for(Map.Entry<String,HtcM10SceneAssetLoader.Property> entry:control.properties.entrySet())
+                    if(entry.getValue().isAnimated())
+                        easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
+                try {
+                    frames.put(control.offset,HtcM10ControlFrame.evaluate(
+                            control,selectedFrame.floatValue(),easing));
+                } catch(IllegalArgumentException malformedDigitTimeline) {
+                    // An incomplete optional tile track must not abort other clock layers.
+                }
+            }
+        }
         Map<String,HtcM10ControlFrame> projectionFrames=new java.util.LinkedHashMap<>();
         for(HtcM10SceneAssetLoader.Control source:scene.controls) {
             Map<String,FusionFxTimeMapFunction> baseEasing=new java.util.LinkedHashMap<>();
