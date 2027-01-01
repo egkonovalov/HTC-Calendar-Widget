@@ -107,16 +107,20 @@ public final class HtcM10HierarchyTransform {
             if(guard++>scene.controls.size())
                 throw new IllegalArgumentException("cyclic M10 parent/child links");
             chain.add(current);
-            HtcM10SceneAssetLoader.Control parent;
-            if(current.parentOffset!=null) {
+            // Prefer the reverse child_offsets ownership edge. In the
+            // flattened HTC export parent_offset may still resolve, but can
+            // point at a non-owning/stale container and hide the true timeline
+            // ancestor. Fall back to parent_offset only when no owner exists.
+            HtcM10SceneAssetLoader.Control parent=inferredParent(scene,current);
+            if(parent!=null) {
+                if(chain.size()==1) inferredFirstParent=true;
+            } else if(current.parentOffset!=null) {
                 parent=scene.controlAtOffset(current.parentOffset);
                 if(parent==null)
                     throw new IllegalArgumentException(
                             "M10 parent offset does not resolve: "+current.parentOffset);
             } else {
-                parent=inferredParent(scene,current);
-                if(parent==null) break;
-                if(chain.size()==1) inferredFirstParent=true;
+                break;
             }
             current=parent;
         }
