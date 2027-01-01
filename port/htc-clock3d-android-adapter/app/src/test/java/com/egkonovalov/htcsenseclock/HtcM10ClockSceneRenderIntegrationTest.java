@@ -73,6 +73,7 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         assertTrue("Original HTC M10 scene lacks textured/color detail: "+colors.size(),
                 colors.size()>8);
         String renderer=HtcM10TextureRenderer.diagnosticSummary();
+        System.out.println("HTC_RENDER_DIAGNOSTICS="+renderer);
         java.util.regex.Matcher drawn=java.util.regex.Pattern.compile("drawCalls=(\\d+)").matcher(renderer);
         int drawCalls=drawn.find()?Integer.parseInt(drawn.group(1)):0;
         assertTrue("Original HTC scene did not draw its textured surfaces: "+renderer,
