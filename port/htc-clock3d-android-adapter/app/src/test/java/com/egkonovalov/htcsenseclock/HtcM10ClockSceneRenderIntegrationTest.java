@@ -42,6 +42,15 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         };
         HtcClockDigitPlaybackController clock=new HtcClockDigitPlaybackController(
                 scene,scheduler,sink,10,8,16L,true);
+        // Mirror the real widget's weather-layout startup. The marker's first
+        // pose must be applied synchronously before RemoteViews receives its
+        // first bitmap, not only on a later Handler callback.
+        HtcM10TimelineExecutor weatherLayout=new HtcM10TimelineExecutor(
+                scene,scheduler,(name,frame,controls,completed,event)->
+                        sink.onTimelineFrame(name,frame,controls,completed,event),null,33L);
+        weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
+                FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
+                FusionFxTimeMapFunction.LINEAR);
         assertTrue("clock startup did not seed any M10 timeline frames",
                 !sink.sampledFrames().isEmpty());
         assertTrue("clock startup did not bind initial digit frames",
