@@ -64,6 +64,30 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         sink.setConditionScene(conditionScene);
         sink.setConditionSceneFrames(HtcM10ConditionSceneRenderer.staticFrameOverrides(
                 conditionScene,30f));
+        // The production AnimationSession also plays the forecast FxSceneContainer
+        // "In" marker before publishing the first stable widget frame. Drive that
+        // timeline to completion here; the no-op clock scheduler above deliberately
+        // leaves digit flips at their initial pose and must not leave the weather
+        // container at its frame-zero (hidden) pose.
+        HtcM10SceneAssetLoader.Control forecastContainer=scene.control(
+                ClockWeatherControlNames.FORECAST_CONTAINER);
+        if(forecastContainer!=null) {
+            HtcM10TimelineExecutor.Scheduler weatherScheduler=new HtcM10TimelineExecutor.Scheduler() {
+                private long now;
+                @Override public long nowMillis() { return now; }
+                @Override public void postDelayed(Runnable task,long delayMillis) {
+                    now+=Math.max(1L,delayMillis);
+                    task.run();
+                }
+                @Override public void remove(Runnable task) { }
+            };
+            HtcM10TimelineExecutor forecastTimeline=new HtcM10TimelineExecutor(
+                    scene,weatherScheduler,(name,frame,controls,completed,event)->
+                            sink.onTimelineFrame(name,frame,controls,completed,event),null,33L);
+            forecastTimeline.playMarkerAtOffset(forecastContainer.offset,"In",
+                    FusionFxPlaybackMode.STOP_AT_END,1.0f,false,0,
+                    FusionFxTimeMapFunction.LINEAR);
+        }
         // Mirror WeatherView.setWeatherViewVisibility(true) from HTC's original
         // FxWeatherControls startup; M10-authored initial Visible flags are not
         // the live weather widget state.
