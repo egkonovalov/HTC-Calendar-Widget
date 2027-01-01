@@ -3,7 +3,7 @@
     <string name="add_location">Добавить местоположение</string>
     <string name="addcity_empty">Городов пока нет. Добавьте местоположение.</string>
     <string name="addcity_search">Поиск городов</string>
-    <string name="app_name">Sense 4 Погода</string>
+    <string name="sense4_app_name">Sense 4 Погода</string>
     <string name="choose_city">Выберите город</string>
     <string name="city_duplicate">Этот город уже есть в списке</string>
     <string name="city_index">%1$d из %2$d</string>
