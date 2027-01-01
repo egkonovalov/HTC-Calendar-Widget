@@ -54,8 +54,11 @@ public final class HtcM10HierarchyTransform {
             HtcM10SceneAssetLoader.Control control,
             Map<String,HtcM10ControlFrame> frames) {
         if(scene==null||control==null) throw new IllegalArgumentException("scene and control required");
-        List<HtcM10SceneAssetLoader.Control> chain=control.parentOffset==null
-                ? flattenedChain(scene,control) : explicitChain(scene,control);
+        // Several original HTC M10 v14 exports omit parent_offset on image/text
+        // records even though the owning timeline's child_offsets still lists
+        // them. Rebuild that lost edge before falling back to the older
+        // digit-only source-range reconstruction.
+        List<HtcM10SceneAssetLoader.Control> chain=recoveredChain(scene,control);
         float x=0,y=0,z=0,sx=1,sy=1,sz=1,opacity=1;
         float[] rotation={0,0,0,1};
         float[] matrix=identity();
@@ -92,6 +95,48 @@ public final class HtcM10HierarchyTransform {
             rotation=multiply(rotation,localQ);
         }
         return new World(x,y,z,sx,sy,sz,opacity,rotation,matrix,layer,visible,rotationResolved);
+    }
+
+    private static List<HtcM10SceneAssetLoader.Control> recoveredChain(
+            HtcM10SceneAssetLoader.Scene scene,HtcM10SceneAssetLoader.Control control) {
+        List<HtcM10SceneAssetLoader.Control> chain=new ArrayList<>();
+        HtcM10SceneAssetLoader.Control current=control;
+        int guard=0;
+        boolean inferredFirstParent=false;
+        while(current!=null) {
+            if(guard++>scene.controls.size())
+                throw new IllegalArgumentException("cyclic M10 parent/child links");
+            chain.add(current);
+            HtcM10SceneAssetLoader.Control parent;
+            if(current.parentOffset!=null) {
+                parent=scene.controlAtOffset(current.parentOffset);
+                if(parent==null)
+                    throw new IllegalArgumentException(
+                            "M10 parent offset does not resolve: "+current.parentOffset);
+            } else {
+                parent=inferredParent(scene,current);
+                if(parent==null) break;
+                if(chain.size()==1) inferredFirstParent=true;
+            }
+            current=parent;
+        }
+        if(!inferredFirstParent && control.parentOffset==null)
+            return flattenedChain(scene,control);
+        Collections.reverse(chain);
+        return chain;
+    }
+
+    /** Finds the unique owner whose decoded child_offsets contains this record. */
+    private static HtcM10SceneAssetLoader.Control inferredParent(
+            HtcM10SceneAssetLoader.Scene scene,HtcM10SceneAssetLoader.Control child) {
+        HtcM10SceneAssetLoader.Control found=null;
+        for(HtcM10SceneAssetLoader.Control candidate:scene.controls) {
+            if(!candidate.childOffsets.contains(child.offset)) continue;
+            if(found!=null && !found.offset.equals(candidate.offset))
+                throw new IllegalArgumentException("ambiguous M10 parent for child "+child.offset);
+            found=candidate;
+        }
+        return found;
     }
 
     private static List<HtcM10SceneAssetLoader.Control> explicitChain(
