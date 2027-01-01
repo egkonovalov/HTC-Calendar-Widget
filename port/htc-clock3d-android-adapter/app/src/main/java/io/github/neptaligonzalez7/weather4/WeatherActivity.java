@@ -1,0 +1,5 @@
+package io.github.neptaligonzalez7.weather4;
+import android.app.Activity;import android.os.Bundle;import android.widget.TextView;import android.view.Gravity;import android.graphics.Typeface;
+public final class WeatherActivity extends Activity {
+ @Override protected void onCreate(Bundle b){super.onCreate(b);TextView v=new TextView(this);v.setGravity(Gravity.CENTER);v.setPadding(24,24,24,24);v.setTextSize(20);v.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);Store s=new Store(this);java.util.List<City> cs=s.cities();if(cs.isEmpty()){v.setText("Sense4 Weather\n\nДобавьте город, чтобы получать прогноз.");}else{City c=cs.get(Math.max(0,Math.min(s.prefs.getInt("index",0),cs.size()-1)));Forecast f=s.cached(c);if(f==null)v.setText("Sense4 Weather\n"+c.name+"\n\nНет сохранённого прогноза.");else{int d=f.today();v.setText("Sense4 Weather\n"+c.name+"\n\n"+Units.round(f.temp,s.fahrenheit())+Units.unit(s.fahrenheit())+"\n"+Conditions.describe(this,f.wmo,f.day)+"\n\nМакс. "+Units.degrees(f.dMax[d],s.fahrenheit())+"   Мин. "+Units.degrees(f.dMin[d],s.fahrenheit()));}}setContentView(v);}
+}
