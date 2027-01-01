@@ -73,6 +73,25 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                         .append(marker.truncated?"(truncated)":"").append(';');
             System.out.println("HTC_INFO_TIMELINE offset="+infoTimeline.offset+" markers="+markers);
         } else System.out.println("HTC_INFO_TIMELINE missing");
+        HtcM10SceneAssetLoader.Control tiltTimeline=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+        if(tiltTimeline!=null) {
+            StringBuilder tiltMarkers=new StringBuilder();
+            for(HtcM10SceneAssetLoader.Marker marker:tiltTimeline.markers)
+                tiltMarkers.append(marker.name).append('@').append(marker.frame).append(';');
+            System.out.println("HTC_TILT_TIMELINE offset="+tiltTimeline.offset+" markers="+tiltMarkers);
+        } else System.out.println("HTC_TILT_TIMELINE missing");
+        HtcM10SceneAssetLoader.Control weatherParent=scene.control(ClockWeatherControlNames.WEATHER_TYPE_PARENT);
+        if(weatherParent!=null) {
+            HtcM10SceneAssetLoader.Property opacity=weatherParent.property("Opacity");
+            if(opacity!=null&&opacity.track!=null) {
+                StringBuilder track=new StringBuilder();
+                for(int frame:opacity.track.frames())
+                    track.append(frame).append('=').append(opacity.track.sampleScalar(
+                            frame,FusionFxTimeMapFunction.LINEAR)).append(';');
+                System.out.println("HTC_WEATHER_PARENT offset="+weatherParent.offset
+                        +" opacityTrack="+track);
+            }
+        }
         for(String labelName:new String[]{names.date,names.cityName,names.condition,
                 names.currentTemperature,names.infoLabel,names.noWeather}) {
             HtcM10SceneAssetLoader.Control label=scene.control(labelName);
