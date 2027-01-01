@@ -113,6 +113,33 @@ final class WidgetRenderer {
             HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
                     context.getAssets(),scene,widthPx,heightPx,density,landscape,labels,
                     initialDisplayHour,initialMinute);
+            // Original HTC WeatherView explicitly toggles each weather label
+            // through FxTextLabel.setVisibility(); M10 frame-zero visibility
+            // is not the runtime widget state. Reproduce that state before the
+            // first RemoteViews bitmap is published.
+            sink.setControlVisible(names.date,true);
+            sink.setControlVisible(names.cityName,true);
+            if(weather.wmoCode>=0) {
+                sink.setControlVisible(names.condition,true);
+                sink.setControlVisible(names.currentTemperature,true);
+                sink.setControlVisible(names.infoLabel,true);
+                sink.setControlVisible(names.highIndicator,true);
+                sink.setControlVisible("textlabel.weatherclock_L"+(landscape?"_l":"_p"),true);
+                sink.setControlVisible("textlabel.weatherclock_tempHi"+(landscape?"_l":"_p"),true);
+                sink.setControlVisible("textlabel.weatherclock_templow"+(landscape?"_l":"_p"),true);
+                sink.setControlVisible("textlabel.temp_H"+(landscape?"_l":"_p"),true);
+                sink.setControlVisible(names.noWeather,false);
+            } else {
+                sink.setControlVisible(names.noWeather,true);
+                sink.setControlVisible(names.condition,false);
+                sink.setControlVisible(names.currentTemperature,false);
+                sink.setControlVisible(names.infoLabel,false);
+                sink.setControlVisible(names.highIndicator,false);
+                sink.setControlVisible("textlabel.weatherclock_L"+(landscape?"_l":"_p"),false);
+                sink.setControlVisible("textlabel.weatherclock_tempHi"+(landscape?"_l":"_p"),false);
+                sink.setControlVisible("textlabel.weatherclock_templow"+(landscape?"_l":"_p"),false);
+                sink.setControlVisible("textlabel.temp_H"+(landscape?"_l":"_p"),false);
+            }
             HtcM10SceneAssetLoader.Scene conditionScene=null;
             if(weather.wmoCode>=0) {
                 try {
