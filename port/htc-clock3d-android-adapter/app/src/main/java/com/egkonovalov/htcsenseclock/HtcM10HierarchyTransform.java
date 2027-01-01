@@ -53,6 +53,13 @@ public final class HtcM10HierarchyTransform {
     public static World resolve(HtcM10SceneAssetLoader.Scene scene,
             HtcM10SceneAssetLoader.Control control,
             Map<String,HtcM10ControlFrame> frames) {
+        return resolve(scene,control,frames,null);
+    }
+
+    /** Resolve the authored hierarchy while applying runtime visibility toggles. */
+    public static World resolve(HtcM10SceneAssetLoader.Scene scene,
+            HtcM10SceneAssetLoader.Control control,
+            Map<String,HtcM10ControlFrame> frames,Map<String,Boolean> visibilityOverrides) {
         if(scene==null||control==null) throw new IllegalArgumentException("scene and control required");
         // Several original HTC M10 v14 exports omit parent_offset on image/text
         // records even though the owning timeline's child_offsets still lists
@@ -90,7 +97,8 @@ public final class HtcM10HierarchyTransform {
             x=matrix[3];y=matrix[7];z=matrix[11];
             sx*=local.scaleX;sy*=local.scaleY;sz*=localScaleZ;
             opacity*=local.opacity;
-            visible &= local.visible;
+            Boolean visibilityOverride=visibilityOverrides==null?null:visibilityOverrides.get(node.offset);
+            visible &= visibilityOverride==null?local.visible:visibilityOverride.booleanValue();
             layer=Math.max(layer,local.layer);
             rotation=multiply(rotation,localQ);
         }
