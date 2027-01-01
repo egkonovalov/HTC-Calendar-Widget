@@ -239,7 +239,8 @@ public final class HtcM10TextureRenderer {
         while (current != null && guard++ <= scene.controls.size()) {
             Boolean visible = overrides.get(current.offset);
             if (Boolean.FALSE.equals(visible)) return true;
-            current = current.parentOffset == null ? null
+            current = current.parentOffset == null
+                    ? HtcM10HierarchyTransform.inferredParent(scene,current)
                     : scene.controlAtOffset(current.parentOffset);
         }
         return false;
