@@ -55,6 +55,23 @@ public class HtcM10TextureRendererTest {
                 Collections.singletonMap("parent",Boolean.FALSE)));
     }
 
+    @Test public void digitSpritesInheritLiveFramesThroughRecoveredChildOffsetParents() {
+        HtcM10SceneAssetLoader.Control parent=new HtcM10SceneAssetLoader.Control(
+                "parent",null,Collections.singletonList("child"),"timeline.top_0_minu",
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control child=new HtcM10SceneAssetLoader.Control(
+                "child",null,Collections.emptyList(),"digit_8.png",
+                "FxDynamicImage",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "fixture.m10",java.util.Arrays.asList(parent,child),Collections.emptyMap());
+        Map<String,Float> liveFrames=Collections.singletonMap("parent",3f);
+        assertTrue("flattened sprite must resolve the owning live DigitControl timeline",
+                "parent".equals(HtcM10CanvasRenderer.digitTimelineForControl(
+                        scene,child,liveFrames)));
+    }
+
     @Test public void usesStandardBitmapCornersWhenNoUvPayloadExists() throws Exception {
         assertArrayEquals(new float[]{0,0,100,0,100,200,0,200},
                 HtcM10TextureRenderer.sourcePoints(control(Collections.emptyMap()),100,200),0.001f);
