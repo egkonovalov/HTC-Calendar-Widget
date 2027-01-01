@@ -104,6 +104,26 @@ jobs:
       - name: Run HTC playback and renderer unit tests with integrated Sense4 sources
         working-directory: port/htc-clock3d-android-adapter
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Print exact renderer failure diagnostics
+        if: failure()
+        working-directory: port/htc-clock3d-android-adapter
+        run: |
+          set +e
+          echo "=== JUnit failure details ==="
+          for file in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$file" ] || continue
+            grep -E '<testsuite|<testcase|<failure|<system-out|<system-err|rendererDiagnostics|Original HTC M10 scene' "$file"
+          done
+          echo "=== Renderer logs ==="
+          grep -RniE 'HtcM10Renderer|texture pass candidates|firstRejected|badHomography|drawCalls' app/build/outputs/logs app/build/test-results 2>/dev/null || true
+      - name: Upload failing JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htc-sense4-junit-diagnostics
+          path: port/htc-clock3d-android-adapter/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Build combined HTC Sense and Sense4 APK
         working-directory: port/htc-clock3d-android-adapter
         run: gradle :app:assembleDebug --no-daemon
