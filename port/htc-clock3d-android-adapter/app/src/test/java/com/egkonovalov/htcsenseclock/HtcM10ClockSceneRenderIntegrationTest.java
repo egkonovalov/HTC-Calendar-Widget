@@ -67,7 +67,8 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                 if(colors.size()<64) colors.add(color);
             }
         }
-        assertTrue("Original HTC M10 scene rendered too few visible pixels: "+visible\n                        +" rendererDiagnostics="+HtcM10TextureRenderer.diagnosticSummary(),
+        assertTrue("Original HTC M10 scene rendered too few visible pixels: "+visible
+                        +" rendererDiagnostics="+HtcM10TextureRenderer.diagnosticSummary(),
                 visible>1000);
         assertTrue("Original HTC M10 scene lacks textured/color detail: "+colors.size(),
                 colors.size()>8);
