@@ -126,17 +126,26 @@ public final class HtcM10TextureRenderer {
         HtcM10CameraMatrices camera = new HtcM10CameraMatrices(
                 HtcM10DeviceCameraSetup.create(canvas.getWidth(), canvas.getHeight()));
         List<Sprite> sprites = new ArrayList<>();
+        int textureCandidates=0, hiddenTransforms=0, hiddenAncestors=0;
+        int missingGeometry=0, missingBitmaps=0, decodedSprites=0;
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
             if (textures.resolveKey(control.name) == null) continue;
+            textureCandidates++;
             HtcM10ControlFrame frame = frameFor(control, frameByControl);
             HtcM10HierarchyTransform.World transform=
                     HtcM10HierarchyTransform.resolve(scene,control,frameByControl);
             if (!transform.visible || transform.opacity <= 0f
-                    || transform.layer<minLayer || transform.layer>=maxLayer
-                    || hasHiddenAncestor(scene, control, visibilityOverrides)) continue;
+                    || transform.layer<minLayer || transform.layer>=maxLayer) {
+                hiddenTransforms++;
+                continue;
+            }
+            if(hasHiddenAncestor(scene,control,visibilityOverrides)) {
+                hiddenAncestors++;
+                continue;
+            }
             float[][] vertices=vertices(control);
-            if (vertices == null) continue;
+            if (vertices == null) { missingGeometry++; continue; }
             DepthContext depthContext=depthContext(scene,control);
             float[] pivot=pivot3(control);
             HtcM10HierarchyTransform.Point depthPoint=transform.map(
@@ -157,12 +166,18 @@ public final class HtcM10TextureRenderer {
                         +control.name+" at "+control.offset,textureFailure);
                 continue;
             }
-            if (bitmap == null) continue;
+            if (bitmap == null) { missingBitmaps++; continue; }
+            decodedSprites++;
             sprites.add(new Sprite(control,bitmap,transform,vertices,
                     sourcePoints(control,bitmap.getWidth(),bitmap.getHeight()),i,
                     depthContext.enabled,depthContext.group,depthContext.level,cameraDepth,
                     booleanProperty(control,"AntiAliased"),diffuseColor(control)));
         }
+        Log.i("HtcM10Renderer","texture pass candidates="+textureCandidates
+                +" hiddenTransform="+hiddenTransforms+" hiddenAncestor="+hiddenAncestors
+                +" missingGeometry="+missingGeometry+" missingBitmap="+missingBitmaps
+                +" decoded="+decodedSprites+" queued="+sprites.size()
+                +" layerRange=["+minLayer+","+maxLayer+")");
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
                 sprite,sprite.transform.layer,sprite.sourceOrder,sprite.depthSorted,
