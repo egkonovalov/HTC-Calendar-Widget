@@ -51,13 +51,13 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         HtcM10TimelineExecutor weatherLayout=new HtcM10TimelineExecutor(
                 scene,scheduler,(name,frame,controls,completed,event)->
                         sink.onTimelineFrame(name,frame,controls,completed,event),null,33L);
-        HtcM10SceneAssetLoader.Control weatherParent=WidgetRenderer.weatherTypeParent(
+        HtcM10SceneAssetLoader.Control selectedWeatherParent=WidgetRenderer.weatherTypeParent(
                 scene,names.currentTemperature);
         float weatherPose=WidgetRenderer.initialTiltFrame(scene,names.currentTemperature);
         System.out.println("HTC_WEATHER_PARENT name="+names.currentTemperature
-                +" parent="+(weatherParent==null?"missing":weatherParent.name+"@"+weatherParent.offset)
+                +" parent="+(selectedWeatherParent==null?"missing":selectedWeatherParent.name+"@"+selectedWeatherParent.offset)
                 +" pose="+weatherPose);
-        if(weatherParent!=null) weatherLayout.setFrameAtOffset(weatherParent.offset,weatherPose);
+        if(selectedWeatherParent!=null) weatherLayout.setFrameAtOffset(selectedWeatherParent.offset,weatherPose);
         HtcM10SceneAssetLoader.Control tiltTimeline=WidgetRenderer.tiltTimelineForWeather(
                 scene,names.currentTemperature);
         if(tiltTimeline!=null) weatherLayout.setFrameAtOffset(tiltTimeline.offset,weatherPose);
