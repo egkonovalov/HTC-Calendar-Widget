@@ -48,6 +48,9 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         HtcM10TimelineExecutor weatherLayout=new HtcM10TimelineExecutor(
                 scene,scheduler,(name,frame,controls,completed,event)->
                         sink.onTimelineFrame(name,frame,controls,completed,event),null,33L);
+        HtcM10SceneAssetLoader.Control tiltTimeline=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+        if(tiltTimeline!=null) weatherLayout.setFrameAtOffset(
+                tiltTimeline.offset,WidgetRenderer.initialTiltFrame(scene));
         weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
                 FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                 FusionFxTimeMapFunction.LINEAR);
