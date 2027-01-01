@@ -80,6 +80,30 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                     +" frame="+weatherPose+" markers="+tiltTimeline.markers.size());
             weatherLayout.setFrameAtOffset(tiltTimeline.offset,weatherPose);
         } else System.out.println("HTC_TILT_PARENT missing");
+        HtcM10SceneAssetLoader.Control weatherTimeline=scene.controlAtOffset(names.weatherTypeTimelineOffset);
+        if(weatherTimeline!=null) {
+            StringBuilder markers=new StringBuilder();
+            for(HtcM10SceneAssetLoader.Marker marker:weatherTimeline.markers)
+                markers.append(marker.name).append('@').append(marker.frame)
+                        .append(marker.truncated?"(truncated)":"").append(';');
+            System.out.println("HTC_WEATHER_LAYOUT_TIMELINE offset="+weatherTimeline.offset
+                    +" markers="+markers+" children="+weatherTimeline.childOffsets.size());
+        } else System.out.println("HTC_WEATHER_LAYOUT_TIMELINE missing offset="+names.weatherTypeTimelineOffset);
+        int weatherTrackCount=0;
+        for(HtcM10SceneAssetLoader.Control control:scene.controls) {
+            if(weatherTrackCount>=45)break;
+            if(!control.name.toLowerCase(java.util.Locale.ROOT).contains("weather")
+                    ||!HtcM10TextureNameResolver.looksLikeTextureControl(control.name))continue;
+            HtcM10SceneAssetLoader.Property opacity=control.property("Opacity");
+            if(opacity==null||opacity.track==null)continue;
+            StringBuilder track=new StringBuilder();
+            for(int frame:opacity.track.frames())
+                track.append(frame).append('=').append(opacity.track.sampleScalar(
+                        frame,FusionFxTimeMapFunction.LINEAR)).append(';');
+            System.out.println("HTC_WEATHER_TEXTURE name="+control.name+" offset="+control.offset
+                    +" parent="+control.parentOffset+" opacity="+track);
+            weatherTrackCount++;
+        }
         weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
                 FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                 FusionFxTimeMapFunction.LINEAR);
