@@ -57,6 +57,13 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
                 FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                 FusionFxTimeMapFunction.LINEAR);
+        // Mirror the production weather-condition scene binding as well as the
+        // weather text/layout. The HTC clock's icon is a separate M10 scene.
+        HtcM10SceneAssetLoader.Scene conditionScene=HtcM10SceneAssetLoader.loadWeatherConditionScene(
+                context.getAssets(),Sense4HtcWeatherSceneMap.sceneAssetName(0,false));
+        sink.setConditionScene(conditionScene);
+        sink.setConditionSceneFrames(HtcM10ConditionSceneRenderer.staticFrameOverrides(
+                conditionScene,30f));
         // Mirror WeatherView.setWeatherViewVisibility(true) from HTC's original
         // FxWeatherControls startup; M10-authored initial Visible flags are not
         // the live weather widget state.
