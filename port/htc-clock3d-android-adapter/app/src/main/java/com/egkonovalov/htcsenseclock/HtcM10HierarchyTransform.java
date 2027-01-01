@@ -124,8 +124,16 @@ public final class HtcM10HierarchyTransform {
             }
             current=parent;
         }
-        if(!inferredFirstParent && control.parentOffset==null)
-            return flattenedChain(scene,control);
+        if(!inferredFirstParent) {
+            // Some M10 v14 records retain a parent_offset that resolves to a
+            // stale/non-owning container. A missing reverse child_offsets edge
+            // must not make that stale pointer authoritative for the flattened
+            // clock digit stream. Prefer the verified source-range reconstruction
+            // whenever it identifies a real clock layer; otherwise preserve the
+            // ordinary explicit parent chain for unrelated scene controls.
+            List<HtcM10SceneAssetLoader.Control> flattened=flattenedChain(scene,control);
+            if(flattened.size()>1) return flattened;
+        }
         Collections.reverse(chain);
         return chain;
     }
