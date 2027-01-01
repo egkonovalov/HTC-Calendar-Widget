@@ -40,6 +40,21 @@ public class HtcM10TextureRendererTest {
         assertFalse(HtcM10TextureRenderer.booleanProperty(control(props),"DepthSort"));
     }
 
+    @Test public void visibilityOverridesFollowRecoveredChildOffsetParents() {
+        HtcM10SceneAssetLoader.Control parent=new HtcM10SceneAssetLoader.Control(
+                "parent",null,Collections.singletonList("child"),"timeline.parent",
+                "FxTimelineControl",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Control child=new HtcM10SceneAssetLoader.Control(
+                "child",null,Collections.emptyList(),"weather_icon.pn",
+                "unmapped",null,null,false,new JSONObject(),new JSONObject(),
+                Collections.emptyList(),Collections.emptyMap());
+        HtcM10SceneAssetLoader.Scene scene=new HtcM10SceneAssetLoader.Scene(
+                "fixture.m10",java.util.Arrays.asList(parent,child),Collections.emptyMap());
+        assertTrue(HtcM10TextureRenderer.hasHiddenAncestor(scene,child,
+                Collections.singletonMap("parent",Boolean.FALSE)));
+    }
+
     @Test public void usesStandardBitmapCornersWhenNoUvPayloadExists() throws Exception {
         assertArrayEquals(new float[]{0,0,100,0,100,200,0,200},
                 HtcM10TextureRenderer.sourcePoints(control(Collections.emptyMap()),100,200),0.001f);
