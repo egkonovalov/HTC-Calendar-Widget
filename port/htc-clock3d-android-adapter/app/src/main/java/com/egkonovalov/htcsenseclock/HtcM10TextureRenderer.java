@@ -199,11 +199,31 @@ public final class HtcM10TextureRenderer {
         StringBuilder projectedSamples=new StringBuilder();
         Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
         for (Sprite sprite:drawOrder) {
-            if(projectedSamples.length()<4200) projectedSamples.append(sprite.control.name)
-                    .append("{world=").append(sprite.transform.x).append(',')
-                    .append(sprite.transform.y).append(',')
-                    .append(sprite.transform.z).append(";opacity=")
-                    .append(sprite.transform.opacity).append("};");
+            if(projectedSamples.length()<9000) {
+                HtcM10HierarchyTransform.Point center=sprite.transform.map(0f,0f,0f);
+                HtcM10CameraMatrices.ProjectedPoint screen=camera.project(
+                        center.x*style.pixelsPerM10Unit+style.originX,
+                        center.y*style.pixelsPerM10Unit+style.originY,
+                        center.z*style.pixelsPerM10Unit);
+                projectedSamples.append(sprite.control.name)
+                        .append("{world=").append(sprite.transform.x).append(',')
+                        .append(sprite.transform.y).append(',')
+                        .append(sprite.transform.z).append(";screen=")
+                        .append(screen.x).append(',').append(screen.y)
+                        .append(";inside=").append(screen.insideClipVolume)
+                        .append(";opacity=").append(sprite.transform.opacity)
+                        .append(";bounds=");
+                for(float[] vertex:sprite.vertices) {
+                    HtcM10HierarchyTransform.Point p=sprite.transform.map(
+                            vertex[0],vertex[1],vertex[2]);
+                    HtcM10CameraMatrices.ProjectedPoint q=camera.project(
+                            p.x*style.pixelsPerM10Unit+style.originX,
+                            p.y*style.pixelsPerM10Unit+style.originY,
+                            p.z*style.pixelsPerM10Unit);
+                    projectedSamples.append('(').append(q.x).append(',').append(q.y).append(')');
+                }
+                projectedSamples.append("};");
+            }
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
         lastDiagnosticSummary += " projectedSamples=["+projectedSamples+"] badW=" + diagBadW
