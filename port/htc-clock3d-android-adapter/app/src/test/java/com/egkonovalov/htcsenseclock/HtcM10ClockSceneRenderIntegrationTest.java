@@ -48,6 +48,15 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                 !sink.digitFrameOverrides().isEmpty());
         Bitmap bitmap=sink.render();
         assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
+        // Preserve the actual failing frame in the CI artifact so a blank
+        // result can be diagnosed visually instead of inferred from a count.
+        java.io.File diagnostics=new java.io.File("build/outputs/clock-render-diagnostics");
+        if(!diagnostics.exists()&&!diagnostics.mkdirs())
+            throw new java.io.IOException("Cannot create render diagnostics directory");
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(
+                new java.io.File(diagnostics,"original-clock-weather-render.png"))) {
+            bitmap.compress(Bitmap.CompressFormat.PNG,100,out);
+        }
         int[] pixels=new int[bitmap.getWidth()*bitmap.getHeight()];
         bitmap.getPixels(pixels,0,bitmap.getWidth(),0,0,bitmap.getWidth(),bitmap.getHeight());
         int visible=0;
