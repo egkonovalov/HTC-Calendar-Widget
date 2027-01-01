@@ -289,11 +289,15 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
             // retaining the authoritative reverse edge in the owner's
             // child_offsets list. Use that recovered ownership graph for every
             // timeline (including weather/info/forecast), not only clock digits.
-            HtcM10SceneAssetLoader.Control ancestor;
-            if(current.parentOffset!=null)
+            // The decoded reverse ownership list (child_offsets) is the
+            // authoritative edge for flattened M10 exports. Some records
+            // retain a parent_offset that resolves to a scene container or
+            // stale intermediate node, so checking parent_offset first can
+            // strand the walk before it reaches the owning timeline.
+            HtcM10SceneAssetLoader.Control ancestor=
+                    HtcM10HierarchyTransform.inferredParent(scene,current);
+            if(ancestor==null && current.parentOffset!=null)
                 ancestor=scene.controlAtOffset(current.parentOffset);
-            else
-                ancestor=HtcM10HierarchyTransform.inferredParent(scene,current);
             current=ancestor;
         }
         // The recovered HTC clock scene is a flattened Fusion record stream.
