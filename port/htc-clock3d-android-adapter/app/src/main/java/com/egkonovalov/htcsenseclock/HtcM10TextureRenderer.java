@@ -195,6 +195,11 @@ public final class HtcM10TextureRenderer {
         for (Sprite sprite:drawOrder) {
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
+        lastDiagnosticSummary += " badW=" + diagBadW
+                + " clippedAway=" + diagClippedAway
+                + " badHomography=" + diagBadHomography
+                + " drawCalls=" + diagDrawCalls;
+        Log.i("HtcM10Renderer",lastDiagnosticSummary);
     }
 
     /**
