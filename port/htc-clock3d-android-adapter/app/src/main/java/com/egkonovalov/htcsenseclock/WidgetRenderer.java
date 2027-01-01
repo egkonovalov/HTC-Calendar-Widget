@@ -415,7 +415,7 @@ final class WidgetRenderer {
         AnimationSession(Context context,AppWidgetManager manager,int widgetId,
                 HtcM10SceneAssetLoader.Scene scene,HtcM10ClockDigitRenderSink sink,
                 HtcM10SceneAssetLoader.Scene conditionScene,String dateControl,String weatherLayoutTimelineOffset,
-                int initialHour24,int initialMinute,
+                String weatherParentControlName,int initialHour24,int initialMinute,
                 boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
             this.conditionScene=conditionScene;
