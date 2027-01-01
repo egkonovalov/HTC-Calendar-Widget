@@ -180,7 +180,9 @@ public final class HtcM10TextureRenderer {
                 +" hiddenTransform="+hiddenTransforms+" hiddenAncestor="+hiddenAncestors
                 +" missingGeometry="+missingGeometry+" missingBitmap="+missingBitmaps
                 +" decoded="+decodedSprites+" queued="+sprites.size()
-                +" cameraRejected="+cameraRejected\n                +" layerRange=["+minLayer+","+maxLayer+")";\n        Log.i("HtcM10Renderer",lastDiagnosticSummary);
+                +" cameraRejected="+cameraRejected
+                +" layerRange=["+minLayer+","+maxLayer+")";
+        Log.i("HtcM10Renderer",lastDiagnosticSummary);
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
                 sprite,sprite.transform.layer,sprite.sourceOrder,sprite.depthSorted,
