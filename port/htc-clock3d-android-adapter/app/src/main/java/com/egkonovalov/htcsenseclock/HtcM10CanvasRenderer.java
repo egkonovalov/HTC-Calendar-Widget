@@ -798,12 +798,20 @@ public final class HtcM10CanvasRenderer {
         // recovered hierarchy used by transforms and visibility; otherwise
         // digit sprites never inherit their live DigitControl frame and stay
         // on their authored frame-zero (often fully transparent) pose.
+        // An explicit parent_offset is authoritative. M10 scene exports
+        // can contain both explicit parent links and recovered child_offsets;
+        // do not let a flattened source-range guess override the authored link.
         HtcM10SceneAssetLoader.Control ancestor=control;
         int guard=0;
         while(ancestor!=null&&guard++<=scene.controls.size()) {
-            ancestor=HtcM10HierarchyTransform.inferredParent(scene,ancestor);
-            if(ancestor==null) break;
-            if(frames.containsKey(ancestor.offset)) return ancestor.offset;
+            HtcM10SceneAssetLoader.Control parent=null;
+            if(ancestor.parentOffset!=null)
+                parent=scene.controlAtOffset(ancestor.parentOffset);
+            else
+                parent=HtcM10HierarchyTransform.inferredParent(scene,ancestor);
+            if(parent==null) break;
+            if(frames.containsKey(parent.offset)) return parent.offset;
+            ancestor=parent;
         }
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
