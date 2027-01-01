@@ -127,7 +127,7 @@ public final class HtcM10HierarchyTransform {
     }
 
     /** Finds the unique owner whose decoded child_offsets contains this record. */
-    private static HtcM10SceneAssetLoader.Control inferredParent(
+    static HtcM10SceneAssetLoader.Control inferredParent(
             HtcM10SceneAssetLoader.Scene scene,HtcM10SceneAssetLoader.Control child) {
         HtcM10SceneAssetLoader.Control found=null;
         for(HtcM10SceneAssetLoader.Control candidate:scene.controls) {
