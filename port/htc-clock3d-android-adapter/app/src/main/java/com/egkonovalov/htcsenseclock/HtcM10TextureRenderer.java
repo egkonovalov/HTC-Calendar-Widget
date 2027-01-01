@@ -245,7 +245,7 @@ public final class HtcM10TextureRenderer {
         // only a coverage operation; mapping each clipped triangle affinely
         // would lose GL's perspective-correct texture interpolation.
         Matrix textureToSurface=new Matrix();
-        if(!textureToSurface.setPolyToPoly(source,0,uncutTarget,0,4)) {
+        if(!setProjectiveTransform(textureToSurface,source,uncutTarget)) {
             diagBadHomography++;
             if (diagBadHomography == 1) {
                 lastDiagnosticSummary += " firstRejectedSource="
@@ -270,6 +270,55 @@ public final class HtcM10TextureRenderer {
         canvas.drawBitmap(sprite.bitmap,0f,0f,paint);
         diagDrawCalls++;
         canvas.restoreToCount(save);
+    }
+
+    /**
+     * Builds the full four-corner projective texture transform. Android's
+     * Matrix.setPolyToPoly(4) is not consistently implemented by all Android
+     * graphics backends (notably the Robolectric software Canvas); solve the
+     * eight homography coefficients directly and install them with setValues.
+     * Coordinates are paired in TL,TR,BR,BL order.
+     */
+    static boolean setProjectiveTransform(Matrix matrix,float[] source,float[] target) {
+        if(matrix==null||source==null||target==null
+                ||source.length<8||target.length<8) return false;
+        double[][] a=new double[8][9];
+        for(int i=0;i<4;i++) {
+            double x=source[i*2],y=source[i*2+1];
+            double u=target[i*2],v=target[i*2+1];
+            if(!Double.isFinite(x)||!Double.isFinite(y)
+                    ||!Double.isFinite(u)||!Double.isFinite(v)) return false;
+            int r=i*2;
+            a[r][0]=x; a[r][1]=y; a[r][2]=1;
+            a[r][6]=-u*x; a[r][7]=-u*y; a[r][8]=u;
+            a[r+1][3]=x; a[r+1][4]=y; a[r+1][5]=1;
+            a[r+1][6]=-v*x; a[r+1][7]=-v*y; a[r+1][8]=v;
+        }
+        // Gauss-Jordan elimination with partial pivoting.
+        for(int col=0;col<8;col++) {
+            int pivot=col;
+            for(int row=col+1;row<8;row++)
+                if(Math.abs(a[row][col])>Math.abs(a[pivot][col])) pivot=row;
+            if(Math.abs(a[pivot][col])<1e-10) return false;
+            double[] swap=a[col];a[col]=a[pivot];a[pivot]=swap;
+            double divisor=a[col][col];
+            for(int j=col;j<=8;j++) a[col][j]/=divisor;
+            for(int row=0;row<8;row++) {
+                if(row==col) continue;
+                double factor=a[row][col];
+                if(factor==0) continue;
+                for(int j=col;j<=8;j++) a[row][j]-=factor*a[col][j];
+            }
+        }
+        float[] values=new float[9];
+        for(int i=0;i<8;i++) {
+            if(!Double.isFinite(a[i][8])) return false;
+            values[i]=(float)a[i][8];
+            if(!Float.isFinite(values[i])) return false;
+        }
+        values[8]=1f;
+        matrix.setValues(values);
+        return true;
     }
 
     static boolean hasHiddenAncestor(HtcM10SceneAssetLoader.Scene scene,
