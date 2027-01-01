@@ -236,6 +236,22 @@ public class HtcM10ClockSceneRenderIntegrationTest {
             System.out.println("HTC_DIGIT_CHAIN sprite="+sprite.name+" offset="+sprite.offset
                     +" selectedFrames="+sink.digitFrameOverrides()+" chain="+chain);
         }
+        // Report the actual render-time world state for the weather panel and labels.
+        for(String targetName:new String[]{"clock_weather_panel_l.pn","clock_weather_panel.pn",
+                names.date,names.cityName,names.condition,names.currentTemperature}) {
+            HtcM10SceneAssetLoader.Control target=scene.control(targetName);
+            if(target==null) { System.out.println("HTC_WEATHER_NODE missing="+targetName); continue; }
+            try {
+                HtcM10HierarchyTransform.World world=HtcM10HierarchyTransform.resolve(
+                        scene,target,sink.sampledFrames(),sink.visibilityOverrides());
+                HtcM10ControlFrame sampled=sink.sampledFrames().get(target.offset);
+                System.out.println("HTC_WEATHER_NODE name="+targetName+" offset="+target.offset
+                        +" sampled="+(sampled!=null)+" world="+world.x+","+world.y+","+world.z
+                        +" layer="+world.layer+" opacity="+world.opacity+" visible="+world.visible);
+            } catch(RuntimeException failure) {
+                System.out.println("HTC_WEATHER_NODE_ERROR name="+targetName+" error="+failure);
+            }
+        }
         Bitmap bitmap=sink.render();
         assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
         // Preserve the actual failing frame in the CI artifact so a blank
