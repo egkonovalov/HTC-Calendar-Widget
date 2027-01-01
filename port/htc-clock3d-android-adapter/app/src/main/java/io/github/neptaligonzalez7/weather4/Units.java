@@ -1,0 +1,2 @@
+package io.github.neptaligonzalez7.weather4;
+final class Units {private Units(){} static double temp(double c,boolean f){return f?c*9/5+32:c;} static String round(double c,boolean f){return Double.isNaN(c)?"--":String.valueOf(Math.round(temp(c,f)));} static String degrees(double c,boolean f){return round(c,f)+"°";} static String unit(boolean f){return f?"°F":"°C";}}
