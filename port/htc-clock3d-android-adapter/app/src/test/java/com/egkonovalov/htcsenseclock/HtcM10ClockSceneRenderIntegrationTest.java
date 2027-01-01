@@ -57,10 +57,29 @@ public class HtcM10ClockSceneRenderIntegrationTest {
         System.out.println("HTC_WEATHER_PARENT name="+names.currentTemperature
                 +" parent="+(selectedWeatherParent==null?"missing":selectedWeatherParent.name+"@"+selectedWeatherParent.offset)
                 +" pose="+weatherPose);
-        if(selectedWeatherParent!=null) weatherLayout.setFrameAtOffset(selectedWeatherParent.offset,weatherPose);
+        if(selectedWeatherParent!=null) {
+            HtcM10SceneAssetLoader.Property parentOpacity=selectedWeatherParent.property("Opacity");
+            StringBuilder values=new StringBuilder();
+            if(parentOpacity!=null&&parentOpacity.track!=null) {
+                for(int frame:parentOpacity.track.frames())
+                    values.append(frame).append('=').append(parentOpacity.track.sampleScalar(
+                            frame,FusionFxTimeMapFunction.LINEAR)).append(';');
+            }
+            System.out.println("HTC_WEATHER_PARENT_TRACK offset="+selectedWeatherParent.offset
+                    +" opacity="+(parentOpacity==null?"missing":parentOpacity.track==null?"static":values));
+            weatherLayout.setFrameAtOffset(selectedWeatherParent.offset,weatherPose);
+            HtcM10HierarchyTransform.World parentWorld=HtcM10HierarchyTransform.resolve(
+                    scene,selectedWeatherParent,sink.sampledFrames());
+            System.out.println("HTC_WEATHER_PARENT_WORLD opacity="+parentWorld.opacity
+                    +" visible="+parentWorld.visible+" sampled="+sink.sampledFrames().keySet());
+        }
         HtcM10SceneAssetLoader.Control tiltTimeline=WidgetRenderer.tiltTimelineForWeather(
                 scene,names.currentTemperature);
-        if(tiltTimeline!=null) weatherLayout.setFrameAtOffset(tiltTimeline.offset,weatherPose);
+        if(tiltTimeline!=null) {
+            System.out.println("HTC_TILT_PARENT offset="+tiltTimeline.offset
+                    +" frame="+weatherPose+" markers="+tiltTimeline.markers.size());
+            weatherLayout.setFrameAtOffset(tiltTimeline.offset,weatherPose);
+        } else System.out.println("HTC_TILT_PARENT missing");
         weatherLayout.playMarkerAtOffset(names.weatherTypeTimelineOffset,"position_3",
                 FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                 FusionFxTimeMapFunction.LINEAR);
