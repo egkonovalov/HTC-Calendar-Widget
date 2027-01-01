@@ -1,0 +1,53 @@
+package com.egkonovalov.htcsenseclock;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.junit.Assert.assertTrue;
+
+/** Exercises the real packaged HTC M10 clock scene, textures and Canvas renderer. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+public class HtcM10ClockSceneRenderIntegrationTest {
+    @Test public void originalClockSceneProducesVisibleTexturedPixels() throws Exception {
+        Context context=RuntimeEnvironment.getApplication();
+        HtcM10SceneAssetLoader.Scene scene=HtcM10SceneAssetLoader.load(
+                context.getAssets(),"clock_weather_half.m10");
+        ClockWeatherControlNames names=ClockWeatherControlNames.forOrientation(true);
+        Map<String,String> labels=new LinkedHashMap<>();
+        labels.put(names.date,"Чт, 1 янв");
+        labels.put(names.cityName,"Киев");
+        labels.put(names.condition,"Ясно");
+        labels.put(names.currentTemperature,"+3°");
+        labels.put(names.infoLabel,"В 4°  Н -1°");
+        labels.put(names.highIndicator,"В");
+
+        HtcM10ClockDigitRenderSink sink=new HtcM10ClockDigitRenderSink(
+                context.getAssets(),scene,530,344,1f,true,labels,10,8);
+        Bitmap bitmap=sink.render();
+        assertTrue("M10 renderer returned no bitmap",bitmap!=null&&!bitmap.isRecycled());
+        int[] pixels=new int[bitmap.getWidth()*bitmap.getHeight()];
+        bitmap.getPixels(pixels,0,bitmap.getWidth(),0,0,bitmap.getWidth(),bitmap.getHeight());
+        int visible=0;
+        java.util.HashSet<Integer> colors=new java.util.HashSet<>();
+        for(int color:pixels) {
+            if((color>>>24)>8) {
+                visible++;
+                if(colors.size()<64) colors.add(color);
+            }
+        }
+        assertTrue("Original HTC M10 scene rendered too few visible pixels: "+visible,
+                visible>1000);
+        assertTrue("Original HTC M10 scene lacks textured/color detail: "+colors.size(),
+                colors.size()>8);
+    }
+}
