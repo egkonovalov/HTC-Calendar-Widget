@@ -6,4 +6,5 @@
     android:initialLayout="@layout/widget_today_events"
     android:resizeMode="horizontal"
     android:widgetCategory="home_screen"
-    android:label="События сегодня"/>
+    android:label="События сегодня"
+    android:previewImage="@drawable/preview_today_events"/>
