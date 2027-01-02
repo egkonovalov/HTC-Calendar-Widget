@@ -257,8 +257,11 @@ public final class HtcM10CanvasRenderer {
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
                 Float digitFrame=digitFrameForControl(scene,control,digitFrameOverrides);
                 HtcM10ControlFrame frame=digitFrame==null
-                        ? (frameOverrides == null ? null : frameOverrides.get(control.offset))
+                        ? frames.get(control.offset)
                         : HtcM10ControlFrame.evaluate(control,digitFrame,easing);
+                // Keep the exact pose emitted by the owning HTC timeline.
+                // Re-sampling every label at frame zero here silently erased
+                // inherited weather/clock animation state before composition.
                 if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
                 String digitTimeline=digitTimelineForControl(scene,control,digitFrameOverrides);
@@ -279,8 +282,11 @@ public final class HtcM10CanvasRenderer {
                     if (entry.getValue().isAnimated()) easing.put(entry.getKey(),FusionFxTimeMapFunction.LINEAR);
                 Float digitFrame=digitFrameForControl(scene,control,digitFrameOverrides);
                 HtcM10ControlFrame frame=digitFrame==null
-                        ? (frameOverrides == null ? null : frameOverrides.get(control.offset))
+                        ? frames.get(control.offset)
                         : HtcM10ControlFrame.evaluate(control,digitFrame,easing);
+                // Keep the exact pose emitted by the owning HTC timeline.
+                // Re-sampling every label at frame zero here silently erased
+                // inherited weather/clock animation state before composition.
                 if (frame == null) frame=HtcM10ControlFrame.evaluate(control,0f,easing);
                 frames.put(control.offset,frame);
                 String digitTimeline=digitTimelineForControl(scene,control,digitFrameOverrides);
