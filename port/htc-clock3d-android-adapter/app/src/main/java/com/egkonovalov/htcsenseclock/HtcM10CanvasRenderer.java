@@ -846,9 +846,18 @@ public final class HtcM10CanvasRenderer {
         // can resolve to a stale container. If this walk follows the stale
         // pointer, the sprite misses its live DigitControl timeline and
         // inherits frame zero (whose opacity is commonly zero).
+        // Weather nodes share broad source-offset ranges with flattened
+        // digit sprites in the M10 export. Never let the range fallback below
+        // reinterpret a weather label, panel, or weather-branch descendant as
+        // a digit tile. Keep the check name/ancestry based so unrelated digit
+        // controls later in the source stream still retain their fallback.
+        if(control.name.startsWith("Clock_weather_type")
+                ||control.name.startsWith("textlabel.weatherclock_")
+                ||control.name.startsWith("clock_weather_panel")) return null;
         HtcM10SceneAssetLoader.Control ancestor=control;
         int guard=0;
         while(ancestor!=null&&guard++<=scene.controls.size()) {
+            if(ancestor.name.startsWith("Clock_weather_type")) return null;
             HtcM10SceneAssetLoader.Control parent=
                     HtcM10HierarchyTransform.inferredParent(scene,ancestor);
             if(parent==null&&ancestor.parentOffset!=null)
@@ -858,20 +867,9 @@ public final class HtcM10CanvasRenderer {
             ancestor=parent;
         }
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
-        // The flattened M10 export places the landscape and portrait weather
-        // branches between digit-control source ranges. A range-only fallback
-        // must never assign the preceding digit tile's frame to weather nodes:
-        // doing so replaces the live weather parent pose (for example opacity
-        // 0.5 at tilt frame 31) with an unrelated digit frame (often opacity 0).
-        // Reverse ancestry above already handles genuine digit descendants;
-        // this guard excludes both weather branches from the orphaned-sprite
-        // range fallback.
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
-            if(c.name.startsWith("Clock_weather_type")) {
-                long at=offset(c.offset);
-                if(at<=target) return null;
-                groupEnd=Math.min(groupEnd,at);
-            }
+            if(c.name.startsWith("Clock_weather_type")&&offset(c.offset)>target)
+                groupEnd=Math.min(groupEnd,offset(c.offset));
         }
         HtcM10SceneAssetLoader.Control minuteEnd=scene.timeline("timeline.flip_ho");
         if(minuteEnd!=null&&target<offset(minuteEnd.offset)) groupEnd=Math.min(groupEnd,offset(minuteEnd.offset));
