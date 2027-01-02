@@ -430,7 +430,7 @@ public final class HtcM10CanvasRenderer {
                 :Math.round(HtcM10HierarchyTransform.resolve(scene,container,frames).layer);
         if(conditionScene!=null&&containerLayer!=Integer.MAX_VALUE) {
             for(int layer:layers) {
-                if(layer>=containerLayer) break;
+                if(layer>containerLayer) break;
                 drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
                         nextLayer,layer+1);
                 drawTextRange(canvas,scene,style,textByControl,frames,visibilityOverrides,
