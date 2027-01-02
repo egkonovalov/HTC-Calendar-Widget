@@ -138,6 +138,14 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                     FusionFxPlaybackMode.STOP_AT_END,1.0f,false,0,
                     FusionFxTimeMapFunction.LINEAR);
         }
+        // Match production ordering: the forecast-container intro is played
+        // before AnimationSession.applyWeatherLayout(). Reassert the two exact
+        // weather poses after that scene-container callback, which can otherwise
+        // leave the flattened parent/timeline chain at frame zero.
+        if(selectedWeatherParent!=null)
+            weatherLayout.setControlFrameAtOffset(selectedWeatherParent.offset,weatherPose);
+        weatherLayout.setControlFrameAtOffset(names.weatherTypeTimelineOffset,10f);
+
         // Mirror WeatherView.setWeatherViewVisibility(true) from HTC's original
         // FxWeatherControls startup; M10-authored initial Visible flags are not
         // the live weather widget state.
