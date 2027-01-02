@@ -431,7 +431,10 @@ public final class HtcM10CanvasRenderer {
                 :Math.round(HtcM10HierarchyTransform.resolve(scene,container,frames).layer);
         if(conditionScene!=null&&containerLayer!=Integer.MAX_VALUE) {
             for(int layer:layers) {
-                if(layer>containerLayer) break;
+                // The forecast scene container is composited at its own layer.
+                // Weather text at that same layer belongs above the condition
+                // artwork, not underneath it; stop before drawing that label layer.
+                if(layer>=containerLayer) break;
                 drawSpriteRange(canvas,textures,scene,style,frames,visibilityOverrides,
                         nextLayer,layer+1);
                 drawTextRange(canvas,scene,style,textByControl,frames,visibilityOverrides,
@@ -446,6 +449,10 @@ public final class HtcM10CanvasRenderer {
             } catch(java.io.IOException | org.json.JSONException conditionUnavailable) {
                 // Preserve the clock and text layers if an optional weather texture is absent.
             }
+            // Native Sense draws the weather condition scene before its text
+            // controls at the container's layer. Keep the labels above the icon.
+            drawTextRange(canvas,scene,style,textByControl,frames,visibilityOverrides,
+                    camera,containerLayer);
             nextLayer=containerLayer+1;
         }
         for(int layer:layers) {
