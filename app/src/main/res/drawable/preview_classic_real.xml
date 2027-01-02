@@ -1,0 +1,14 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item><vector android:width="250dp" android:height="400dp" android:viewportWidth="250" android:viewportHeight="400">
+    <path android:fillColor="#FF111315" android:pathData="M4,8h242v388h-242z"/>
+    <path android:fillColor="#FF292B2D" android:pathData="M6,10h238v49h-238z"/>
+    <path android:fillColor="#FF3A3C3E" android:pathData="M6,10h238v49h-238z"/>
+    <path android:fillColor="#FFF5F4F1" android:pathData="M6,59h238v16h-238z"/>
+    <path android:fillColor="#FF4C4C4C" android:pathData="M57,65h186v2h-186z"/>
+    <path android:fillColor="#FFF8F4F1" android:pathData="M6,75h238v315h-238z"/>
+    <path android:fillColor="#FFD2D0CC" android:pathData="M40,75h1v315h-1z M74,75h1v315h-1z M108,75h1v315h-1z M142,75h1v315h-1z M176,75h1v315h-1z M210,75h1v315h-1z M6,127h238v1h-238z M6,180h238v1h-238z M6,232h238v1h-238z M6,285h238v1h-238z M6,337h238v1h-238z"/>
+    <path android:fillColor="#FF27B1D8" android:pathData="M42,183h28v39h-28z"/>
+    <path android:fillColor="#FF202020" android:pathData="M8,392h234v4h-234z"/>
+  </vector></item>
+  <item android:drawable="@drawable/htc_flip_calendar" android:width="58dp" android:height="58dp" android:gravity="top|left"/>
+</layer-list>
