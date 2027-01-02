@@ -5,4 +5,4 @@
 <path android:fillColor="#FF000000" android:pathData="M10,9h47v62h-47z"/>
 <path android:fillColor="#FFF4F4F2" android:pathData="M78,26h146v3h-146z M78,43h94v2h-94z"/>
 <path android:fillColor="#66FFFFFF" android:pathData="M78,57h54v2h-54z"/>
-</vector></item><item android:drawable="@drawable/htc_flip_calendar" android:width="56dp" android:height="56dp" android:gravity="left|center_vertical"/></layer-list>
+</vector></item><item android:drawable="@drawable/htc_flip_calendar" android:width="46dp" android:height="46dp" android:gravity="left|center_vertical" android:left="6dp"/></layer-list>
