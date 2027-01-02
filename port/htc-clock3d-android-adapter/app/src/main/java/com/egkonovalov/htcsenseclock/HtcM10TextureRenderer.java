@@ -44,6 +44,8 @@ public final class HtcM10TextureRenderer {
 
     private static volatile String lastDiagnosticSummary = "renderer not entered";
     private static int diagBadW, diagClippedAway, diagBadHomography, diagDrawCalls;
+    private static int diagTotalDrawCalls;
+    static void resetDiagnosticFrame() { diagTotalDrawCalls=0; }
     static String diagnosticSummary() { return lastDiagnosticSummary; }
 
     public static final class SpriteBounds {
@@ -268,10 +270,11 @@ public final class HtcM10TextureRenderer {
             }
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
+        diagTotalDrawCalls += diagDrawCalls;
         lastDiagnosticSummary += " projectedSamples=["+projectedSamples+"] badW=" + diagBadW
                 + " clippedAway=" + diagClippedAway
                 + " badHomography=" + diagBadHomography
-                + " drawCalls=" + diagDrawCalls;
+                + " drawCalls=" + diagTotalDrawCalls;
         Log.i("HtcM10Renderer",lastDiagnosticSummary);
     }
 
