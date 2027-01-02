@@ -164,6 +164,13 @@ public class HtcM10ClockSceneRenderIntegrationTest {
                 !sink.sampledFrames().isEmpty());
         assertTrue("clock startup did not bind initial digit frames",
                 !sink.digitFrameOverrides().isEmpty());
+        assertTrue("weather parent was incorrectly assigned a digit timeline",
+                HtcM10CanvasRenderer.digitTimelineForControl(
+                        scene,selectedWeatherParent,sink.digitFrameOverrides())==null);
+        HtcM10SceneAssetLoader.Control landscapeWeatherLabel=scene.control(names.currentTemperature);
+        assertTrue("weather label was incorrectly assigned a digit timeline",
+                HtcM10CanvasRenderer.digitTimelineForControl(
+                        scene,landscapeWeatherLabel,sink.digitFrameOverrides())==null);
         HtcM10SceneAssetLoader.Control infoTimeline=scene.timeline(ClockWeatherControlNames.INFO_TIMELINE);
         if(infoTimeline!=null) {
             StringBuilder markers=new StringBuilder();
