@@ -159,7 +159,25 @@ public final class HtcM10TextureRenderer {
                         .append(",sampled=").append(sampled==null?"no":sampled.frame)
                         .append(",visible=").append(transform.visible)
                         .append(",opacity=").append(transform.opacity)
-                        .append(",layer=").append(transform.layer).append("};");
+                        .append(",layer=").append(transform.layer).append(",chain=");
+                HtcM10SceneAssetLoader.Control ancestor=control;
+                int chainGuard=0;
+                while(ancestor!=null&&chainGuard++<8) {
+                    HtcM10ControlFrame ancestorFrame=frameByControl==null?null:
+                            frameByControl.get(ancestor.offset);
+                    HtcM10RenderTransform local=null;
+                    try { local=HtcM10RenderTransform.resolve(ancestor,ancestorFrame); }
+                    catch(RuntimeException ignored) { }
+                    weatherSamples.append(ancestor.name).append('@').append(ancestor.offset)
+                            .append("(f=").append(ancestorFrame==null?"-":ancestorFrame.frame)
+                            .append(",o=").append(local==null?"?":local.opacity).append(")<-");
+                    HtcM10SceneAssetLoader.Control parent=
+                            HtcM10HierarchyTransform.inferredParent(scene,ancestor);
+                    if(parent==null&&ancestor.parentOffset!=null)
+                        parent=scene.controlAtOffset(ancestor.parentOffset);
+                    ancestor=parent;
+                }
+                weatherSamples.append("};");
             }
             if(!textureCandidate)continue;
             textureCandidates++;
