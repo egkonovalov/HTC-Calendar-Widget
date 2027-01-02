@@ -55,7 +55,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Calendar real=Calendar.getInstance(),shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);
   Set<Integer> eventDays=loadEventDays(context,shown);Bitmap bitmap=draw(context,shown,real,eventDays);
   RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_placeholder);
-  views.setImageViewBitmap(R.id.calendar_image,bitmap);bitmap.recycle();return views;
+  views.setImageViewBitmap(R.id.calendar_image,bitmap);return views;
  }
  private Bitmap draw(Context context,Calendar now,Calendar real,Set<Integer> eventDays){
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);

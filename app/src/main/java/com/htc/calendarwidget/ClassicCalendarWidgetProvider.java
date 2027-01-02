@@ -53,7 +53,7 @@ public class ClassicCalendarWidgetProvider extends AppWidgetProvider {
         Bitmap bitmap=draw(context,month,today,eventDays);
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_classic_calendar);
         views.setImageViewBitmap(R.id.classic_calendar_image,bitmap);
-        bitmap.recycle();
+        
         return views;
     }
 

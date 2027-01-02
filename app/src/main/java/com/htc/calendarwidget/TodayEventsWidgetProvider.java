@@ -300,7 +300,7 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today_events);
         Bitmap bitmap = drawGlassBackground(context);
         views.setImageViewBitmap(R.id.today_events_art, bitmap);
-        bitmap.recycle();
+        
         views.setTextViewText(R.id.today_events_empty, "На сегодня событий нет");
         views.setViewVisibility(R.id.today_events_empty, View.VISIBLE);
         views.setViewVisibility(R.id.today_event_title_0, View.GONE);
