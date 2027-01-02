@@ -1,10 +1,12 @@
 package com.egkonovalov.htcsenseclock;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Java playback executor for the decoded M10 timeline model.
@@ -281,36 +283,30 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
 
     private boolean isDescendantOrSelf(HtcM10SceneAssetLoader.Control child,
             HtcM10SceneAssetLoader.Control root) {
-        HtcM10SceneAssetLoader.Control current=child;
-        int guard=0;
-        while(current!=null&&guard++<=scene.controls.size()) {
+        // Flattened M10 exports can preserve both an explicit parent_offset and
+        // a reverse child_offsets owner, and those edges are not always identical.
+        // Walking only one edge can strand weather sprites outside their owning
+        // timeline, so test both recovered ancestry paths with cycle protection.
+        List<HtcM10SceneAssetLoader.Control> pending=new ArrayList<>();
+        Set<String> visited=new HashSet<>();
+        pending.add(child);
+        for(int index=0;index<pending.size();index++) {
+            HtcM10SceneAssetLoader.Control current=pending.get(index);
+            if(current==null||!visited.add(current.offset)) continue;
             if(current.offset.equals(root.offset)) return true;
-            // The M10 export often omits parent_offset on visual records while
-            // retaining the authoritative reverse edge in the owner's
-            // child_offsets list. Use that recovered ownership graph for every
-            // timeline (including weather/info/forecast), not only clock digits.
-            // The decoded reverse ownership list (child_offsets) is the
-            // authoritative edge for flattened M10 exports. Some records
-            // retain a parent_offset that resolves to a scene container or
-            // stale intermediate node, so checking parent_offset first can
-            // strand the walk before it reaches the owning timeline.
-            HtcM10SceneAssetLoader.Control ancestor=
+            HtcM10SceneAssetLoader.Control inferred=
                     HtcM10HierarchyTransform.inferredParent(scene,current);
-            if(ancestor==null && current.parentOffset!=null)
-                ancestor=scene.controlAtOffset(current.parentOffset);
-            current=ancestor;
+            if(inferred!=null&&!visited.contains(inferred.offset)) pending.add(inferred);
+            if(current.parentOffset!=null) {
+                HtcM10SceneAssetLoader.Control explicit=scene.controlAtOffset(current.parentOffset);
+                if(explicit!=null&&!visited.contains(explicit.offset)) pending.add(explicit);
+            }
         }
         // The recovered HTC clock scene is a flattened Fusion record stream.
         // Its known DigitControl roots delimit the original source ranges.
         long start=decodeOffset(root.offset), target=decodeOffset(child.offset);
         long end=Long.MAX_VALUE;
         String scopeName=root.name;
-        // Keep the fallback deliberately limited to the two verified clock
-        // DigitControl roots; never widen unrelated weather/container timelines.
-        // HTC DigitControl actually plays the nested tile_flip_anim timeline,
-        // while the M10 export flattens its sprite/text descendants and drops
-        // their parent offsets. Recover that nested timeline's enclosing
-        // flip_minu/flip_ho source range before sampling the animated pose.
         if("timeline.tile_flip_anim_minu".equals(scopeName)) scopeName="timeline.flip_minu";
         else if("timeline.tile_flip_anim_ho".equals(scopeName)) scopeName="timeline.flip_ho";
         if("timeline.flip_minu".equals(scopeName)) {
