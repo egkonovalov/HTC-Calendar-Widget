@@ -858,9 +858,20 @@ public final class HtcM10CanvasRenderer {
             ancestor=parent;
         }
         long target=offset(control.offset), layerStart=-1L, groupEnd=Long.MAX_VALUE;
+        // The flattened M10 export places the landscape and portrait weather
+        // branches between digit-control source ranges. A range-only fallback
+        // must never assign the preceding digit tile's frame to weather nodes:
+        // doing so replaces the live weather parent pose (for example opacity
+        // 0.5 at tilt frame 31) with an unrelated digit frame (often opacity 0).
+        // Reverse ancestry above already handles genuine digit descendants;
+        // this guard excludes both weather branches from the orphaned-sprite
+        // range fallback.
         for(HtcM10SceneAssetLoader.Control c:scene.controls) {
-            if(c.name.startsWith("Clock_weather_type")&&offset(c.offset)>target)
-                groupEnd=Math.min(groupEnd,offset(c.offset));
+            if(c.name.startsWith("Clock_weather_type")) {
+                long at=offset(c.offset);
+                if(at<=target) return null;
+                groupEnd=Math.min(groupEnd,at);
+            }
         }
         HtcM10SceneAssetLoader.Control minuteEnd=scene.timeline("timeline.flip_ho");
         if(minuteEnd!=null&&target<offset(minuteEnd.offset)) groupEnd=Math.min(groupEnd,offset(minuteEnd.offset));
