@@ -183,6 +183,7 @@ public final class HtcM10CanvasRenderer {
             throw new IllegalArgumentException("scene and text map are required");
         if (widthPx <= 0 || heightPx <= 0 || !Float.isFinite(density) || density <= 0f)
             throw new IllegalArgumentException("invalid target viewport");
+        HtcM10TextureRenderer.resetDiagnosticFrame();
 
         Map<String,HtcM10ControlFrame> frames=new java.util.LinkedHashMap<>();
         // TimelineExecutor supplies evaluated frames for every descendant,
