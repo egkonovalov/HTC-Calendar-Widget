@@ -410,6 +410,7 @@ final class WidgetRenderer {
     private static final class AnimationSession {
         final Context context; final AppWidgetManager manager; final int widgetId;
         final HtcM10ClockDigitRenderSink sink;
+        final HtcM10SceneAssetLoader.Scene scene;
         final HtcClockDigitPlaybackController controller;
         final HtcM10TimelineExecutor weatherLayout;
         HtcM10TimelineExecutor forecastContainerTimeline;
@@ -425,6 +426,7 @@ final class WidgetRenderer {
                 String weatherParentControlName,int initialHour24,int initialMinute,
                 boolean twentyFourHour) {
             this.context=context;this.manager=manager;this.widgetId=widgetId;this.sink=sink;
+            this.scene=scene;
             this.conditionScene=conditionScene;
             this.dateControl=dateControl;
             this.weatherLayoutTimelineOffset=weatherLayoutTimelineOffset;
@@ -479,6 +481,20 @@ final class WidgetRenderer {
             weatherLayout.playMarkerAtOffset(weatherLayoutTimelineOffset,
                     marker,FusionFxPlaybackMode.STOP_AT_END,1.0f,true,0,
                     FusionFxTimeMapFunction.LINEAR);
+
+            // Preserve the two independent HTC weather poses in the flattened
+            // M10 export. The tilt pose controls Clock_weather_type opacity;
+            // the nested weather_type marker controls the label arrangement.
+            // Sampling only the parent leaves the nested timeline at frame zero.
+            HtcM10SceneAssetLoader.Control weatherParent=weatherTypeParent(
+                    scene,weatherParentControlName);
+            if(weatherParent!=null) {
+                float pose=initialTiltFrame(scene,weatherParentControlName);
+                weatherLayout.setControlFrameAtOffset(weatherParent.offset,pose);
+            }
+            float layoutFrame="position_1".equals(marker)?0f:
+                    "position_2".equals(marker)?5f:10f;
+            weatherLayout.setControlFrameAtOffset(weatherLayoutTimelineOffset,layoutFrame);
         }
 
         void stop() {
