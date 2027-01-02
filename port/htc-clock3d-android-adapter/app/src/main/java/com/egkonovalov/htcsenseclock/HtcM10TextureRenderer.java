@@ -133,13 +133,36 @@ public final class HtcM10TextureRenderer {
         int textureCandidates=0, hiddenTransforms=0, hiddenAncestors=0;
         int missingGeometry=0, missingBitmaps=0, decodedSprites=0, cameraRejected=0;
         StringBuilder hiddenSamples=new StringBuilder();
+        StringBuilder weatherSamples=new StringBuilder();
         for (int i=0;i<scene.controls.size();i++) {
             HtcM10SceneAssetLoader.Control control=scene.controls.get(i);
-            if (textures.resolveKey(control.name) == null) continue;
-            textureCandidates++;
+            boolean weatherDiagnostic=control.name.startsWith("Clock_weather_type")
+                    ||control.name.contains("weatherclock")
+                    ||control.name.startsWith("clock_weather_panel");
+            boolean textureCandidate=textures.resolveKey(control.name)!=null;
+            if(!textureCandidate&&!weatherDiagnostic)continue;
             HtcM10ControlFrame frame = frameFor(control, frameByControl);
-            HtcM10HierarchyTransform.World transform=
-                    HtcM10HierarchyTransform.resolve(scene,control,frameByControl);
+            HtcM10HierarchyTransform.World transform;
+            try {
+                transform=HtcM10HierarchyTransform.resolve(scene,control,frameByControl);
+            } catch(RuntimeException failure) {
+                if(weatherDiagnostic&&weatherSamples.length()<9000)
+                    weatherSamples.append(control.name).append('@').append(control.offset)
+                            .append("{resolveError=").append(failure.getClass().getSimpleName())
+                            .append(':').append(failure.getMessage()).append("};");
+                continue;
+            }
+            if(weatherDiagnostic&&weatherSamples.length()<9000) {
+                HtcM10ControlFrame sampled=frameByControl==null?null:frameByControl.get(control.offset);
+                weatherSamples.append(control.name).append('@').append(control.offset)
+                        .append("{parent=").append(control.parentOffset)
+                        .append(",sampled=").append(sampled==null?"no":sampled.frame)
+                        .append(",visible=").append(transform.visible)
+                        .append(",opacity=").append(transform.opacity)
+                        .append(",layer=").append(transform.layer).append("};");
+            }
+            if(!textureCandidate)continue;
+            textureCandidates++;
             if (!transform.visible || transform.opacity <= 0f
                     || transform.layer<minLayer || transform.layer>=maxLayer) {
                 hiddenTransforms++;
@@ -187,7 +210,8 @@ public final class HtcM10TextureRenderer {
                 +" decoded="+decodedSprites+" queued="+sprites.size()
                 +" cameraRejected="+cameraRejected
                 +" layerRange=["+minLayer+","+maxLayer+")"
-                +" hiddenSamples=["+hiddenSamples+"]";
+                +" hiddenSamples=["+hiddenSamples+"]"
+                +" weatherSamples=["+weatherSamples+"]";
         Log.i("HtcM10Renderer",lastDiagnosticSummary);
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
