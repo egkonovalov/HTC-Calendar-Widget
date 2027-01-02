@@ -84,6 +84,14 @@ public final class HtcM10TimelineExecutor implements FusionFxControlPort {
     public void stopAll() {
         for(String key:new ArrayList<>(active.keySet())) stop(key);
     }
+    /** Set an exact control pose by source offset, including non-timeline animated nodes. */
+    public void setControlFrameAtOffset(String offset,float frame) {
+        HtcM10SceneAssetLoader.Control control=scene.controlAtOffset(offset);
+        if(control==null||!Float.isFinite(frame))return;
+        manualFrames.put(offset,frame);
+        emit(offset,frame,false,false);
+    }
+
     /** Set a repeated-name timeline by its lossless M10 source offset. */
     public void setFrameAtOffset(String offset, float frame) {
         HtcM10SceneAssetLoader.Control control = scene.controlAtOffset(offset);

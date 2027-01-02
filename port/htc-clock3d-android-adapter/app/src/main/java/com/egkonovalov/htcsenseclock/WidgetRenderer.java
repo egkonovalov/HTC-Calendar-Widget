@@ -448,7 +448,7 @@ final class WidgetRenderer {
             // flattened M10 exports omit the reverse child edge from tiltan,
             // so sampling only the ancestor timeline can leave this node at
             // its hidden frame-zero opacity.
-            if(weatherParent!=null) weatherLayout.setFrameAtOffset(
+            if(weatherParent!=null) weatherLayout.setControlFrameAtOffset(
                     weatherParent.offset,weatherPose);
             HtcM10SceneAssetLoader.Control tilt=tiltTimelineForWeather(scene,weatherParentControlName);
             if(tilt!=null) weatherLayout.setFrameAtOffset(tilt.offset,weatherPose);

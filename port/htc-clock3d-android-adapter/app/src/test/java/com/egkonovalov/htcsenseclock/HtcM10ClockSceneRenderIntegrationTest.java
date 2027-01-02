@@ -67,7 +67,7 @@ public class HtcM10ClockSceneRenderIntegrationTest {
             }
             System.out.println("HTC_WEATHER_PARENT_TRACK offset="+selectedWeatherParent.offset
                     +" opacity="+(parentOpacity==null?"missing":parentOpacity.track==null?"static":values));
-            weatherLayout.setFrameAtOffset(selectedWeatherParent.offset,weatherPose);
+            weatherLayout.setControlFrameAtOffset(selectedWeatherParent.offset,weatherPose);
             HtcM10HierarchyTransform.World parentWorld=HtcM10HierarchyTransform.resolve(
                     scene,selectedWeatherParent,sink.sampledFrames());
             System.out.println("HTC_WEATHER_PARENT_WORLD opacity="+parentWorld.opacity
