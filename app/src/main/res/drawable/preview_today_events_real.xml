@@ -1,11 +1,8 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-  <item><vector android:width="250dp" android:height="80dp" android:viewportWidth="250" android:viewportHeight="80">
-    <path android:fillColor="#78181D24" android:pathData="M5,3h240a4,4 0,0 1,4 4v66a4,4 0,0 1,-4 4h-240a4,4 0,0 1,-4 -4v-66a4,4 0,0 1,4 -4z"/>
-    <path android:fillColor="#28FFFFFF" android:pathData="M7,5h236v18h-236z"/>
-    <path android:fillColor="#88434E58" android:pathData="M5,4h56v72h-56z"/>
-    <path android:fillColor="#FF000000" android:pathData="M10,9h46v62h-46z"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M75,31h160v2h-160z"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M75,44h112v2h-112z"/>
-  </vector></item>
-  <item android:drawable="@drawable/htc_flip_calendar" android:width="56dp" android:height="56dp" android:gravity="left|center_vertical"/>
-</layer-list>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="250dp" android:height="80dp" android:viewportWidth="250" android:viewportHeight="80">
+<path android:fillColor="#78181D24" android:pathData="M5,3h240a4,4 0,0 1,4 4v66a4,4 0,0 1,-4 4h-240a4,4 0,0 1,-4 -4v-66a4,4 0,0 1,4 -4z"/>
+<path android:fillColor="#28FFFFFF" android:pathData="M7,5h236v18h-236z"/>
+<path android:fillColor="#88434E58" android:pathData="M5,4h57v72h-57z"/>
+<path android:fillColor="#FF000000" android:pathData="M10,9h47v62h-47z"/>
+<path android:fillColor="#FFF4F4F2" android:pathData="M78,26h146v3h-146z M78,43h94v2h-94z"/>
+<path android:fillColor="#66FFFFFF" android:pathData="M78,57h54v2h-54z"/>
+</vector></item><item android:drawable="@drawable/htc_flip_calendar" android:width="56dp" android:height="56dp" android:gravity="left|center_vertical"/></layer-list>
