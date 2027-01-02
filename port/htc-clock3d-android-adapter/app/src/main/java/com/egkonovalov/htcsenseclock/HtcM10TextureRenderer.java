@@ -45,7 +45,13 @@ public final class HtcM10TextureRenderer {
     private static volatile String lastDiagnosticSummary = "renderer not entered";
     private static int diagBadW, diagClippedAway, diagBadHomography, diagDrawCalls;
     private static int diagTotalDrawCalls;
-    static void resetDiagnosticFrame() { diagTotalDrawCalls=0; }
+    private static final StringBuilder diagPassSummaries = new StringBuilder();
+    private static final StringBuilder diagAllProjectedSamples = new StringBuilder();
+    static void resetDiagnosticFrame() {
+        diagTotalDrawCalls=0;
+        diagPassSummaries.setLength(0);
+        diagAllProjectedSamples.setLength(0);
+    }
     static String diagnosticSummary() { return lastDiagnosticSummary; }
 
     public static final class SpriteBounds {
@@ -232,6 +238,12 @@ public final class HtcM10TextureRenderer {
                 +" layerRange=["+minLayer+","+maxLayer+")"
                 +" hiddenSamples=["+hiddenSamples+"]"
                 +" weatherSamples=["+weatherSamples+"]";
+        diagPassSummaries.append("{range=").append(minLayer).append("..").append(maxLayer)
+                .append(",candidates=").append(textureCandidates)
+                .append(",hidden=").append(hiddenTransforms)
+                .append(",ancestors=").append(hiddenAncestors)
+                .append(",decoded=").append(decodedSprites)
+                .append(",queued=").append(sprites.size()).append("}");
         Log.i("HtcM10Renderer",lastDiagnosticSummary);
         List<HtcM10DepthSort.Entry<Sprite>> depthEntries=new ArrayList<>();
         for(Sprite sprite:sprites) depthEntries.add(new HtcM10DepthSort.Entry<>(
@@ -271,6 +283,10 @@ public final class HtcM10TextureRenderer {
             drawClippedSprite(canvas,sprite,camera,style,paint);
         }
         diagTotalDrawCalls += diagDrawCalls;
+        if(diagAllProjectedSamples.length()<24000)
+            diagAllProjectedSamples.append(projectedSamples);
+        lastDiagnosticSummary += " passes=["+diagPassSummaries+"] allProjectedSamples=["
+                +diagAllProjectedSamples+"]";
         lastDiagnosticSummary += " projectedSamples=["+projectedSamples+"] badW=" + diagBadW
                 + " clippedAway=" + diagClippedAway
                 + " badHomography=" + diagBadHomography
