@@ -51,6 +51,12 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   Calendar limit=(Calendar)first.clone();limit.add(Calendar.DAY_OF_MONTH,42);Uri.Builder builder=CalendarContract.Instances.CONTENT_URI.buildUpon();ContentUris.appendId(builder,first.getTimeInMillis());ContentUris.appendId(builder,limit.getTimeInMillis());
   try(Cursor cur=c.getContentResolver().query(builder.build(),new String[]{CalendarContract.Instances.BEGIN},null,null,null)){if(cur!=null)while(cur.moveToNext()){Calendar eventDay=Calendar.getInstance();eventDay.setTimeInMillis(cur.getLong(0));int key=eventDay.get(Calendar.YEAR)*1000+eventDay.get(Calendar.DAY_OF_YEAR);if(eventDay.getTimeInMillis()>=first.getTimeInMillis()&&eventDay.getTimeInMillis()<limit.getTimeInMillis())result.add(key);}}catch(Exception ignored){}return result;
  }
+ public RemoteViews createPickerPreview(Context context){
+  Calendar real=Calendar.getInstance(),shown=(Calendar)real.clone();shown.set(Calendar.DAY_OF_MONTH,1);
+  Set<Integer> eventDays=loadEventDays(context,shown);Bitmap bitmap=draw(context,shown,real,eventDays);
+  RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_placeholder);
+  views.setImageViewBitmap(R.id.calendar_image,bitmap);bitmap.recycle();return views;
+ }
  private Bitmap draw(Context context,Calendar now,Calendar real,Set<Integer> eventDays){
   Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   p.setShader(new LinearGradient(0,28,0,750,0x80101010,0x80101010,Shader.TileMode.CLAMP));c.drawRoundRect(3,28,510,750,17,17,p);p.setShader(null);

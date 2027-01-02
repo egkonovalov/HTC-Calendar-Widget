@@ -296,6 +296,18 @@ public class TodayEventsWidgetProvider extends AppWidgetProvider {
     }
 
 
+    public RemoteViews createPickerPreview(Context context) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today_events);
+        Bitmap bitmap = drawGlassBackground(context);
+        views.setImageViewBitmap(R.id.today_events_art, bitmap);
+        bitmap.recycle();
+        views.setTextViewText(R.id.today_events_empty, "На сегодня событий нет");
+        views.setViewVisibility(R.id.today_events_empty, View.VISIBLE);
+        views.setViewVisibility(R.id.today_event_title_0, View.GONE);
+        views.setViewVisibility(R.id.today_event_time_0, View.GONE);
+        return views;
+    }
+
     // Warm translucent glass panel with a framed, dimensional tear-off calendar.
     private Bitmap drawGlassBackground(Context context) {
         final int w = 513, h = 110;
