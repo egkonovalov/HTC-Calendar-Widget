@@ -347,6 +347,13 @@ final class WidgetRenderer {
 
     static HtcM10SceneAssetLoader.Control tiltTimelineForWeather(
             HtcM10SceneAssetLoader.Scene scene,String weatherControlName) {
+        if(scene==null)return null;
+        // FxWeatherControls resolves timeline.tiltanim by scene-wide name lookup
+        // (getDescendants), not by walking upward from Clock_weather_type.
+        // The recovered M10 export can omit the reverse owner edge, so ancestry
+        // lookup alone incorrectly leaves the entire weather branch at opacity 0.
+        HtcM10SceneAssetLoader.Control tilt=scene.timeline(ClockWeatherControlNames.TILT_TIMELINE);
+        if(tilt!=null)return tilt;
         HtcM10SceneAssetLoader.Control current=weatherTypeParent(scene,weatherControlName);
         int guard=0;
         while(current!=null&&guard++<=scene.controls.size()) {
